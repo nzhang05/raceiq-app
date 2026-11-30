@@ -31,3 +31,22 @@ export const ultraCoachFr = {
 };
 ultraCoachFr.bad = ultraCoachFr.good.replace("+23 %", "+39 %").replace("15 g/h sous", "15,5 g/h sous");
 ultraCoachFr.planted = ["39", "15.5"];
+
+// A debrief of mountainUltra with its linked plan (#23): every number comes
+// from the plan-vs-race lines of the data block.
+export const ultraPlanDebrief = {
+  good: {
+    headline: "Crête des Aiguilles 80K finished +1:05:00 against your 10:00:00 plan, and almost all of it went between Col du Loup and the finish.",
+    findings: [
+      { kind: "limiter", title: "The climbs cost the most", body: "Over 40 km of climbing you were +34:00 against the plan, more than any other terrain.", evidence: ["climbs, 40 km: +34:00"] },
+      { kind: "limiter", title: "The steep descent was slow too", body: "The 10 km of steep descent added +13:24, and the flat finish another +12:30.", evidence: ["steep descents, 10 km: +13:24", "flat and rolling, 10 km: +12:30"] },
+      { kind: "strength", title: "The first leg went to plan", body: "From the start to Col du Loup (km 0-30) you were -0:27, right on the plan.", evidence: ["start to Col du Loup: -0:27"] },
+    ],
+    recommendations: [
+      { action: "Plan the second half of the course on its own terms.", why: "Col du Loup to Refuge Vallon ran +39:33 and the last leg +25:54 after a first leg on target.", evidence: ["km 30-60: +39:33", "km 60-80: +25:54"] },
+    ],
+  },
+};
+ultraPlanDebrief.bad = structuredClone(ultraPlanDebrief.good);
+ultraPlanDebrief.bad.findings[0].body = "Over 40 km of climbing you were +38:00 against the plan, more than any other terrain.";
+ultraPlanDebrief.planted = ["38:00"];

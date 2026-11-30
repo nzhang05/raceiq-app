@@ -88,3 +88,24 @@ export const mountainUltra = enrichRace({
 });
 
 export const FIXTURE_RACES = [handEntered, sectionedRide, mountainUltra];
+
+// A saved plan linked to mountainUltra (#23): 10:00 target, two aid stations,
+// planned for 12°C. Pacing per 10 km, with the course's grade for each stretch.
+export const mountainUltraPlan = {
+  id: "plan-fixture-ultra",
+  raceId: "custom-ultra",
+  course: { name: "Crête des Aiguilles 80K", distanceKm: 80, elevationM: 4200 },
+  targetClock: "10:00:00",
+  targetMinutes: 600,
+  appliedStopMinutes: 15,
+  stations: [{ km: 30, name: "Col du Loup", stopMinutes: 8 }, { km: 60, name: "Refuge Vallon", stopMinutes: 7 }],
+  pacing: [
+    { km: 10, gradePct: 9, suggestedPace: 7.4 }, { km: 20, gradePct: 7.5, suggestedPace: 8.2 },
+    { km: 30, gradePct: -4.5, suggestedPace: 5.6 }, { km: 40, gradePct: 8.5, suggestedPace: 8.4 },
+    { km: 50, gradePct: -5.5, suggestedPace: 6.0 }, { km: 60, gradePct: 7, suggestedPace: 8.1 },
+    { km: 70, gradePct: -11, suggestedPace: 6.6 }, { km: 80, gradePct: 1, suggestedPace: 6.2 },
+  ],
+  nutrition: { carbsPerHr: "80–120g", sodiumMgHr: 600, fluidsMlHr: 650 },
+  weather: { tempC: 12 },
+  recommendations: [],
+};

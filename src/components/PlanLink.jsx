@@ -4,12 +4,13 @@ import { T, R, FONT_DISPLAY, FONT_BODY } from "../constants.js";
 import { fmtDate, parseClockToMinutes, targetClockText } from "../utils/time.js";
 import { fmtClock } from "../utils/clock.js";
 import { Button } from "./ui.jsx";
+import PlanVsRace from "./PlanVsRace.jsx";
 
 /*
   The plan a race was run against (issue #24). Linked: the plan's target next
   to the result and the difference. Not linked: a picker of saved plans, the
-  ones dated closest to the race first. The comparison leg by leg is #23;
-  this is its entry point.
+  ones dated closest to the race first. Below the totals, PlanVsRace (#23)
+  shows where the difference came from.
 
   Times come from the plan (targetMinutes) and the race (finishTime) as
   saved; the difference is plain subtraction, not an estimate.
@@ -69,6 +70,7 @@ export default function PlanLink({ race, plan, plans, onLink, onUnlink, onOpenPl
           <Stat label={t("debrief.planLink.result")} value={race.finishTime} />
           <Stat label={t("debrief.planLink.difference")} value={diffText} color={diffColor} />
         </div>
+        <PlanVsRace plan={plan} race={race} />
       </section>
     );
   }

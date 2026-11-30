@@ -8,7 +8,8 @@
   engine already computed, never to produce new ones.
 */
 
-import { fmtMinSec } from "../../src/utils/clock.js";
+import { fmtMinSec, fmtClock } from "../../src/utils/clock.js";
+import { comparePlanToRace } from "../../src/utils/planVsRace.js";
 import { fmtDate, parseClockToMinutes } from "../../src/utils/time.js";
 import { fmtPace } from "../../src/utils/pace.js";
 import { analyzeSplits } from "../../src/utils/ratings.js";
@@ -536,7 +537,28 @@ function engineBlock(debrief) {
   return all.map((l) => `  ${l}`).join("\n") + "\n";
 }
 
-function planBlock(plan) {
+const TERRAIN_NAMES = { climbs: "climbs (+3% or steeper)", flat: "flat and rolling", runnableDescents: "runnable descents (-3 to -10%)", steepDescents: "steep descents (steeper than -10%)" };
+const signedClock = (m) => `${m < 0 ? "-" : "+"}${fmtClock(Math.abs(m))}`;
+
+// Where the race gained or lost time against the plan (#23), from the engine.
+// Negative is faster than planned; terrain + stops add up to the total.
+function planVsRaceLines(plan, race) {
+  const r = comparePlanToRace(plan, race);
+  if (!r) return [];
+  const lines = [`  Against the plan: ${signedClock(r.diff)} (negative = faster than planned)`, `  Where the difference came from (by terrain, then stopping):`];
+  for (const b of r.terrain) if (b.km > 0) lines.push(`    - ${TERRAIN_NAMES[b.key]}, ${b.km} km: ${signedClock(b.diff)}`);
+  if (r.stops) lines.push(`    - stops: ${signedClock(r.stops.diff)} (${fmtClock(r.stops.actual)} stopped, ${fmtClock(r.stops.planned)} planned)`);
+  else lines.push(`    (this race has no stop data, so planned stops are counted in the terrain where each aid station is)`);
+  lines.push(r.bySections === "legs" ? `  By aid-station leg:` : `  By third of the race:`);
+  for (const s of r.sections) {
+    const name = s.third ? `third ${s.third}` : `${s.from ?? "start"} to ${s.to ?? "finish"}`;
+    lines.push(`    - ${name} (km ${s.fromKm}-${s.toKm}): ${signedClock(s.diff)}`);
+  }
+  if (r.heat) lines.push(`  Heat: ${r.heat.actualC}°C raced against ${r.heat.plannedC}°C planned, worth about ${signedClock(r.heat.minutes)} on its own`);
+  return lines;
+}
+
+function planBlock(plan, race) {
   if (!plan?.course) return null;
   const lines = [
     `  Target finish: ${plan.targetClock}`,
@@ -549,6 +571,7 @@ function planBlock(plan) {
     lines.push(`  Pre-race tactical plan:`);
     lines.push(...plan.recommendations.map((r) => `    - ${recText(EN, r, "plan").action}`));
   }
+  if (race) lines.push(...planVsRaceLines(plan, race));
   return lines.join("\n") + "\n";
 }
 
@@ -562,7 +585,7 @@ export function buildDebriefContext(race, debrief, history = [], plan = null) {
   ctx += `\nFUELING LOG\n${fuelingBlock(race)}`;
   ctx += `\nDERIVED METRICS (computed by RaceIQ — trust these over your own arithmetic)\n${derivedMetrics(race)}\n`;
 
-  const planText = planBlock(plan);
+  const planText = planBlock(plan, race);
   if (planText) ctx += `\nPRE-RACE PLAN (what was intended)\n${planText}`;
 
   ctx += `\nTHIS ATHLETE'S OTHER RACES (for cross-race patterns — cite by name and date)\n${historyBlock(race, history)}`;

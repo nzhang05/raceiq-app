@@ -10,6 +10,7 @@ describe("routes", () => {
   it("maps every page's URL back to its view", () => {
     expect(at(paths.list()).view).toBe("list");
     expect(at(paths.add()).view).toBe("add");
+    expect(at(paths.add("p 1"))).toMatchObject({ view: "add", fromPlanId: "p 1" });
     expect(at(paths.race("r1"))).toMatchObject({ view: "debrief", raceId: "r1" });
     expect(at(paths.edit("custom-1"))).toMatchObject({ view: "edit", raceId: "custom-1" });
     expect(at(paths.plans()).view).toBe("plans");

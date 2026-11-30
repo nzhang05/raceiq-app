@@ -4,7 +4,7 @@ import { paths, routeFor } from "./lib/routes.js";
 import { useTranslation } from "react-i18next";
 import { T, FONT_DISPLAY, FONT_BODY, FONT_MONO, SEED_RACES } from "./constants.js";
 import { loadCustomRaces, saveCustomRaces, migrateLocalRaces } from "./utils/storage.js";
-import { loadPlans, savePlan, deletePlan, asSavedPlan, sortPlans } from "./utils/planStorage.js";
+import { loadPlans, savePlan, deletePlan, asSavedPlan, sortPlans, linkPlans } from "./utils/planStorage.js";
 import { useAuth } from "./context/AuthContext.jsx";
 import SignIn from "./components/SignIn.jsx";
 import ProfileForm from "./components/ProfileForm.jsx";
@@ -70,6 +70,8 @@ const FONT_IMPORT = (
       padding-right: 40px !important;
     }
     select::-ms-expand { display: none; }
+
+    .sr-only { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
     @keyframes fadeIn {
       from { opacity: 0; }
@@ -245,6 +247,8 @@ const FONT_IMPORT = (
       .race-card .rc-stats > :nth-child(3) { display: none; }
       .sample-chip { display: none !important; }
       .plan-row { grid-template-columns: 64px minmax(0, 1fr) auto !important; }
+      .plan-link-stats { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+      .plan-link-stats > :nth-child(3) { grid-column: 1 / -1; }
       .plan-row > div:first-child { padding: 8px !important; }
       .plan-row-stats { gap: 8px !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
       .plan-row-stats > :nth-child(3) { display: none; }
@@ -409,9 +413,26 @@ export default function RaceIQApp() {
   const openCoach = (raceId = null) => go(paths.coach(raceId));
 
   function handleSaveRace(race) {
-    setCustomRaces((prev) => [...prev, race]);
+    const next = [...customRaces, race];
+    setCustomRaces(next);
+    // Logged from a plan ("Log this race"): link the two. In Supabase the
+    // plan's race_id references races(id), so the race row is written first
+    // (the save effect would get there too, but not necessarily before this).
+    const fromPlan = route.fromPlanId ? plans.find((p) => p.id === route.fromPlanId) : null;
+    if (fromPlan) saveCustomRaces(next).then(() => linkPlan(fromPlan.id, race.id));
     // Replace, so back from the new race's page doesn't reopen a blank form.
     navigate(paths.race(race.id), { replace: true });
+  }
+
+  /*
+    Link a plan to the race it was for (or unlink, with raceId null). A race
+    has at most one plan and a plan at most one race, so linking a plan
+    releases whichever plan the race had before.
+  */
+  function linkPlan(planId, raceId) {
+    const { plans: next, changed } = linkPlans(plans, planId, raceId);
+    setPlans(next);
+    changed.forEach(savePlan);
   }
 
   function handleEditRace(race) {
@@ -630,7 +651,13 @@ export default function RaceIQApp() {
           <ProfileForm onBack={() => go(paths.list())} />
         )}
         {view === "add" && (
-          <AddRaceForm onSave={handleSaveRace} onCancel={() => go(paths.list())} />
+          <AddRaceForm
+            // Remount once the plan has loaded, so a link opened directly still prefills.
+            key={route.fromPlanId && plans.some((p) => p.id === route.fromPlanId) ? route.fromPlanId : "new"}
+            onSave={handleSaveRace}
+            onCancel={() => go(route.fromPlanId ? paths.planView(route.fromPlanId) : paths.list())}
+            fromPlan={route.fromPlanId ? plans.find((p) => p.id === route.fromPlanId) ?? null : null}
+          />
         )}
         {view === "edit" && activeRace && (
           <AddRaceForm initialRace={activeRace} onSave={handleEditRace} onCancel={() => go(paths.race(activeId))} />
@@ -639,10 +666,16 @@ export default function RaceIQApp() {
           <RaceDebrief
             race={activeRace}
             allRaces={allRaces}
-            // Planned-vs-actual context: the newest saved plan for a course of
-            // the same name. Plans aren't linked to races yet (the next step
-            // of #24 replaces this name match with a real link).
-            plan={plans.filter((p) => p.course?.name === activeRace.name).sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""))[0] ?? null}
+            // The plan this race was run against, by explicit link only: a
+            // course name can repeat year to year, or differ from the race's.
+            // It also goes to the analysis as planned-vs-actual context.
+            plan={plans.find((p) => p.raceId === activeRace.id) ?? null}
+            // A link to a race that's since been deleted counts as no link
+            // (Supabase clears it too: race_id is "on delete set null").
+            plans={plans.map((p) => (p.raceId && !allRaces.some((r) => r.id === p.raceId) ? { ...p, raceId: null } : p))}
+            onLinkPlan={linkPlan}
+            onUnlinkPlan={(planId) => linkPlan(planId, null)}
+            onOpenPlan={(id) => go(paths.planView(id))}
             onBack={() => go(paths.list())}
             onAskCoach={() => openCoach(activeRace.id)}
             onEdit={activeRace.id.startsWith("custom-") ? () => go(paths.edit(activeRace.id)) : undefined}
@@ -658,6 +691,8 @@ export default function RaceIQApp() {
             onOpen={(id) => go(paths.planView(id))}
             onNew={() => go(paths.plan())}
             onDelete={handleDeletePlan}
+            races={allRaces}
+            onOpenRace={openRace}
           />
         )}
         {view === "plan" && (
@@ -677,7 +712,7 @@ export default function RaceIQApp() {
             plan={activePlan}
             allRaces={allRaces}
             onBack={() => go(paths.plans())}
-            onLogRace={() => go(paths.add())}
+            onLogRace={() => go(paths.add(activePlan.id))}
             onAskCoach={() => openCoach(null)}
           />
         )}

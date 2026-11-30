@@ -141,6 +141,7 @@ export default {
       title: "Plan your first race",
       body: "Load a course file and RaceIQ builds your pacing, fueling and aid-station plan. It's saved here so you can come back to it.",
     },
+    raced: "Raced: {{name}} in {{time}}",
     saveFailed: "This plan couldn't be saved, so it will be gone if you reload the page. Check your connection, then build it again.",
   },
 
@@ -237,6 +238,7 @@ export default {
     titleEdit: "Edit race data",
     intro: "Add what you have. RaceIQ derives your percentile, score, and verdict from these numbers, and writes the debrief from your splits and conditions.",
 
+    fromPlan: "Logging the race you planned as {{name}}. Name, sport, date and distance come from the plan, and the race will be linked to it when you save.",
     import: {
       title: "Import a GPX or TCX file",
       body: "Export the activity from Strava, Garmin Connect, Coros, or Polar Flow as GPX, then drop it here. RaceIQ reads it in your browser — nothing is uploaded anywhere — and fills in distance, splits, pace, and elevation automatically.",
@@ -349,6 +351,22 @@ export default {
       title: "Pace against temperature",
       sub: "Solid line is your pace, dashed is course temperature, shaded area is elevation.",
       sub_moving: "Solid line is your moving pace, with stops taken out. Pause marks show where you stopped for 30 s or more. Dashed is course temperature, shaded area is elevation.",
+    },
+    planLink: {
+      title: "Your plan for this race",
+      open: "Open {{name}}",
+      unlink: "Unlink",
+      target: "Plan target",
+      result: "Your result",
+      difference: "Against the plan",
+      faster: "{{time}} faster",
+      slower: "{{time}} slower",
+      onTarget: "On target",
+      askTitle: "Did you plan this race?",
+      askBody: "Link the plan you built for it to see your result against its target.",
+      choose: "Saved plan",
+      option: "{{name}} · {{date}} · target {{target}}",
+      link: "Link plan",
     },
     findings: {
       title: "The story of this race",

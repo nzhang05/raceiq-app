@@ -22,11 +22,19 @@ A plan lives in one `useState` in `App.jsx`. An athlete can spend twenty minutes
    - Saving on "Build my plan".
    - The plan list on the Plan tab, with open and delete.
    - The race page still finds a plan by course name, but now among saved plans, so it survives reloads.
-2. **Next: link plans to races.**
+2. **Link plans to races** (done: see below).
    - Carry the plan id through "Log this race" (`onLogRace`) into the add-race form, and set `raceId` on save.
    - "Link a plan" on the race page for races logged without one.
    - Replace the name match with the real link.
    - This is what #23 (plan vs race) reads.
+
+## Linking (part 2)
+
+- **From a plan:** "Log this race" opens `/races/new?plan=<id>` with the name, sport, date and distance prefilled from the plan. Saving writes the race first (the plan's `race_id` references it), then links the plan.
+- **From a race:** a race with no plan gets "Did you plan this race?", a picker of saved plans that aren't linked to another race, closest race date first. Linked races show the plan's target, the result and the difference, with "Open" and "Unlink".
+- **The rules** (`linkPlans` in `planStorage.js`): a race has at most one plan and a plan at most one race, so linking releases the race's previous plan. A link to a deleted race counts as no link; Supabase clears it too (`on delete set null`).
+- **The name match is gone.** The race page and the AI analysis read the linked plan only. A course name can repeat year to year, or differ from what the athlete calls the race.
+- **The plan list** shows "Raced: <race> in <time>" on a linked plan, opening the race.
 
 ## Data model
 

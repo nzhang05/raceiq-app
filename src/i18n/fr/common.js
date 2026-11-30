@@ -141,6 +141,7 @@ export default {
       title: "Planifiez votre première course",
       body: "Chargez le fichier d'un parcours et RaceIQ construit votre plan d'allure, de nutrition et de ravitaillements. Il est enregistré ici pour que vous puissiez y revenir.",
     },
+    raced: "Couru : {{name}} en {{time}}",
     saveFailed: "Ce plan n'a pas pu être enregistré : il disparaîtra si vous rechargez la page. Vérifiez votre connexion, puis construisez-le à nouveau.",
   },
 
@@ -237,6 +238,7 @@ export default {
     titleEdit: "Modifier les données de course",
     intro: "Renseignez ce que vous avez. RaceIQ en déduit votre percentile, votre score et votre verdict, et rédige le débriefing à partir de vos intervalles et des conditions.",
 
+    fromPlan: "Vous enregistrez la course planifiée sous le nom {{name}}. Le nom, le sport, la date et la distance viennent du plan, et la course y sera liée à l'enregistrement.",
     import: {
       title: "Importer un fichier GPX ou TCX",
       body: "Exportez l'activité depuis Strava, Garmin Connect, Coros ou Polar Flow au format GPX, puis déposez-la ici. RaceIQ la lit dans votre navigateur — rien n'est envoyé nulle part — et remplit automatiquement distance, intervalles, allure et dénivelé.",
@@ -349,6 +351,22 @@ export default {
       title: "Allure et température",
       sub: "Le trait plein est votre allure, les pointillés la température du parcours, la zone ombrée le dénivelé.",
       sub_moving: "Le trait plein est votre allure en mouvement, arrêts retirés. Les marques de pause indiquent les arrêts de 30 s ou plus. Les pointillés montrent la température du parcours, la zone ombrée le dénivelé.",
+    },
+    planLink: {
+      title: "Votre plan pour cette course",
+      open: "Ouvrir {{name}}",
+      unlink: "Délier",
+      target: "Objectif du plan",
+      result: "Votre résultat",
+      difference: "Par rapport au plan",
+      faster: "{{time}} plus vite",
+      slower: "{{time}} plus lent",
+      onTarget: "Dans l'objectif",
+      askTitle: "Aviez-vous planifié cette course ?",
+      askBody: "Liez le plan que vous aviez construit pour comparer votre résultat à son objectif.",
+      choose: "Plan enregistré",
+      option: "{{name}} · {{date}} · objectif {{target}}",
+      link: "Lier le plan",
     },
     findings: {
       title: "Le récit de cette course",

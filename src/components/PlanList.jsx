@@ -40,7 +40,7 @@ function Stat({ label, value, unit }) {
   );
 }
 
-function PlanRow({ plan, onOpen, onDelete }) {
+function PlanRow({ plan, race, onOpen, onOpenRace, onDelete }) {
   const { t } = useTranslation();
   const name = plan.course?.name ?? t("nav.racePlan");
   return (
@@ -48,6 +48,7 @@ function PlanRow({ plan, onOpen, onDelete }) {
       <div style={{ background: "#EEF1EF", display: "flex", alignItems: "center", justifyContent: "center", padding: 12 }}>
         <PlanRoute plan={plan} />
       </div>
+      <div style={{ minWidth: 0, display: "flex", flexDirection: "column" }}>
       <button
         type="button"
         onClick={() => onOpen(plan.id)}
@@ -67,6 +68,17 @@ function PlanRow({ plan, onOpen, onDelete }) {
           <Stat label={t("raceList.card.statElevation")} value={plan.course?.elevationM} unit={t("raceList.card.unitM")} />
         </span>
       </button>
+      {/* The race this plan was for (issue #24), once it's been logged and linked. */}
+      {race && (
+        <button
+          type="button"
+          onClick={() => onOpenRace(race.id)}
+          style={{ all: "unset", cursor: "pointer", alignSelf: "flex-start", margin: "0 18px 14px", fontFamily: FONT_BODY, fontSize: 13.5, fontWeight: 600, color: T.brassDim, background: T.sageTint, borderRadius: 999, padding: "4px 10px" }}
+        >
+          {t("plans.raced", { name: race.name, time: race.finishTime })}
+        </button>
+      )}
+      </div>
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 8, padding: "0 10px", color: T.inkDim }}>
         <button
           type="button"
@@ -83,7 +95,7 @@ function PlanRow({ plan, onOpen, onDelete }) {
   );
 }
 
-export default function PlanList({ plans, loaded, onOpen, onNew, onDelete }) {
+export default function PlanList({ plans, loaded, onOpen, onNew, onDelete, races = [], onOpenRace }) {
   const { t } = useTranslation();
   return (
     <div>
@@ -104,7 +116,7 @@ export default function PlanList({ plans, loaded, onOpen, onNew, onDelete }) {
           <Button onClick={onNew}>{t("plans.newPlan")}</Button>
         </div>
       ) : (
-        plans.map((p) => <PlanRow key={p.id} plan={p} onOpen={onOpen} onDelete={onDelete} />)
+        plans.map((p) => <PlanRow key={p.id} plan={p} race={p.raceId ? races.find((r) => r.id === p.raceId) : null} onOpen={onOpen} onOpenRace={onOpenRace} onDelete={onDelete} />)
       )}
     </div>
   );

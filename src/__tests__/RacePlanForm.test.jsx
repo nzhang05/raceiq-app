@@ -178,13 +178,15 @@ describe("RacePlanForm", () => {
     const date = container.querySelector('input[type="date"]');
     await user.clear(date);
     await user.type(date, "2026-08-28");
-    await user.type(byLabel(/Start Time/), "06:00");
 
     // Conditions, target, fueling overrides
     await user.type(numberField(/Temp/), "21");
     await user.type(numberField(/Humidity/), "55");
     await user.clear(byLabel(/Your Target/));
     await user.type(byLabel(/Your Target/), "7:30:00");
+    // A 7½-hour target is an ultra, so the start time (which drives the
+    // race-day schedule) is on offer.
+    await user.type(container.querySelector('input[type="time"]'), "06:00");
     await user.type(numberField(/Carbs/), "70");
     await user.type(numberField(/Caffeine/), "150");
 
@@ -219,5 +221,38 @@ describe("RacePlanForm", () => {
     await user.click(screen.getByRole("button", { name: /^cancel$/i }));
     expect(onCancel).toHaveBeenCalledTimes(1);
     expect(onPlanGenerated).not.toHaveBeenCalled();
+  });
+
+  // The file input of the form rendered last.
+  const fileInput = () => document.querySelector('input[type="file"]');
+
+  it("keeps a typed target when the estimate changes, until the athlete takes the suggestion back", async () => {
+    const { user } = setup();
+    await loadCourse(user, fileInput());
+    const target = byLabel(/Your Target/);
+    const suggested = target.value;
+    expect(suggested).toMatch(/^\d+:\d\d:\d\d$/);
+
+    await user.clear(target);
+    await user.type(target, "1:15"); // an 11 km course: read as 1 h 15, not 1 min 15
+    await user.tab(); // blur writes it out as H:MM:SS
+    expect(target.value).toBe("1:15:00");
+
+    // A new temperature re-runs the estimate; it used to overwrite the target.
+    await user.type(numberField(/Temp/), "30");
+    expect(byLabel(/Your Target/).value).toBe("1:15:00");
+
+    await user.click(screen.getByRole("button", { name: /use the suggested time/i }));
+    expect(byLabel(/Your Target/).value).not.toBe("1:15:00");
+    expect(screen.queryByRole("button", { name: /use the suggested time/i })).toBeNull();
+  });
+
+  it("offers a start time, and so a race-day schedule, only for ultras", async () => {
+    const { user, container, onPlanGenerated } = setup();
+    await loadCourse(user, fileInput(), "out-and-back.gpx", "Road Running");
+    expect(container.querySelector('input[type="time"]')).toBeNull();
+    await user.click(screen.getByRole("button", { name: /build my plan/i }));
+    await waitFor(() => expect(onPlanGenerated).toHaveBeenCalledTimes(1));
+    expect(onPlanGenerated.mock.calls[0][0].schedule).toBeFalsy();
   });
 });

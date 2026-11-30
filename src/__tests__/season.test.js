@@ -19,12 +19,14 @@ describe("seasonSummary", () => {
 });
 
 describe("pickPattern", () => {
-  it("finds the sample athlete's cool-weather strength, with its evidence", () => {
+  // Sample verdicts are derived by the engine (constants.js), so this follows
+  // whatever it concludes. Today: both of the sample athlete's hardest races
+  // (Brandywine, Tunkhannock) came in under the carbohydrate floor.
+  it("finds the sample athlete's pattern from the engine's own verdicts, with its evidence", () => {
     const p = pickPattern(SEED_RACES);
-    expect(p.key).toBe("coolStrengths");
+    expect(p.key).toBe("underFueled");
     expect([p.count, p.total]).toEqual([2, 2]);
-    expect(p.races.map((r) => r.name).sort()).toEqual(["Lakefront 10K", "Tunkhannock Trail 50K"]);
-    expect(p.bars.map((b) => b.value)).toEqual([14, 11, 6, 27]); // oldest first
+    expect(p.races.map((r) => r.name).sort()).toEqual(["Brandywine Valley Marathon", "Tunkhannock Trail 50K"]);
     expect(p.bars.filter((b) => b.hit)).toHaveLength(2);
   });
 

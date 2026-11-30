@@ -1,14 +1,32 @@
 import { fmtMinSec } from "./clock.js";
 
-// Minetti-derived polynomial, normalized so cost(0) = 1.
-// Running: energy cost of locomotion curve from Minetti 2002.
-// Cycling: power penalty approximated from grade.
+/*
+  How much harder running on a grade is than running on the flat, as a
+  multiplier on pace (cost(0) = 1). GAP = pace / multiplier.
+
+  This used to be Minetti's (2002) treadmill cost-of-running curve, which says
+  steep descents are nearly free: about 0.5 at -18%, so a 7:56/km descent
+  came out as a "flat-equivalent" 16:02/km. Real trail descents aren't like
+  that (braking, footing, eccentric load), and Strava replaced the same curve
+  with one fitted to heart rate across ~6 million runs ("An Improved GAP
+  Model", Strava Engineering, 2017). We follow its published shape:
+
+  - Downhill: a minimum of 0.88 at -9%, back to 1.0 by -18%, and rising past
+    it (steeper descents slow you down). A parabola through those points.
+  - Uphill: "nearly identical slopes" to Minetti, "shifted to the right by
+    about 2%". So Minetti evaluated 2 points of grade lower, and flat up to
+    +2%.
+
+  Grades are clamped to -30%..+40%, the range where either curve is backed by
+  data rather than extrapolation.
+*/
+const minetti = (g) => 155.4 * g ** 5 - 30.4 * g ** 4 - 43.3 * g ** 3 + 46.3 * g ** 2 + 19.5 * g + 3.6;
+
 export function runningCostMultiplier(gradePct) {
-  const g = Math.max(-30, Math.min(30, gradePct)) / 100;
-  const cost =
-    155.4 * g ** 5 - 30.4 * g ** 4 - 43.3 * g ** 3 + 46.3 * g ** 2 + 19.5 * g + 3.6;
-  const flatCost = 3.6;
-  return Math.max(0.45, cost / flatCost);
+  const g = Math.max(-30, Math.min(40, gradePct));
+  if (g <= 0) return 0.88 + 0.12 * ((g + 9) / 9) ** 2;
+  if (g <= 2) return 1;
+  return minetti((g - 2) / 100) / minetti(0);
 }
 
 export function cyclingCostMultiplier(gradePct) {
@@ -28,7 +46,12 @@ export function gapPaceForSplit(split, prevSplit, sport) {
   const grade = gradePercent(split, prevSplit);
   const isRun = sport === "Road Running" || sport === "Trail Running";
   const mult = isRun ? runningCostMultiplier(grade) : cyclingCostMultiplier(grade);
-  return { gradePct: Math.round(grade * 10) / 10, gapPace: split.pace / mult };
+  // A race imported from a file carries GAP integrated point by point
+  // (gpx.js), which sees the climbs and descents inside a split; the split's
+  // net grade can't (a km that goes up 100 m and down 100 m nets 0%). Use it
+  // when present; otherwise fall back to the split's net grade.
+  const gapPace = split.gapPaceFile ?? split.pace / mult;
+  return { gradePct: Math.round(grade * 10) / 10, gapPace };
 }
 
 export function withGap(splits, sport) {

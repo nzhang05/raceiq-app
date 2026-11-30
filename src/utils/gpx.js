@@ -2,6 +2,7 @@ import { isCyclingSport } from "../constants.js";
 import { haversineMeters } from "./geo.js";
 import { resolveWaypoints } from "./waypoints.js";
 import { fmtClock } from "./clock.js";
+import { runningCostMultiplier } from "./pace.js";
 
 /*
   Failures carry a catalog key (in the `plan` namespace) rather than a sentence,
@@ -268,7 +269,55 @@ export function detectStops(points) {
   return { stoppedSeg, stops, stoppedSec: Math.round(stoppedSec) };
 }
 
-function resampleToKmSplits(points, intervalKm, stoppedSeg = null) {
+/*
+  Flat-equivalent distance per stretch, for running GAP (issue: GAP accuracy).
+
+  GAP used to come from each split's net grade, so a km that climbs 100 m and
+  descends 100 m netted 0% and got no adjustment, while Strava (which works
+  from point-level grade) showed a big one. Here each stretch between track
+  points is weighted by the cost of its own grade: flat-equivalent km =
+  distance × runningCostMultiplier(grade), and a split's GAP is its moving
+  time over the flat-equivalent km of its moving stretches.
+
+  Grade comes from elevation smoothed over GRADE_SMOOTH_M (barometric and
+  GPS altitude both jitter by metres), measured across ±GRADE_SPAN_M so short
+  stretches between dense points don't produce wild grades. Null when the
+  file has no elevation.
+*/
+const GRADE_SMOOTH_M = 100;
+const GRADE_SPAN_M = 25;
+
+export function flatEquivalentKm(points) {
+  const n = points.length;
+  if (n < 2 || !points.every((p) => Number.isFinite(p.ele))) return null;
+  // Centred moving average of elevation over GRADE_SMOOTH_M of distance.
+  const half = GRADE_SMOOTH_M / 2000;
+  const smooth = new Array(n);
+  let lo = 0, hi = 0, sum = 0;
+  for (let i = 0; i < n; i++) {
+    while (hi < n && points[hi].cumKm <= points[i].cumKm + half) sum += points[hi++].ele;
+    while (points[lo].cumKm < points[i].cumKm - half) sum -= points[lo++].ele;
+    smooth[i] = sum / (hi - lo);
+  }
+  // Grade at each point across ±GRADE_SPAN_M.
+  const span = GRADE_SPAN_M / 1000;
+  const grade = new Array(n).fill(0);
+  let a = 0, b = 0;
+  for (let i = 0; i < n; i++) {
+    while (points[a].cumKm < points[i].cumKm - span) a++;
+    while (b < n - 1 && points[b + 1].cumKm <= points[i].cumKm + span) b++;
+    const dKm = points[b].cumKm - points[a].cumKm;
+    grade[i] = dKm >= span ? ((smooth[b] - smooth[a]) / (dKm * 1000)) * 100 : 0;
+  }
+  const feq = new Array(n).fill(0);
+  for (let i = 1; i < n; i++) {
+    const d = points[i].cumKm - points[i - 1].cumKm;
+    feq[i] = d * runningCostMultiplier((grade[i] + grade[i - 1]) / 2);
+  }
+  return feq;
+}
+
+function resampleToKmSplits(points, intervalKm, stoppedSeg = null, feq = null) {
   if (points.length < 2) return [];
   const hasTime = points.every((p) => p.time != null);
   const splits = [];
@@ -277,8 +326,10 @@ function resampleToKmSplits(points, intervalKm, stoppedSeg = null) {
   let lastSplitTime = points[0].time;
 
   let stoppedMs = 0;
+  let flatKm = 0; // flat-equivalent km of this split's moving stretches
   for (let i = 1; i < points.length; i++) {
     if (stoppedSeg?.[i]) stoppedMs += points[i].time - points[i - 1].time;
+    else if (feq) flatKm += feq[i];
     if (points[i].cumKm >= nextTarget || i === points.length - 1) {
       const km = Math.round(points[i].cumKm * 10) / 10;
       const elevM = Number.isFinite(points[i].ele) ? Math.round(points[i].ele) : null;
@@ -294,12 +345,14 @@ function resampleToKmSplits(points, intervalKm, stoppedSeg = null) {
             split.stopSec = Math.round(stoppedMs / 1000);
             split.elapsedPace = Math.round((segMin / segKm) * 100) / 100;
           }
+          if (feq && flatKm > 0) split.gapPaceFile = Math.round((movingMin / flatKm) * 100) / 100;
         }
       }
       splits.push(split);
       lastSplitKm = points[i].cumKm;
       lastSplitTime = points[i].time;
       stoppedMs = 0;
+      flatKm = 0;
       nextTarget = points[i].cumKm + intervalKm;
     }
   }
@@ -423,7 +476,9 @@ export async function parseTrackFile(file, sport, options) {
   const totalKm = points[points.length - 1].cumKm;
   const intervalKm = splitIntervalKm(sport);
   const { stoppedSeg, stops, stoppedSec } = detectStops(points);
-  const splits = resampleToKmSplits(points, intervalKm, stoppedSeg);
+  // Point-level GAP for running; cycling keeps its split-level model.
+  const feq = isCyclingSport(sport) ? null : flatEquivalentKm(points);
+  const splits = resampleToKmSplits(points, intervalKm, stoppedSeg, feq);
 
   const hasTime = rawPoints.every((p) => p.time != null);
   let finishTime = "";

@@ -79,6 +79,7 @@ export default function AddRaceForm({ onSave, onCancel, initialRace = null }) {
           tempC: s.tempC != null ? String(s.tempC) : "",
           elevM: s.elevM != null ? String(s.elevM) : "",
           ...(s.stopSec ? { stopSec: s.stopSec } : {}),
+          ...(s.gapPaceFile ? { gapPaceFile: s.gapPaceFile } : {}),
         }))
       : Array.from({ length: EMPTY_SPLIT_ROWS }, blankSplit)
   );
@@ -234,7 +235,7 @@ export default function AddRaceForm({ onSave, onCancel, initialRace = null }) {
       if (lined && parsed.hasTime) {
         setStops(parsed.stops ?? []);
         setStoppedSec(parsed.stoppedSec ?? 0);
-        setSplitRows((prev) => prev.map((row, i) => ({ ...row, pace: `${Math.floor(rows[i].pace)}:${String(Math.round((rows[i].pace % 1) * 60)).padStart(2, "0")}`, stopSec: rows[i].stopSec || undefined })));
+        setSplitRows((prev) => prev.map((row, i) => ({ ...row, pace: `${Math.floor(rows[i].pace)}:${String(Math.round((rows[i].pace % 1) * 60)).padStart(2, "0")}`, stopSec: rows[i].stopSec || undefined, gapPaceFile: rows[i].gapPaceFile || undefined })));
       }
       setRouteNote(r ? (lined && parsed.hasTime ? "addedWithStops" : "added") : "missing");
     } catch {
@@ -270,6 +271,7 @@ export default function AddRaceForm({ onSave, onCancel, initialRace = null }) {
           tempC: "",
           elevM: s.elevM != null ? String(s.elevM) : "",
           ...(s.stopSec ? { stopSec: s.stopSec } : {}),
+          ...(s.gapPaceFile ? { gapPaceFile: s.gapPaceFile } : {}),
         }))
       );
       setImportStatus("done");
@@ -291,6 +293,7 @@ export default function AddRaceForm({ onSave, onCancel, initialRace = null }) {
               tempC: s.mappedTempC != null ? String(s.mappedTempC) : "",
               elevM: s.elevM != null ? String(s.elevM) : "",
               ...(s.stopSec ? { stopSec: s.stopSec } : {}),
+              ...(s.gapPaceFile ? { gapPaceFile: s.gapPaceFile } : {}),
             }))
           );
 
@@ -326,7 +329,13 @@ export default function AddRaceForm({ onSave, onCancel, initialRace = null }) {
   }
 
   function updateSplit(i, field, value) {
-    setSplitRows((rows) => rows.map((r, idx) => (idx === i ? { ...r, [field]: value } : r)));
+    setSplitRows((rows) => rows.map((r, idx) => {
+      if (idx !== i) return r;
+      const next = { ...r, [field]: value };
+      // A hand-edited split no longer matches the file's point-level GAP.
+      if (field !== "tempC") delete next.gapPaceFile;
+      return next;
+    }));
   }
 
   function addSplitRow() {
@@ -351,6 +360,8 @@ export default function AddRaceForm({ onSave, onCancel, initialRace = null }) {
         elevM: r.elevM !== "" ? parseFloat(r.elevM) : null,
         // Seconds stopped within this split (issue #35), from an imported file.
         ...(r.stopSec ? { stopSec: r.stopSec } : {}),
+        // Point-level GAP from the file (gpx.js); dropped once the pace is edited.
+        ...(r.gapPaceFile ? { gapPaceFile: r.gapPaceFile } : {}),
       }))
       .sort((a, b) => a.km - b.km);
 

@@ -1426,6 +1426,9 @@ exports[`RacePlanForm > builds the plan from everything on the form > plan 1`] =
   "raceDate": "2026-08-28",
   "recommendations": [
     {
+      "key": "rec.fuelEarly",
+    },
+    {
       "key": "rec.evenStart",
     },
   ],
@@ -1441,7 +1444,7 @@ exports[`RacePlanForm > builds the plan from everything on the form > plan 1`] =
       "fluidsPerHr": 620,
       "sodiumPerHr": 540,
     },
-    "headlineKey": "seed.r2",
+    "headlineKey": "headline.limiterCool",
     "humidity": 58,
     "id": "<id>",
     "name": "Tunkhannock Trail 50K",
@@ -1518,7 +1521,7 @@ exports[`RacePlanForm > builds the plan from everything on the form > plan 1`] =
       },
       {
         "elevM": 400,
-        "gapPace": 6.023257407685699,
+        "gapPace": 6.4,
         "gradePct": 1.1,
         "km": 16,
         "pace": 6.4,
@@ -1526,7 +1529,7 @@ exports[`RacePlanForm > builds the plan from everything on the form > plan 1`] =
       },
       {
         "elevM": 490,
-        "gapPace": 6.164427503178332,
+        "gapPace": 6.55,
         "gradePct": 1.1,
         "km": 24,
         "pace": 6.55,
@@ -1534,7 +1537,7 @@ exports[`RacePlanForm > builds the plan from everything on the form > plan 1`] =
       },
       {
         "elevM": 710,
-        "gapPace": 6.085821699086465,
+        "gapPace": 6.770101411833264,
         "gradePct": 2.8,
         "km": 32,
         "pace": 7.05,
@@ -1542,7 +1545,7 @@ exports[`RacePlanForm > builds the plan from everything on the form > plan 1`] =
       },
       {
         "elevM": 900,
-        "gapPace": 6.163399757621754,
+        "gapPace": 6.859431565830387,
         "gradePct": 2.4,
         "km": 40,
         "pace": 7,
@@ -1550,7 +1553,7 @@ exports[`RacePlanForm > builds the plan from everything on the form > plan 1`] =
       },
       {
         "elevM": 1120,
-        "gapPace": 6.309643813425537,
+        "gapPace": 7.023550886154229,
         "gradePct": 2.2,
         "km": 50,
         "pace": 7.1,
@@ -1561,7 +1564,7 @@ exports[`RacePlanForm > builds the plan from everything on the form > plan 1`] =
     "surface": "Singletrack",
     "tempC": 6,
     "usesGap": true,
-    "verdict": "strength",
+    "verdict": "limiter",
     "wind": 9,
   },
   "schedule": {

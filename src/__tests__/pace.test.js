@@ -4,30 +4,38 @@ import {
   withGap, hasElevationData, sportUsesGap, fmtPace, paceDriftPct,
 } from "../utils/pace.js";
 
-describe("runningCostMultiplier (Minetti 2002, normalised to flat)", () => {
+describe("runningCostMultiplier (Strava's 2017 heart-rate GAP shape)", () => {
+  // Anchors from "An Improved GAP Model" (Strava Engineering, 2017).
   it("is exactly 1 on the flat", () => {
     expect(runningCostMultiplier(0)).toBe(1);
   });
 
+  it("bottoms out at 0.88 at -9%, and is back to 1 by -18%", () => {
+    expect(runningCostMultiplier(-9)).toBeCloseTo(0.88, 10);
+    expect(runningCostMultiplier(-18)).toBeCloseTo(1, 10);
+    expect(runningCostMultiplier(-5)).toBeLessThan(1);
+    expect(runningCostMultiplier(-12)).toBeGreaterThan(runningCostMultiplier(-9));
+  });
+
+  it("makes steep descents cost more than flat, not less (the old curve gave ~0.5)", () => {
+    expect(runningCostMultiplier(-25)).toBeGreaterThan(1);
+  });
+
+  it("follows Minetti uphill, shifted 2 points of grade to the right", () => {
+    // Minetti at g = 0.08 is 5.4706 J/kg/m against 3.6 on the flat: so +10%.
+    const minetti = (g) => 155.4 * g ** 5 - 30.4 * g ** 4 - 43.3 * g ** 3 + 46.3 * g ** 2 + 19.5 * g + 3.6;
+    expect(runningCostMultiplier(10)).toBeCloseTo(minetti(0.08) / 3.6, 10);
+    expect(runningCostMultiplier(2)).toBe(1);
+  });
+
   it("rises monotonically with uphill grade", () => {
-    const grades = [0, 2, 5, 10, 20];
-    const costs = grades.map(runningCostMultiplier);
+    const costs = [2, 5, 10, 20, 30].map(runningCostMultiplier);
     for (let i = 1; i < costs.length; i++) expect(costs[i]).toBeGreaterThan(costs[i - 1]);
   });
 
-  it("pins the polynomial at +10%", () => {
-    // 155.4g⁵ − 30.4g⁴ − 43.3g³ + 46.3g² + 19.5g + 3.6 at g = 0.10 is 5.968
-    // J/kg/m, against 3.6 on the flat.
-    expect(runningCostMultiplier(10)).toBeCloseTo(5.968 / 3.6, 3);
-  });
-
-  it("makes gentle downhills cheaper than flat", () => {
-    expect(runningCostMultiplier(-5)).toBeLessThan(1);
-  });
-
-  it("clamps grade to ±30% and the multiplier to a 0.45 floor", () => {
-    expect(runningCostMultiplier(45)).toBe(runningCostMultiplier(30));
-    expect(runningCostMultiplier(-30)).toBeGreaterThanOrEqual(0.45);
+  it("clamps grade to -30%..+40%", () => {
+    expect(runningCostMultiplier(55)).toBe(runningCostMultiplier(40));
+    expect(runningCostMultiplier(-45)).toBe(runningCostMultiplier(-30));
   });
 });
 

@@ -48,8 +48,17 @@ export default function PaceHeatStrip({ race }) {
 
   const primaryKey = showGap ? "gapPace" : "pace";
   const maxKm = splits[splits.length - 1].km;
-  const minPace = Math.min(...splits.map((s) => s[primaryKey]));
-  const maxPace = Math.max(...splits.map((s) => s[primaryKey]));
+  // The scale fits the main line. When the raw-pace line is shown beside GAP
+  // it stretches to fit that too, but only up to twice the main line's own
+  // span: a 19:00/km hike up a wall would otherwise squash GAP flat. Past
+  // that, raw pace is clamped to the edge (the tooltip has the real value).
+  const primaryMin = Math.min(...splits.map((s) => s[primaryKey]));
+  const primaryMax = Math.max(...splits.map((s) => s[primaryKey]));
+  const primarySpan = Math.max(primaryMax - primaryMin, 0.4);
+  const fitRaw = showGap && visible.rawPace;
+  const rawVals = fitRaw ? splits.map((s) => s.pace).filter((p) => p != null) : [];
+  const minPace = Math.max(Math.min(primaryMin, ...rawVals), primaryMin - primarySpan);
+  const maxPace = Math.min(Math.max(primaryMax, ...rawVals), primaryMax + primarySpan);
   const paceRange = Math.max(maxPace - minPace, 0.4);
 
   const tempValues = splits.map((s) => s.tempC);

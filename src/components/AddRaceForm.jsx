@@ -380,7 +380,7 @@ export default function AddRaceForm({ onSave, onCancel, initialRace = null }) {
       <div style={{ fontFamily: FONT_MONO, fontSize: 12.5, letterSpacing: 0.1, color: T.brass, marginBottom: 6 }}>
         {A(editing ? "eyebrowEdit" : "eyebrowAdd")}
       </div>
-      <h1 style={{ fontFamily: FONT_DISPLAY, fontSize: 32, fontWeight: 500, margin: "0 0 8px", color: T.paper }}>
+      <h1 style={{ fontFamily: FONT_DISPLAY, fontSize: 32, fontWeight: 600, margin: "0 0 8px", color: T.paper }}>
         {A(editing ? "titleEdit" : "titleAdd")}
       </h1>
       <div style={{ fontFamily: FONT_BODY, fontSize: 14.5, color: T.inkDim, marginBottom: 8, maxWidth: 600 }}>
@@ -389,7 +389,7 @@ export default function AddRaceForm({ onSave, onCancel, initialRace = null }) {
 
       <div style={{ background: T.bg2, border: `1px solid ${T.line}`, borderRadius: 4, padding: "18px 20px", marginBottom: 8, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 20, flexWrap: "wrap" }}>
         <div>
-          <div style={{ fontFamily: FONT_DISPLAY, fontSize: 15, fontWeight: 500, color: T.paper, marginBottom: 4 }}>{A("import.title")}</div>
+          <div style={{ fontFamily: FONT_DISPLAY, fontSize: 15, fontWeight: 600, color: T.paper, marginBottom: 4 }}>{A("import.title")}</div>
           <div style={{ fontFamily: FONT_BODY, fontSize: 13.5, color: T.inkDim, maxWidth: 440 }}>
             {A("import.body")}
           </div>

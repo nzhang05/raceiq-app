@@ -132,7 +132,7 @@ export default function RacePlanView({ plan, allRaces, onBack, onLogRace, onAskC
         <div style={{ fontFamily: FONT_MONO, fontSize: 12.5, letterSpacing: 0.1, color: T.inkDim, marginBottom: 8 }}>
           {t("view.eyebrow", { ns: "plan" })} · {raceDate ?? ""}
         </div>
-        <h1 style={{ fontFamily: FONT_DISPLAY, fontSize: 36, fontWeight: 500, margin: "0 0 4px", color: T.paper }}>
+        <h1 style={{ fontFamily: FONT_DISPLAY, fontSize: 36, fontWeight: 600, margin: "0 0 4px", color: T.paper }}>
           {course.name}
         </h1>
         <div style={{ fontFamily: FONT_MONO, fontSize: 13, color: T.inkDim }}>
@@ -145,7 +145,7 @@ export default function RacePlanView({ plan, allRaces, onBack, onLogRace, onAskC
         {summaryCards.map(({ label, value, sub, accent }) => (
           <div key={label} style={{ background: T.bg2, border: `1px solid ${T.line}`, borderRadius: 4, padding: "16px 18px" }}>
             <div style={{ fontFamily: FONT_MONO, fontSize: 12.5, letterSpacing: 0.1, color: T.inkDim, marginBottom: 8 }}>{label.toUpperCase()}</div>
-            <div style={{ fontFamily: FONT_DISPLAY, fontSize: 22, fontWeight: 500, color: accent, lineHeight: 1.1 }}>{value}</div>
+            <div style={{ fontFamily: FONT_DISPLAY, fontSize: 22, fontWeight: 600, color: accent, lineHeight: 1.1 }}>{value}</div>
             {sub && <div style={{ fontFamily: FONT_MONO, fontSize: 12.5, color: T.inkDim, marginTop: 4 }}>{sub}</div>}
           </div>
         ))}
@@ -155,7 +155,7 @@ export default function RacePlanView({ plan, allRaces, onBack, onLogRace, onAskC
       {course.path?.length > 1 && (
         <div style={{ marginBottom: 36 }}>
           <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12, flexWrap: "wrap", marginBottom: 14, paddingBottom: 10, borderBottom: `1px solid ${T.line}` }}>
-            <div style={{ fontFamily: FONT_DISPLAY, fontSize: 20, fontWeight: 500, color: T.paper }}>{t("view.course.title", { ns: "plan" })}</div>
+            <div style={{ fontFamily: FONT_DISPLAY, fontSize: 20, fontWeight: 600, color: T.paper }}>{t("view.course.title", { ns: "plan" })}</div>
             <button
               onClick={() => setShowProfile((v) => !v)}
               style={{ fontFamily: FONT_MONO, fontSize: 11, letterSpacing: 0.5, padding: "6px 11px", borderRadius: 3, border: `1px solid ${T.line}`, background: "transparent", color: T.inkDim, cursor: "pointer" }}
@@ -203,7 +203,7 @@ export default function RacePlanView({ plan, allRaces, onBack, onLogRace, onAskC
       {schedule && (
         <div style={{ marginBottom: 36 }}>
           <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap", marginBottom: 6, paddingBottom: 10, borderBottom: `1px solid ${T.line}` }}>
-            <div style={{ fontFamily: FONT_DISPLAY, fontSize: 20, fontWeight: 500, color: T.paper }}>
+            <div style={{ fontFamily: FONT_DISPLAY, fontSize: 20, fontWeight: 600, color: T.paper }}>
               {t("view.schedule.title", { ns: "plan" })}
             </div>
             <span style={{ fontFamily: FONT_MONO, fontSize: 12.5, color: T.inkDim }}>
@@ -347,7 +347,7 @@ export default function RacePlanView({ plan, allRaces, onBack, onLogRace, onAskC
         <div style={{ fontFamily: FONT_DISPLAY, fontSize: 20, fontWeight: 600, color: T.paper, marginBottom: 14, paddingBottom: 10, borderBottom: `1px solid ${T.line}` }}>
           {t("view.nutrition.title", { ns: "plan" })}
         </div>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+        <div className="fueling-grid" style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 16 }}>
           <div style={{ background: T.bg2, border: `1px solid ${T.line}`, borderRadius: 4, padding: "18px 20px" }}>
             {[
               { label: t("view.nutrition.carbsPerHr", { ns: "plan" }), value: nutrition.carbsPerHr, source: nutrition.sources?.carbs },
@@ -359,7 +359,7 @@ export default function RacePlanView({ plan, allRaces, onBack, onLogRace, onAskC
                 <span style={{ fontFamily: FONT_MONO, fontSize: 12.5, letterSpacing: 0.1, color: T.inkDim }}>{label.toUpperCase()}</span>
                 <span style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
                   <SourceTag source={source} />
-                  <span style={{ fontFamily: FONT_DISPLAY, fontSize: 18, fontWeight: 500, color: T.paper }}>{value}</span>
+                  <span style={{ fontFamily: FONT_DISPLAY, fontSize: 18, fontWeight: 600, color: T.paper }}>{value}</span>
                 </span>
               </div>
             ))}
@@ -535,7 +535,7 @@ export default function RacePlanView({ plan, allRaces, onBack, onLogRace, onAskC
       {/* Tactical Recommendations */}
       <div style={{ marginBottom: 36 }}>
         <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap", marginBottom: 4, paddingBottom: 10, borderBottom: `1px solid ${T.line}` }}>
-          <div style={{ fontFamily: FONT_DISPLAY, fontSize: 20, fontWeight: 500, color: T.paper }}>
+          <div style={{ fontFamily: FONT_DISPLAY, fontSize: 20, fontWeight: 600, color: T.paper }}>
             {t("view.recommendations.title", { ns: "plan" })}
           </div>
           {narrativeNote && (

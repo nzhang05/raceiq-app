@@ -1,11 +1,11 @@
 import { useTranslation } from "react-i18next";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useRef } from "react";
 import { T, FONT_DISPLAY, FONT_BODY, FONT_MONO, SPORT_OPTIONS } from "../constants.js";
 import { parseRouteFile } from "../utils/gpx.js";
 import { sanitizeAidStations } from "../utils/aidStations.js";
 import { buildRacePlan, minutesToClock } from "../utils/racePlan.js";
 import { fuelingBenchmarks, personalizeFueling } from "../utils/fueling.js";
-import { parseClockToMinutes } from "../utils/time.js";
+import { parseTargetClock, targetClockText } from "../utils/time.js";
 import { errorText } from "../i18n/render.js";
 import { suggestAllBags } from "../utils/dropBags.js";
 import { isUltra } from "../utils/schedule.js";
@@ -53,7 +53,16 @@ export default function RacePlanForm({ allRaces, onPlanGenerated, onCancel }) {
 
   // Target time
   const [targetClock, setTargetClock] = useState("");
-  const estimate = useTargetEstimate({ gpxData, sport, tempC, selectedRaces, allRaces, user, profile, setTargetClock, P });
+  // Once the athlete types a target, the estimate stops writing over it (it
+  // used to, whenever the temperature or the reference races changed, and when
+  // the AI estimate arrived a moment later). "Use the suggested time" hands
+  // control back.
+  const targetTouched = useRef(false);
+  const editTarget = (value) => { targetTouched.current = true; setTargetClock(value); };
+  const estimate = useTargetEstimate({ gpxData, sport, tempC, selectedRaces, allRaces, user, profile, setTargetClock, targetTouched, P });
+  // The estimate settles whether a typed "4:30" means hours or minutes.
+  const estimateMinutes = estimate.derivedClock ? parseTargetClock(estimate.derivedClock) : 0;
+  const targetMins = (clock) => parseTargetClock(clock, estimateMinutes);
 
   // Fueling — optional manual overrides. Blank = use the value RaceIQ derives from
   // the reference races (shown as the placeholder).
@@ -65,12 +74,12 @@ export default function RacePlanForm({ allRaces, onPlanGenerated, onCancel }) {
   // What RaceIQ would use with no manual input — drives the placeholders and the
   // per-field provenance hints below.
   const derivedFueling = useMemo(() => {
-    const mins = parseClockToMinutes(targetClock);
+    const mins = targetMins(targetClock);
     if (!mins) return null;
     const benchmark = fuelingBenchmarks(minutesToClock(mins));
     const t = tempC !== "" ? parseFloat(tempC) : 18;
     return personalizeFueling({ benchmark, history: selectedRaces, targetMinutes: mins, tempC: t, manual: {} });
-  }, [targetClock, tempC, selectedRaces]);
+  }, [targetClock, tempC, selectedRaces, estimateMinutes]);
 
   // Carry capacity and start time. Without a start time there are no
   // wall-clock ETAs, so the whole schedule/crew-sheet layer stays switched off.
@@ -80,7 +89,7 @@ export default function RacePlanForm({ allRaces, onPlanGenerated, onCancel }) {
   // Ultra fields show themselves for long races and hide behind a link for short
   // ones; `showUltraOverride` is the athlete pulling rank either way.
   const [showUltraOverride, setShowUltraOverride] = useState(null);
-  const targetMinutes = useMemo(() => parseClockToMinutes(targetClock) || 0, [targetClock]);
+  const targetMinutes = useMemo(() => targetMins(targetClock) || 0, [targetClock, estimateMinutes]);
   const ultraByCourse = isUltra(gpxData?.distanceKm, targetMinutes);
   const showUltra = showUltraOverride ?? ultraByCourse;
 
@@ -118,8 +127,10 @@ export default function RacePlanForm({ allRaces, onPlanGenerated, onCancel }) {
     carryCapacityMl,
     manualFueling,
     pointLabels,
-    startTimeOfDay: startTime || null,
-  }), [aidStations, carryCapacityMl, manualFueling, pointLabels, startTime]);
+    // The race-day schedule (wall-clock arrivals, darkness, cutoffs) only
+    // matters for ultras, so a start time counts only when ultra options show.
+    startTimeOfDay: showUltra && startTime ? startTime : null,
+  }), [aidStations, carryCapacityMl, manualFueling, pointLabels, startTime, showUltra]);
 
   /*
     A throwaway plan built from what's on screen, purely to power the drop-bag
@@ -176,10 +187,10 @@ export default function RacePlanForm({ allRaces, onPlanGenerated, onCancel }) {
   async function handleSubmit(e) {
     e.preventDefault();
     if (!gpxData) { setError(P("form.errorNoCourse")); return; }
-    if (!targetClock.trim()) { setError(P("form.errorNoTarget")); return; }
+    if (!targetMins(targetClock)) { setError(P("form.errorNoTarget")); return; }
     setError("");
     setSubmitting(true);
-    const plan = buildRacePlan(gpxData, sport, plannedWeather, parseClockToMinutes(targetClock), racesForPlan, planOptions);
+    const plan = buildRacePlan(gpxData, sport, plannedWeather, targetMins(targetClock), racesForPlan, planOptions);
     plan.raceDate = raceDate;
     onPlanGenerated(plan);
   }
@@ -187,7 +198,7 @@ export default function RacePlanForm({ allRaces, onPlanGenerated, onCancel }) {
   return (
     <form onSubmit={handleSubmit} style={{ maxWidth: 640 }}>
       <div style={{ marginBottom: 28 }}>
-        <h1 style={{ fontFamily: FONT_DISPLAY, fontSize: 34, fontWeight: 500, margin: "0 0 6px", color: T.paper }}>
+        <h1 style={{ fontFamily: FONT_DISPLAY, fontSize: 34, fontWeight: 600, margin: "0 0 6px", color: T.paper }}>
           {P("form.title")}
         </h1>
         <p style={{ fontFamily: FONT_BODY, fontSize: 15, color: T.inkDim, margin: 0, lineHeight: 1.5 }}>
@@ -199,6 +210,7 @@ export default function RacePlanForm({ allRaces, onPlanGenerated, onCancel }) {
         sport={sport} setSport={setSport}
         raceDate={raceDate} setRaceDate={setRaceDate}
         startTime={startTime} setStartTime={setStartTime}
+        showStartTime={showUltra}
         gpxData={gpxData} importStatus={importStatus} importMessage={importMessage}
         onFileImport={handleFileImport}
       />
@@ -213,7 +225,15 @@ export default function RacePlanForm({ allRaces, onPlanGenerated, onCancel }) {
         onSun={setForecastSun}
       />
 
-      <TargetSection {...estimate} targetClock={targetClock} setTargetClock={setTargetClock} />
+      <TargetSection
+        {...estimate}
+        targetClock={targetClock}
+        setTargetClock={editTarget}
+        // On leaving the field, "4:30" or "4h30" is written out as "4:30:00",
+        // so the athlete sees how RaceIQ read it.
+        onTargetBlur={(value) => { const mins = targetMins(value); if (mins) editTarget(targetClockText(mins)); }}
+        onUseEstimate={() => { targetTouched.current = false; setTargetClock(estimate.derivedClock); }}
+      />
 
       <FuelingSection
         derivedFueling={derivedFueling}

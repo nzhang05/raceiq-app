@@ -64,3 +64,12 @@ export const CompassIcon = (p) => (
 export const TrophyIcon = (p) => (
   <Icon {...p}><path d="M8 4h8v5a4 4 0 0 1-8 0Z" /><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v3.5M8.5 20h7M10 16.5h4" /></Icon>
 );
+export const PlusIcon = (p) => (
+  <Icon {...p}><path d="M12 5v14M5 12h14" /></Icon>
+);
+export const UserIcon = (p) => (
+  <Icon {...p}><circle cx="12" cy="8.5" r="3.5" /><path d="M5 19.5c1.2-3.3 3.8-5 7-5s5.8 1.7 7 5" /></Icon>
+);
+export const ListIcon = (p) => (
+  <Icon {...p}><path d="M4 6.5h16M4 12h11M4 17.5h7" /></Icon>
+);

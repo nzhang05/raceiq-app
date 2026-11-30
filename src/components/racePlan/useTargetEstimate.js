@@ -1,16 +1,16 @@
 import { useState, useEffect } from "react";
 import { isCyclingSport } from "../../constants.js";
-import { estimateTargetTime, minutesToClock } from "../../utils/racePlan.js";
-import { parseClockToMinutes } from "../../utils/time.js";
+import { estimateTargetTime } from "../../utils/racePlan.js";
+import { parseClockToMinutes, targetClockText } from "../../utils/time.js";
 import { estimateFinishTime } from "../../lib/coachApi.js";
 
 /*
   A suggested finish time for the loaded course, re-estimated whenever the
   course, sport, temperature or reference races change. The suggestion is also
-  written into the target field through `setTargetClock`, which the athlete
-  can then overwrite.
+  written into the target field through `setTargetClock`, until the athlete
+  types their own target (`targetTouched`, a ref so a late AI answer sees it).
 */
-export default function useTargetEstimate({ gpxData, sport, tempC, selectedRaces, allRaces, user, profile, setTargetClock, P }) {
+export default function useTargetEstimate({ gpxData, sport, tempC, selectedRaces, allRaces, user, profile, setTargetClock, targetTouched, P }) {
   const [derivedClock, setDerivedClock] = useState("");
   const [derivedNote, setDerivedNote] = useState("");
   const [estimateSource, setEstimateSource] = useState(null); // null | "ai" | "fallback" | "loading"
@@ -23,8 +23,9 @@ export default function useTargetEstimate({ gpxData, sport, tempC, selectedRaces
 
     function applyDeterministic() {
       const result = estimateTargetTime(gpxData, sport, weather, racesForEstimate);
-      setDerivedClock(result.clock);
-      setTargetClock(result.clock);
+      const clock = targetClockText(parseClockToMinutes(result.clock));
+      setDerivedClock(clock);
+      if (!targetTouched?.current) setTargetClock(clock);
       if (selectedRaces.length === 0) {
         setDerivedNote(P("form.genericPaceNote", { pace: P(isCyclingSport(sport) ? "form.genericPaceRide" : "form.genericPaceRun") }));
       } else {
@@ -53,8 +54,9 @@ export default function useTargetEstimate({ gpxData, sport, tempC, selectedRaces
         profile,
       })
         .then(({ estimatedMinutes, reasoning }) => {
-          setDerivedClock(minutesToClock(estimatedMinutes));
-          setTargetClock(minutesToClock(estimatedMinutes));
+          const clock = targetClockText(estimatedMinutes);
+          setDerivedClock(clock);
+          if (!targetTouched?.current) setTargetClock(clock);
           setDerivedNote(reasoning || "");
           setEstimateSource("ai");
         })

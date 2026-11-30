@@ -3,7 +3,7 @@ import { T, FONT_DISPLAY, FONT_BODY, FONT_MONO } from "../../constants.js";
 import { Field, TextInput, FormSectionTitle } from "../ui.jsx";
 
 /* Section 4 — the suggested finish time, and the athlete's own target. */
-export default function TargetSection({ derivedClock, derivedNote, estimateSource, targetClock, setTargetClock }) {
+export default function TargetSection({ derivedClock, derivedNote, estimateSource, targetClock, setTargetClock, onTargetBlur, onUseEstimate }) {
   const { t } = useTranslation();
   const P = (key, opts) => t(key, { ns: "plan", ...opts });
 
@@ -23,8 +23,8 @@ export default function TargetSection({ derivedClock, derivedNote, estimateSourc
             )}
           </div>
           {estimateSource === "loading"
-            ? <div style={{ fontFamily: FONT_DISPLAY, fontSize: 28, fontWeight: 500, color: T.inkDim }}>—</div>
-            : <div style={{ fontFamily: FONT_DISPLAY, fontSize: 28, fontWeight: 500, color: T.brass }}>{derivedClock}</div>
+            ? <div style={{ fontFamily: FONT_DISPLAY, fontSize: 28, fontWeight: 600, color: T.inkDim }}>—</div>
+            : <div style={{ fontFamily: FONT_DISPLAY, fontSize: 28, fontWeight: 600, color: T.brass }}>{derivedClock}</div>
           }
           {derivedNote && estimateSource !== "loading" && (
             <div style={{ fontFamily: FONT_BODY, fontSize: 13, color: T.inkDim, marginTop: 6, lineHeight: 1.5 }}>{derivedNote}</div>
@@ -36,9 +36,19 @@ export default function TargetSection({ derivedClock, derivedNote, estimateSourc
         <TextInput
           value={targetClock}
           onChange={(e) => setTargetClock(e.target.value)}
+          onBlur={(e) => onTargetBlur?.(e.target.value)}
           placeholder={P("form.targetPlaceholder")}
         />
       </Field>
+      {derivedClock && estimateSource !== "loading" && targetClock !== derivedClock && (
+        <button
+          type="button"
+          onClick={onUseEstimate}
+          style={{ marginTop: 8, padding: 0, border: "none", background: "none", cursor: "pointer", fontFamily: FONT_BODY, fontSize: 14, fontWeight: 600, color: T.brass, textDecoration: "underline", textUnderlineOffset: 3 }}
+        >
+          {P("form.useEstimate", { clock: derivedClock })}
+        </button>
+      )}
     </>
   );
 }

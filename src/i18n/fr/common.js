@@ -129,7 +129,7 @@ export default {
     hero: {
       title: "Chaque ligne d'arrivée raconte une histoire.",
       sub: "Vos courses, comment elles se sont passées, et ce qu'elles vous ont appris.",
-      photoAlt: "Paysage de trail",
+      photoAlt: "Un sentier sur une crête verdoyante",
     },
     season: {
       title: "Votre saison",
@@ -140,6 +140,10 @@ export default {
       hoursValue: "{{hours, number}} h",
       onCourse: "En course",
       strongest: "Votre meilleure course",
+      distance: "Distance",
+      onCourseLong: "Temps de course",
+      kmUnit: "km",
+      hUnit: "h",
     },
     pattern: {
       eyebrow: "Une tendance à noter",
@@ -166,6 +170,13 @@ export default {
       strength: "Belle performance",
       mixed: "Une journée en demi-teinte",
       viewAnalysis: "Voir l'analyse",
+      statTime: "Temps",
+      statDistance: "Distance",
+      statElevation: "Dénivelé",
+      statTemp: "Température",
+      unitM: "m",
+      unitC: "°C",
+      noRoute: "Pas de tracé pour cette course",
     },
     conditions: {
       cold: "Conditions froides",

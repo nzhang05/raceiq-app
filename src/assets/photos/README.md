@@ -6,8 +6,8 @@ a photo, a topographic placeholder is drawn instead. See
 
 | File name | Shown on |
 |---|---|
-| `hero.jpg` | The home page hero |
-| `race-<race-name>.jpg` | That race's card and analysis header |
+| `hero.jpg` | The full-width banner on the home page (pick one without people: text sits over it) |
+| `race-<race-name>.jpg` | That race's analysis header |
 | `sport-trail-running.jpg` | Any trail race without its own photo |
 | `sport-road-running.jpg` | Any road run without its own photo |
 | `sport-road-cycling.jpg` | Any road ride without its own photo |
@@ -17,6 +17,10 @@ a photo, a topographic placeholder is drawn instead. See
 or digit turned into a hyphen and accents removed:
 "Tunkhannock Trail 50K" → `race-tunkhannock-trail-50k.jpg`,
 "Crête des Aiguilles" → `race-crete-des-aiguilles.jpg`.
+
+Race cards on the home page show the race's route instead of a photo (drawn
+from the GPS file, see `src/utils/route.js`), so photos only appear in the
+banner and on each race's analysis page.
 
 `.jpg`, `.jpeg`, `.png`, `.webp` and `.avif` all work. Landscape photos around
 1600 px wide, under ~300 KB, look best. Only use photos you have the rights to.
@@ -29,11 +33,10 @@ compressed to 1600 px wide.
 
 | File | Photographer |
 |---|---|
-| `hero.jpg` | Brian Metzler |
+| `hero.jpg` | Justin Kauffman |
 | `race-tunkhannock-trail-50k.jpg` | Oliver Schmid |
 | `race-brandywine-valley-marathon.jpg` | Tara Glaser |
 | `race-lakefront-10k.jpg` | Lucas Canino |
-| `race-hollow-road-gravel-classic.jpg` | Justin Kauffman |
 | `sport-trail-running.jpg` | Brian Erickson |
 | `sport-road-running.jpg` | Todd Diemer |
 | `sport-gravel-cycling.jpg` | Racim Amr |

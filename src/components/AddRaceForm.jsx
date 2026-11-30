@@ -22,7 +22,7 @@ const round1 = (n) => Math.round(n * 10) / 10;
 let fuelSeq = 0;
 const fsUid = () => `fs-${Date.now()}-${fuelSeq++}`;
 
-export default function AddRaceForm({ onSave, onCancel, initialRace = null }) {
+export default function AddRaceForm({ onSave, onCancel, initialRace = null, fromPlan = null }) {
   const { t } = useTranslation();
   const A = (key, opts) => t(`addRace.${key}`, opts);
   const paceToStr = (p) => `${Math.floor(p)}:${String(Math.round((p % 1) * 60)).padStart(2, "0")}`;
@@ -36,10 +36,11 @@ export default function AddRaceForm({ onSave, onCancel, initialRace = null }) {
   const [stops, setStops] = useState(initialRace?.stops ?? null);
   const [stoppedSec, setStoppedSec] = useState(initialRace?.stoppedSec ?? null);
 
-  const [name, setName] = useState(initialRace?.name ?? "");
-  const [sport, setSport] = useState(initialRace?.sport ?? SPORT_OPTIONS[0]);
-  const [date, setDate] = useState(initialRace?.date ?? new Date().toISOString().slice(0, 10));
-  const [distanceKm, setDistanceKm] = useState(initialRace ? String(initialRace.distanceKm) : "");
+  // Logging a race from its plan starts from what the plan already knows.
+  const [name, setName] = useState(initialRace?.name ?? fromPlan?.course?.name ?? "");
+  const [sport, setSport] = useState(initialRace?.sport ?? fromPlan?.sport ?? SPORT_OPTIONS[0]);
+  const [date, setDate] = useState(initialRace?.date ?? fromPlan?.raceDate ?? new Date().toISOString().slice(0, 10));
+  const [distanceKm, setDistanceKm] = useState(initialRace ? String(initialRace.distanceKm) : fromPlan?.course?.distanceKm ? String(fromPlan.course.distanceKm) : "");
   const [elevationM, setElevationM] = useState(initialRace ? String(initialRace.elevationM || "") : "");
   const [surface, setSurface] = useState(initialRace?.surface ?? SURFACES[0]);
   const [finishTime, setFinishTime] = useState(initialRace?.finishTime ?? "");
@@ -443,6 +444,11 @@ export default function AddRaceForm({ onSave, onCancel, initialRace = null }) {
       <div style={{ fontFamily: FONT_BODY, fontSize: 14.5, color: T.inkDim, marginBottom: 8, maxWidth: 600 }}>
         {A("intro")}
       </div>
+      {fromPlan && !editing && (
+        <div role="status" style={{ margin: "4px 0 16px", padding: "10px 14px", borderRadius: 10, background: T.sageTint, color: T.brassDim, fontFamily: FONT_BODY, fontSize: 14.5, lineHeight: 1.5 }}>
+          {A("fromPlan", { name: fromPlan.course?.name ?? "" })}
+        </div>
+      )}
 
       <div style={{ background: T.bg2, border: `1px solid ${T.line}`, borderRadius: 4, padding: "18px 20px", marginBottom: 8, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 20, flexWrap: "wrap" }}>
         <div>

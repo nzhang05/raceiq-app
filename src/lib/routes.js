@@ -30,7 +30,8 @@ const enc = encodeURIComponent;
 
 export const paths = {
   list: () => "/",
-  add: () => "/races/new",
+  // `planId`: logging the race a saved plan was for (it links on save).
+  add: (planId) => (planId ? `/races/new?plan=${enc(planId)}` : "/races/new"),
   race: (id) => `/races/${enc(id)}`,
   edit: (id) => `/races/${enc(id)}/edit`,
   compare: (ids) => `/compare?ids=${[...ids].map(enc).join(",")}`,
@@ -67,7 +68,8 @@ export function routeFor({ pathname, search = "" }) {
         ? (params.get("ids") ?? "").split(",").filter(Boolean).slice(0, 3)
         : [],
       coachRaceId: view === "coach" ? params.get("race") : null,
+      fromPlanId: view === "add" ? params.get("plan") : null,
     };
   }
-  return { view: null, raceId: null, planId: null, compareIds: [], coachRaceId: null };
+  return { view: null, raceId: null, planId: null, compareIds: [], coachRaceId: null, fromPlanId: null };
 }

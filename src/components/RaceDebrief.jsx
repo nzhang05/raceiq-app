@@ -11,6 +11,7 @@ import { buildDebrief, toThreeFindings } from "../utils/analysis.js";
 import { findingText, recText, headlineText } from "../i18n/render.js";
 import { useNarrative } from "../hooks/useNarrative.js";
 import PaceHeatStrip from "./PaceHeatStrip.jsx";
+import PlanLink from "./PlanLink.jsx";
 import { FindingCard, Recommendation, Card, Button } from "./ui.jsx";
 import { PhotoSlot } from "./Topo.jsx";
 import { racePhoto } from "../lib/photos.js";
@@ -28,7 +29,7 @@ function SectionHeader({ title, sub, note }) {
   );
 }
 
-export default function RaceDebrief({ race, allRaces, plan, onBack, onAskCoach, onEdit }) {
+export default function RaceDebrief({ race, allRaces, plan, plans = [], onLinkPlan, onUnlinkPlan, onOpenPlan, onBack, onAskCoach, onEdit }) {
   const { t } = useTranslation();
   const { strengths, limiters, recs } = useMemo(() => buildDebrief(race), [race]);
 
@@ -99,6 +100,8 @@ export default function RaceDebrief({ race, allRaces, plan, onBack, onAskCoach, 
         </div>
         <PhotoSlot className="debrief-photo" src={racePhoto(race)} alt={race.name} seed={race.id} style={{ borderRadius: R.lg, minHeight: 260 }} />
       </header>
+
+      {onLinkPlan && <PlanLink race={race} plan={plan} plans={plans} onLink={onLinkPlan} onUnlink={onUnlinkPlan} onOpenPlan={onOpenPlan} />}
 
       {/* The findings lead the page — they are what the athlete came for. */}
       <div style={{ marginBottom: 56 }}>

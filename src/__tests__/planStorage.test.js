@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach } from "vitest";
-import { loadPlans, savePlan, deletePlan, asSavedPlan, sortPlans, PLANS_KEY } from "../utils/planStorage.js";
+import { loadPlans, savePlan, deletePlan, asSavedPlan, sortPlans, linkPlans, PLANS_KEY } from "../utils/planStorage.js";
 
 // No Supabase env in tests, so these exercise the localStorage backend: the
 // one local and demo mode use.
@@ -46,5 +46,19 @@ describe("planStorage (local)", () => {
       { id: "3", raceDate: "2026-10-01" },
     ];
     expect(sortPlans(plans).map((p) => p.id)).toEqual(["3", "1", "2"]);
+  });
+
+  it("links a plan to a race, one plan per race, and unlinks", () => {
+    const plans = [{ id: "a", raceId: null }, { id: "b", raceId: "r1" }, { id: "c", raceId: null }];
+    // Linking "a" to r1 releases "b", which held r1.
+    let r = linkPlans(plans, "a", "r1");
+    expect(r.plans.map((p) => p.raceId)).toEqual(["r1", null, null]);
+    expect(r.changed.map((p) => p.id)).toEqual(["a", "b"]);
+    // Unlinking only touches that plan.
+    r = linkPlans(r.plans, "a", null);
+    expect(r.plans.map((p) => p.raceId)).toEqual([null, null, null]);
+    expect(r.changed.map((p) => p.id)).toEqual(["a"]);
+    // Linking what's already linked changes nothing.
+    expect(linkPlans(plans, "b", "r1").changed).toEqual([]);
   });
 });

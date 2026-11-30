@@ -23,6 +23,21 @@ export function asSavedPlan(plan, now = new Date()) {
   return { ...plan, id, groupId: id, version: 1, raceId: null, createdAt: now.toISOString() };
 }
 
+/*
+  Link a plan to the race it was for, or unlink it (raceId null). A race has
+  at most one plan and a plan at most one race, so linking releases whichever
+  plan the race had before. Returns the new list and the plans that changed
+  (to be saved).
+*/
+export function linkPlans(plans, planId, raceId) {
+  const next = plans.map((p) => {
+    if (p.id === planId) return p.raceId === raceId ? p : { ...p, raceId };
+    if (raceId && p.raceId === raceId) return { ...p, raceId: null };
+    return p;
+  });
+  return { plans: next, changed: next.filter((p, i) => p !== plans[i]) };
+}
+
 // Newest race date first; plans without a date after those with one.
 export function sortPlans(plans) {
   return [...plans].sort((a, b) => {

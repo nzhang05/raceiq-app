@@ -173,6 +173,18 @@ export default {
 
   view: {
     eyebrow: "Race plan",
+    backToPlans: "← Back to your plans",
+    range: {
+      label: "Show the plan for",
+      aggressive: "Aggressive",
+      predicted: "Target",
+      conservative: "Conservative",
+      sub: "Range {{fast}}–{{slow}}",
+      fromRaces: "Range from the spread of your {{count}} races in this sport.",
+      default: "Default range: add more races in this sport to base it on your own results.",
+      custom: "Your own range.",
+      scheduleNote: "Arrival windows run from your aggressive plan to your conservative one.",
+    },
     summary: {
       targetTime: "Target time",
       courseProfile: "Course profile",
@@ -352,6 +364,7 @@ export default {
     eyebrow: "Crew sheet",
     lede: "Arrival times are estimates, not promises — the range is the number to plan against. Aim to be at each station before the early edge.",
     targetLine: "target {{target}}",
+    targetRangeLine: "target {{target}}, range {{fast}} – {{slow}}",
     startLine: "start {{start}}",
     overview: "The whole day",
     stations: "Station by station",

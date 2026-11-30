@@ -173,6 +173,18 @@ export default {
 
   view: {
     eyebrow: "Plan de course",
+    backToPlans: "← Retour à vos plans",
+    range: {
+      label: "Afficher le plan",
+      aggressive: "Ambitieux",
+      predicted: "Objectif",
+      conservative: "Prudent",
+      sub: "Fourchette {{fast}}–{{slow}}",
+      fromRaces: "Fourchette d'après l'écart entre vos {{count}} courses de ce sport.",
+      default: "Fourchette par défaut : ajoutez des courses de ce sport pour l'appuyer sur vos propres résultats.",
+      custom: "Votre propre fourchette.",
+      scheduleNote: "Les fenêtres d'arrivée vont de votre plan ambitieux à votre plan prudent.",
+    },
     summary: {
       targetTime: "Temps visé",
       courseProfile: "Profil du parcours",
@@ -349,6 +361,7 @@ export default {
     eyebrow: "Fiche assistance",
     lede: "Les heures de passage sont des estimations, pas des promesses — c'est la fourchette qu'il faut retenir. Visez à être sur place avant le début de la fourchette.",
     targetLine: "objectif {{target}}",
+    targetRangeLine: "objectif {{target}}, fourchette {{fast}} – {{slow}}",
     startLine: "départ {{start}}",
     overview: "La journée en un coup d'œil",
     stations: "Poste par poste",

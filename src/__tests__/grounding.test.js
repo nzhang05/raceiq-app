@@ -240,6 +240,9 @@ describe("data blocks are clean", () => {
       pacing: [{ km: 10, label: "CLIMB", gradePct: 6 }, { km: 20, label: "FLAT", gradePct: 0 }],
     };
     expect(buildPlanContext(plan, all)).not.toMatch(LEAKS);
+    const ranged = { ...plan, range: { source: "races", raceCount: 4, aggressive: { targetClock: "5:10:00" }, conservative: { targetClock: "5:52:00" } } };
+    expect(buildPlanContext(ranged, all)).toContain("Goal range: aggressive 5:10:00, conservative 5:52:00");
+    expect(buildPlanContext(ranged, all)).not.toMatch(LEAKS);
   });
 });
 

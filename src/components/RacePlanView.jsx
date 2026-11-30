@@ -9,6 +9,7 @@ import { buildSegments } from "../utils/courseColors.js";
 import { tallyKit, tallyDropBags } from "../utils/fuelKit.js";
 import { printPlan } from "../utils/planPdf.js";
 import { printCrewSheet } from "../utils/crewPdf.js";
+import { withRangeWindows } from "../utils/schedule.js";
 import { fmtMinSec } from "../utils/clock.js";
 import FuelItemPicker from "./FuelItemPicker.jsx";
 import { useNarrative } from "../hooks/useNarrative.js";
@@ -64,16 +65,29 @@ function KitProgress({ label, value, target, unit }) {
   );
 }
 
-export default function RacePlanView({ plan, allRaces, onBack, onLogRace, onAskCoach }) {
+const RANGE_ENDS = ["conservative", "predicted", "aggressive"];
+
+export default function RacePlanView({ plan: savedPlan, allRaces, onBack, onLogRace, onAskCoach }) {
   const { t } = useTranslation();
+  // Goal range (#22): the plan is solved for each end, and the selector
+  // switches everything that depends on the target. Plans saved before the
+  // range existed have none and show as before.
+  const range = savedPlan.range ?? null;
+  const [end, setEnd] = useState("predicted");
+  const plan = useMemo(
+    () => (range && end !== "predicted" ? { ...savedPlan, ...range[end] } : savedPlan),
+    [savedPlan, range, end]
+  );
   const { course, targetClock, pacing, pacingSections, nutrition, carryPlan, recommendations, referenceRace, weather, raceDate,
-          schedule, stations, stopMinutes, movingClock, stopBudgetExceeded } = plan;
+          stations, stopMinutes, movingClock, stopBudgetExceeded } = plan;
+  const schedule = useMemo(() => withRangeWindows(plan.schedule, range), [plan.schedule, range]);
+  const rangeText = range ? t("view.range.sub", { ns: "plan", fast: range.aggressive.targetClock, slow: range.conservative.targetClock }) : null;
 
   // Rule-engine recommendations render immediately; the analysis — which reads
   // this athlete's full race history against this course and forecast —
   // replaces them once it arrives, and is skipped entirely when the athlete is
   // signed out or the service is unavailable.
-  const args = useMemo(() => ({ plan, races: allRaces ?? [] }), [plan, allRaces]);
+  const args = useMemo(() => ({ plan: savedPlan, races: allRaces ?? [] }), [savedPlan, allRaces]);
   const { narrative, status } = useNarrative("plan", args);
   const shownRecs = narrative?.recommendations?.length ? narrative.recommendations : recommendations;
   const narrativeNote = status === "loading" ? t("debrief.analysing") : status === "ready" ? t("debrief.aiAnalysis") : null;
@@ -118,6 +132,7 @@ export default function RacePlanView({ plan, allRaces, onBack, onLogRace, onAskC
       // The split is the honest disclosure that Phase 1 changed what the target
       // means: it is elapsed time, and stopping costs it.
       sub: stopMinutes > 0 ? t("view.summary.movingSub", { ns: "plan", moving: movingClock, stopped: Math.round(stopMinutes) }) : undefined,
+      sub2: rangeText ?? undefined,
       accent: T.brass,
     },
     { label: t("view.summary.courseProfile", { ns: "plan" }), value: profileLabel, sub: t("view.elevGain", { ns: "plan", elevationM: course.elevationM ?? 0 }), accent: T.paper },
@@ -142,14 +157,55 @@ export default function RacePlanView({ plan, allRaces, onBack, onLogRace, onAskC
 
       {/* Summary cards */}
       <div className="plan-stats" style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 12, marginBottom: 32 }}>
-        {summaryCards.map(({ label, value, sub, accent }) => (
+        {summaryCards.map(({ label, value, sub, sub2, accent }) => (
           <div key={label} style={{ background: T.bg2, border: `1px solid ${T.line}`, borderRadius: 4, padding: "16px 18px" }}>
             <div style={{ fontFamily: FONT_MONO, fontSize: 12.5, letterSpacing: 0.1, color: T.inkDim, marginBottom: 8 }}>{label.toUpperCase()}</div>
             <div style={{ fontFamily: FONT_DISPLAY, fontSize: 22, fontWeight: 600, color: accent, lineHeight: 1.1 }}>{value}</div>
             {sub && <div style={{ fontFamily: FONT_MONO, fontSize: 12.5, color: T.inkDim, marginTop: 4 }}>{sub}</div>}
+            {sub2 && <div style={{ fontFamily: FONT_MONO, fontSize: 12.5, color: T.ink, marginTop: 4 }}>{sub2}</div>}
           </div>
         ))}
       </div>
+
+      {range && (
+        <div style={{ marginBottom: 32 }}>
+          <div
+            role="radiogroup"
+            aria-label={t("view.range.label", { ns: "plan" })}
+            onKeyDown={(e) => {
+              const step = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
+              if (!step) return;
+              e.preventDefault();
+              const next = RANGE_ENDS[(RANGE_ENDS.indexOf(end) + step + RANGE_ENDS.length) % RANGE_ENDS.length];
+              setEnd(next);
+              e.currentTarget.querySelector(`[data-end="${next}"]`)?.focus();
+            }}
+            className="range-switch" style={{ display: "inline-flex", border: `1px solid ${T.line}`, borderRadius: 999, padding: 3, background: T.surface, maxWidth: "100%" }}>
+            {RANGE_ENDS.map((k) => {
+              const on = end === k;
+              const clock = k === "predicted" ? savedPlan.targetClock : range[k].targetClock;
+              return (
+                <button
+                  key={k}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  tabIndex={on ? 0 : -1}
+                  data-end={k}
+                  onClick={() => setEnd(k)}
+                  style={{ border: "none", borderRadius: 999, padding: "7px 14px", cursor: "pointer", background: on ? T.brass : "transparent", color: on ? "#fff" : T.ink, fontFamily: FONT_BODY, fontSize: 14, fontWeight: on ? 600 : 500, lineHeight: 1.2, minWidth: 0 }}
+                >
+                  {t(`view.range.${k}`, { ns: "plan" })}
+                  <span style={{ display: "block", fontFamily: FONT_MONO, fontSize: 12, fontWeight: 400, opacity: on ? 0.9 : 0.75 }}>{clock}</span>
+                </button>
+              );
+            })}
+          </div>
+          <div style={{ fontFamily: FONT_BODY, fontSize: 13, color: T.inkDim, marginTop: 8, lineHeight: 1.5 }}>
+            {range.source === "races" ? t("view.range.fromRaces", { ns: "plan", count: range.raceCount }) : t(`view.range.${range.source === "custom" ? "custom" : "default"}`, { ns: "plan" })}
+          </div>
+        </div>
+      )}
 
       {/* Course */}
       {course.path?.length > 1 && (
@@ -213,6 +269,7 @@ export default function RacePlanView({ plan, allRaces, onBack, onLogRace, onAskC
           </div>
           <p style={{ fontFamily: FONT_BODY, fontSize: 13.5, color: T.inkDim, margin: "0 0 16px", lineHeight: 1.5 }}>
             {t("view.schedule.sub", { ns: "plan" })}
+            {range ? ` ${t("view.range.scheduleNote", { ns: "plan" })}` : ""}
           </p>
 
           <div style={{ display: "grid", gridTemplateColumns: "1.4fr 0.6fr 1.2fr 0.7fr 0.8fr 1fr", gap: 8, padding: "0 0 8px", borderBottom: `1px solid ${T.line}`, fontFamily: FONT_MONO, fontSize: 10, letterSpacing: 0.7, color: T.inkDim }}>
@@ -562,7 +619,7 @@ export default function RacePlanView({ plan, allRaces, onBack, onLogRace, onAskC
           {t("view.logRace", { ns: "plan" })}
         </button>
         <button
-          onClick={() => printPlan(plan, kit, t)}
+          onClick={() => printPlan({ ...plan, schedule }, kit, t)}
           style={{ fontFamily: FONT_MONO, fontSize: 11, letterSpacing: 0.4, padding: "11px 18px", borderRadius: 3, border: `1px solid ${T.brassDim}`, background: `${T.brass}1A`, color: T.brass, cursor: "pointer" }}
         >
           {t("view.downloadPdf", { ns: "plan" })}
@@ -571,7 +628,7 @@ export default function RacePlanView({ plan, allRaces, onBack, onLogRace, onAskC
             once there is a schedule or a bag for them to work from. */}
         {(schedule || dropBags.bags.length > 0) && (
           <button
-            onClick={() => printCrewSheet(plan, t)}
+            onClick={() => printCrewSheet({ ...savedPlan, schedule: withRangeWindows(savedPlan.schedule, range) }, t)}
             style={{ fontFamily: FONT_MONO, fontSize: 11, letterSpacing: 0.4, padding: "11px 18px", borderRadius: 3, border: `1px solid ${T.brassDim}`, background: "rgba(201,162,75,0.1)", color: T.brass, cursor: "pointer" }}
           >
             {t("view.downloadCrewSheet", { ns: "plan" })}
@@ -587,7 +644,7 @@ export default function RacePlanView({ plan, allRaces, onBack, onLogRace, onAskC
           onClick={onBack}
           style={{ fontFamily: FONT_MONO, fontSize: 11, letterSpacing: 0.4, padding: "11px 18px", borderRadius: 3, border: `1px solid ${T.line}`, background: "transparent", color: T.inkDim, cursor: "pointer" }}
         >
-          ← BACK TO HISTORY
+          {t("view.backToPlans", { ns: "plan" })}
         </button>
       </div>
     </div>

@@ -96,3 +96,29 @@ describe("estimateTargetTime", () => {
     expect(r.referenceRace.id).toBe("best");
   });
 });
+
+describe("withRangeWindows", async () => {
+  const { withRangeWindows } = await import("../utils/schedule.js");
+  const stations = [{ km: 10, name: "A", stopMinutes: 4, cutoff: "09:00" }, { km: 20, name: "B", stopMinutes: 4 }];
+  const range = { aggressiveMinutes: 250, conservativeMinutes: 300 };
+  const plan = buildRacePlan(course, "Trail Running", { tempC: 12 }, 270, [], { aidStations: stations, range, startTimeOfDay: "07:00" });
+
+  it("makes each arrival window run from the aggressive arrival to the conservative one", () => {
+    const s = withRangeWindows(plan.schedule, plan.range);
+    const i = 1;
+    expect(s.points[i].window.earlyClock).toBe(plan.range.aggressive.schedule.points[i].arrivalClock);
+    expect(s.points[i].window.lateClock).toBe(plan.range.conservative.schedule.points[i].arrivalClock);
+    expect(s.points[i].arrivalClock).toBe(plan.schedule.points[i].arrivalClock); // the point estimate stays
+  });
+
+  it("checks the cutoff against the conservative arrival", () => {
+    const s = withRangeWindows(plan.schedule, plan.range);
+    const slow = plan.range.conservative.schedule.points[1];
+    const [h, m] = "09:00".split(":").map(Number);
+    expect(s.points[1].cutoffMarginMinutes).toBeCloseTo(h * 60 + m - (7 * 60 + slow.arrivalMinutes), -0.5);
+  });
+
+  it("leaves a schedule without a range alone", () => {
+    expect(withRangeWindows(plan.schedule, null)).toBe(plan.schedule);
+  });
+});

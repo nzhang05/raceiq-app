@@ -580,6 +580,10 @@ export function buildPlanContext(plan, history = []) {
   let ctx = `UPCOMING RACE — TACTICAL PLAN\n`;
   ctx += `Course: ${course.name} · ${course.distanceKm}km · +${course.elevationM}m\n`;
   ctx += `Target finish: ${targetClock}\n`;
+  if (plan.range?.aggressive && plan.range?.conservative) {
+    const basis = plan.range.source === "races" ? `from the spread of ${plan.range.raceCount} same-sport races` : plan.range.source === "custom" ? "set by the athlete" : "a default band (too few same-sport races to read a spread)";
+    ctx += `Goal range: aggressive ${plan.range.aggressive.targetClock}, conservative ${plan.range.conservative.targetClock} (${basis}; each end has its own pacing)\n`;
+  }
   if (weather?.tempC != null) {
     ctx += `Forecast: ${weather.tempC}°C${weather.wind != null ? `, ${weather.wind}km/h wind` : ""}${weather.simulated ? " (SIMULATED — treat as a rough estimate, not a forecast)" : ""}\n`;
   }

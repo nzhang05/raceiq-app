@@ -1786,4 +1786,4 @@ exports[`RacePlanForm > builds the plan from everything on the form > plan 1`] =
 }
 `;
 
-exports[`RacePlanForm > loading a course parses it, seeds aid stations from waypoints and estimates a target > import message 1`] = `"Loaded 11.06 km course with 0m elevation gain. Route-only file (no timestamps) — pacing will use flat distribution. Found 3 aid stations in the file and filled in Section 6."`;
+exports[`RacePlanForm > loading a course parses it, seeds aid stations from waypoints and estimates a target > import message 1`] = `"Loaded 11.06 km course with 0m elevation gain. Route-only file (no timestamps) — pacing will use flat distribution. Found 3 aid stations in the file and filled in section 6."`;

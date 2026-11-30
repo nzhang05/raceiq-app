@@ -111,7 +111,7 @@ describe("RacePlanForm", () => {
     expect(stationKms(container)).toHaveLength(3);
     expect(screen.getByTestId("course-map").textContent).toBe("3 stations on map");
     // Deterministic estimate (signed out), copied into the target field.
-    const target = byLabel(/Your Target/);
+    const target = byLabel(/Your target/i);
     expect(target.value).toMatch(/^\d+:\d{2}(:\d{2})?$/);
     expect(screen.getByText(target.value)).toBeTruthy();
   });
@@ -119,7 +119,7 @@ describe("RacePlanForm", () => {
   it("refuses to build without a target time", async () => {
     const { user, fileInput, onPlanGenerated } = setup();
     await loadCourse(user, fileInput);
-    await user.clear(byLabel(/Your Target/));
+    await user.clear(byLabel(/Your target/i));
     await user.click(screen.getByRole("button", { name: /build my plan/i }));
     expect(onPlanGenerated).not.toHaveBeenCalled();
     expect(screen.getByText(i18n.t("form.errorNoTarget", { ns: "plan" }))).toBeTruthy();
@@ -182,8 +182,8 @@ describe("RacePlanForm", () => {
     // Conditions, target, fueling overrides
     await user.type(numberField(/Temp/), "21");
     await user.type(numberField(/Humidity/), "55");
-    await user.clear(byLabel(/Your Target/));
-    await user.type(byLabel(/Your Target/), "7:30:00");
+    await user.clear(byLabel(/Your target/i));
+    await user.type(byLabel(/Your target/i), "7:30:00");
     // A 7½-hour target is an ultra, so the start time (which drives the
     // race-day schedule) is on offer.
     await user.type(container.querySelector('input[type="time"]'), "06:00");
@@ -202,7 +202,7 @@ describe("RacePlanForm", () => {
     await user.click(screen.getAllByRole("button", { name: /^more$/i })[2]);
     const stop = container.querySelectorAll('input[type="number"][min="0"]')[0];
     await user.type(stop, "12");
-    await user.type(numberField(/Carry Capacity/), "1000");
+    await user.type(numberField(/Carry capacity/i), "1000");
 
     await user.click(screen.getByRole("button", { name: /build my plan/i }));
     await waitFor(() => expect(onPlanGenerated).toHaveBeenCalledTimes(1));
@@ -229,7 +229,7 @@ describe("RacePlanForm", () => {
   it("keeps a typed target when the estimate changes, until the athlete takes the suggestion back", async () => {
     const { user } = setup();
     await loadCourse(user, fileInput());
-    const target = byLabel(/Your Target/);
+    const target = byLabel(/Your target/i);
     const suggested = target.value;
     expect(suggested).toMatch(/^\d+:\d\d:\d\d$/);
 
@@ -240,10 +240,10 @@ describe("RacePlanForm", () => {
 
     // A new temperature re-runs the estimate; it used to overwrite the target.
     await user.type(numberField(/Temp/), "30");
-    expect(byLabel(/Your Target/).value).toBe("1:15:00");
+    expect(byLabel(/Your target/i).value).toBe("1:15:00");
 
     await user.click(screen.getByRole("button", { name: /use the suggested time/i }));
-    expect(byLabel(/Your Target/).value).not.toBe("1:15:00");
+    expect(byLabel(/Your target/i).value).not.toBe("1:15:00");
     expect(screen.queryByRole("button", { name: /use the suggested time/i })).toBeNull();
   });
 

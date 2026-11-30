@@ -1,4 +1,3 @@
-import { T } from "../constants.js";
 import { hasElevationData, sportUsesGap, withGap } from "./pace.js";
 import { rollUpSections } from "./fuelingSections.js";
 
@@ -111,13 +110,6 @@ export function enrichRace(raw) {
   };
 }
 
-export function verdictColor(v) {
-  if (v === "strength") return T.green;
-  if (v === "limiter") return T.ember;
-  // "mixed" is neutral, not the accent — the accent is the same green as
-  // "strength", so reusing it here would make the two verdicts look alike.
-  return T.neutral;
-}
 
 // The display label lives in the `common` catalog (verdict.*) — components read
 // it with t(`verdict.${race.verdict}`). This normalises anything unexpected so

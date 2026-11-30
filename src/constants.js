@@ -1,4 +1,5 @@
 import { withGap } from "./utils/pace.js";
+import { deriveVerdict, deriveHeadline } from "./utils/ratings.js";
 
 /* ---------------------------------------------------------
    Design tokens — "training app" (v4)
@@ -158,10 +159,13 @@ export function isCyclingSport(sport) {
 // These are invented courses, so there is no real GPS track to draw; races
 // imported from a file use their own coordinates (src/utils/route.js).
 //
-// Each `verdict` must equal what the engine derives from the splits
-// (deriveVerdict in src/utils/ratings.js) — a test holds this. The sample
-// athlete is the first thing a visitor sees, and a label the engine itself
-// disagrees with would undercut the "every number is computed" claim.
+// Verdicts are derived, not written: each sample race's `verdict` comes from
+// the engine (deriveVerdict in src/utils/ratings.js) when this module loads,
+// exactly as enrichRace() does for races entered in the app. So a change to
+// the engine (such as the GAP model) can't leave a sample race wearing a
+// label the engine disagrees with. The hand-written headline (`seed.*`) is
+// kept only while the derived verdict still matches the one it was written
+// for (`headlineFor`); otherwise the race gets the engine's standard headline.
 //
 // Tunkhannock carries per-split elevation so it exercises grade-adjusted pace
 // the way an uploaded trail file would; seedGap() adds gapPace/gradePct exactly
@@ -170,7 +174,7 @@ function seedGap(race) {
   return { ...race, usesGap: true, splits: withGap(race.splits, race.sport) };
 }
 
-export const SEED_RACES = [
+const RAW_SEED_RACES = [
   {
     id: "r1",
     name: "Brandywine Valley Marathon",
@@ -188,7 +192,7 @@ export const SEED_RACES = [
     wind: 14,
     rating: 1842,
     ratingDelta: -38,
-    verdict: "limiter",
+    headlineFor: "limiter",
     headlineKey: "seed.r1",
     routeSketch: [[12, 70], [22, 40], [34, 26], [48, 38], [58, 30], [74, 22], [88, 34], [84, 58], [70, 74], [50, 80], [30, 78], [12, 70]],
     splits: [
@@ -221,7 +225,7 @@ export const SEED_RACES = [
     wind: 9,
     rating: 1910,
     ratingDelta: 64,
-    verdict: "strength",
+    headlineFor: "strength",
     headlineKey: "seed.r2",
     routeSketch: [[20, 82], [26, 64], [18, 48], [32, 34], [26, 18], [46, 12], [56, 28], [74, 20], [88, 38], [80, 56], [90, 74], [68, 84], [46, 72], [20, 82]],
     splits: [
@@ -251,7 +255,7 @@ export const SEED_RACES = [
     wind: 22,
     rating: 1768,
     ratingDelta: 12,
-    verdict: "mixed",
+    headlineFor: "mixed",
     headlineKey: "seed.r3",
     routeSketch: [[10, 50], [24, 22], [44, 12], [70, 10], [92, 28], [94, 54], [80, 76], [58, 86], [40, 66], [22, 80], [10, 50]],
     splits: [
@@ -280,7 +284,7 @@ export const SEED_RACES = [
     wind: 6,
     rating: 1830,
     ratingDelta: 22,
-    verdict: "strength",
+    headlineFor: "strength",
     headlineKey: "seed.r4",
     routeSketch: [[14, 66], [34, 58], [54, 50], [74, 40], [88, 32], [74, 40], [54, 50], [34, 58], [14, 66]],
     splits: [
@@ -292,3 +296,8 @@ export const SEED_RACES = [
     fueling: { carbsPerHr: 0, sodiumPerHr: 0, fluidsPerHr: 200, caffeine: 100 },
   },
 ];
+
+export const SEED_RACES = RAW_SEED_RACES.map(({ headlineFor, ...r }) => {
+  const verdict = deriveVerdict(r.splits, r.tempC, r.sport);
+  return { ...r, verdict, headlineKey: verdict === headlineFor ? r.headlineKey : deriveHeadline(verdict, r) };
+});

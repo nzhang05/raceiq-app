@@ -4,7 +4,8 @@ import { T, FONT_DISPLAY, FONT_BODY, FONT_MONO, COMPARE_COLORS } from "../consta
 import { fmtDate, shortDate } from "../utils/time.js";
 import { parseClockToMinutes } from "../utils/time.js";
 import { fmtClock } from "../utils/clock.js";
-import { verdictColor, verdictKey } from "../utils/ratings.js";
+import { verdictKey } from "../utils/ratings.js";
+import { verdictColor } from "../lib/verdictColor.js";
 import { heatPenalty, heatAdjustedTime } from "../utils/weather.js";
 import PaceCompareStrip from "./PaceCompareStrip.jsx";
 

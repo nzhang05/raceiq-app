@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
-import { useState, useRef, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo } from "react";
+import useChartWidth from "../lib/useChartWidth.js";
 import { T, FONT_MONO, FONT_BODY } from "../constants.js";
 import { gradeColor, GRADE_LEGEND } from "../utils/courseColors.js";
 
@@ -24,7 +25,7 @@ export default function ElevationProfile({
   readOnly = false,
 }) {
   const { t } = useTranslation();
-  const W = 640;
+  const [svgRef, W] = useChartWidth(640);
   const H = 190;
   const padL = 8;
   const padR = 8;
@@ -33,7 +34,6 @@ export default function ElevationProfile({
   const plotW = W - padL - padR;
   const plotH = H - padT - padB;
 
-  const svgRef = useRef(null);
   const [dragId, setDragId] = useState(null);
   const [hoverKm, setHoverKm] = useState(null);
 

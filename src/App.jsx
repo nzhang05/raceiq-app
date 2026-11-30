@@ -5,7 +5,7 @@ import { loadCustomRaces, saveCustomRaces, migrateLocalRaces } from "./utils/sto
 import { useAuth } from "./context/AuthContext.jsx";
 import SignIn from "./components/SignIn.jsx";
 import ProfileForm from "./components/ProfileForm.jsx";
-import RaceList from "./components/RaceList.jsx";
+import RaceList, { HomeBanner } from "./components/RaceList.jsx";
 import AddRaceForm from "./components/AddRaceForm.jsx";
 import RaceDebrief from "./components/RaceDebrief.jsx";
 import CoachView from "./components/Coach.jsx";
@@ -14,7 +14,7 @@ import RacePlanForm from "./components/RacePlanForm.jsx";
 import RacePlanView from "./components/RacePlanView.jsx";
 import LanguageToggle from "./components/LanguageToggle.jsx";
 import { isDemo, resetDemoData } from "./lib/demo.js";
-import { SparkIcon } from "./components/icons.jsx";
+import { SparkIcon, MountainIcon, ListIcon, PlusIcon, UserIcon } from "./components/icons.jsx";
 
 // "Noah Zhang" → "NZ"; "noah@example.com" → "N".
 function initials(name) {
@@ -24,7 +24,7 @@ function initials(name) {
 
 const FONT_IMPORT = (
   <style>{`
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap');
 
     :root {
       --bg: ${T.bg};
@@ -54,6 +54,19 @@ const FONT_IMPORT = (
     }
     ::selection { background: ${T.brass}; color: #fff; }
 
+    /* One chevron for every dropdown: the browser's own arrow sat flush
+       against the right edge and looked different in each browser. */
+    select {
+      appearance: none;
+      -webkit-appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%235A6270' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important;
+      background-repeat: no-repeat !important;
+      background-position: right 14px center !important;
+      background-size: 12px 8px !important;
+      padding-right: 40px !important;
+    }
+    select::-ms-expand { display: none; }
+
     @keyframes fadeIn {
       from { opacity: 0; }
       to   { opacity: 1; }
@@ -73,12 +86,12 @@ const FONT_IMPORT = (
       z-index: 100;
       backdrop-filter: blur(14px) saturate(140%);
       -webkit-backdrop-filter: blur(14px) saturate(140%);
-      /* T.bg (#F6F4ED) at ~86% — update alongside a theme toggle */
-      background: rgba(246, 244, 237, 0.86) !important;
+      /* T.surface (#FFFFFF) at ~92% — update alongside a theme toggle */
+      background: rgba(255, 255, 255, 0.92) !important;
     }
 
     .view-enter {
-      animation: fadeInView 220ms ease both;
+      animation: fadeInView 220ms ease backwards; /* not "both": a kept transform would trap position:fixed children (the compare bar) */
     }
 
     .app-tab:hover { color: ${T.paper} !important; }
@@ -153,17 +166,28 @@ const FONT_IMPORT = (
        so the multi-column blocks that genuinely break below ~900px collapse
        here instead. Keep the selectors in sync with the components that set
        these classNames (RaceDebrief, SeasonForm). */
-    @media (max-width: 900px) and (min-width: 641px) {
+    .app-tabbar {
+      display: none;
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+      grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);
+      height: 64px; padding-bottom: env(safe-area-inset-bottom);
+      background: ${T.surface}; border-top: 1px solid ${T.line};
+    }
+    .app-tabbar button {
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+      background: none; border: none; cursor: pointer; min-height: 44px;
+      font-family: ${FONT_BODY}; font-size: 12px;
+    }
+
+    /* The season card (or the first-race card) rides up over the banner. */
+    .home-lift { position: relative; margin-top: -56px; }
+
+    @media (max-width: 900px) {
       .race-card {
-        grid-template-columns: 150px minmax(0, 1.4fr) minmax(0, 0.8fr) minmax(0, 0.9fr) 28px !important;
-        grid-template-areas: "photo name time cond chev" "photo insight insight insight chev";
+        grid-template-columns: 120px minmax(0, 1fr) 28px !important;
+        grid-template-areas: "thumb head chev" "thumb stats chev" "thumb insight chev" !important;
       }
-      .race-card .rc-photo { grid-area: photo; }
-      .race-card .rc-name { grid-area: name; }
-      .race-card .rc-time { grid-area: time; }
-      .race-card .rc-cond { grid-area: cond; }
-      .race-card .rc-insight { grid-area: insight; border-left: none !important; border-top: 1px solid ${T.line}; margin: 0 22px 18px !important; padding: 12px 0 0 !important; }
-      .race-card .rc-chevron { grid-area: chev; }
+      .race-card .rc-insight { border-left: none !important; border-top: 1px solid ${T.line}; margin: 0 22px 16px !important; padding: 12px 0 0 !important; }
       .pattern-panel { grid-template-columns: auto minmax(0, 1fr) !important; }
       .pattern-panel figure { grid-column: 1 / -1; }
     }
@@ -174,44 +198,49 @@ const FONT_IMPORT = (
       .fueling-grid {
         grid-template-columns: 1fr !important;
       }
-      .season-grid { grid-template-columns: repeat(3, auto) !important; row-gap: 18px; }
-      .season-strongest { grid-column: 1 / -1; border-left: none !important; padding-left: 0 !important; }
+      .season-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; row-gap: 16px !important; }
+      .season-strongest { grid-column: 1 / -1; border-left: none !important; border-top: 1px solid ${T.line}; padding: 14px 0 0 !important; }
     }
 
     /* Phones (checked at 390px). Fixed inline grids reflow here; selectors
        match classNames in App, RaceList, RaceDebrief, Compare and the forms. */
     @media (max-width: 640px) {
-      .app-header-row { padding: 10px 16px 0 !important; flex-wrap: wrap; column-gap: 10px !important; row-gap: 6px !important; }
-      .app-header-actions { gap: 8px !important; flex-wrap: wrap; justify-content: flex-end; }
-      .app-header-actions .nav-pill { padding: 6px 12px !important; }
-      /* Tabs drop to their own full-width row under the wordmark. */
-      .app-tabs { order: 3; flex: 1 0 100%; min-height: 40px; margin: 0 -16px; padding: 0 6px; overflow-x: auto; }
+      .app-header-actions { gap: 8px !important; }
+      /* The sections move to the bottom tab bar. */
+      .app-tabs { display: none !important; }
+      .app-header-row { min-height: 56px !important; padding: 0 16px !important; }
+      .nav-pill { width: 44px; height: 44px; justify-content: center; padding: 0 !important; }
+      .nav-pill .nav-pill-label { display: none; }
+      .app-tabbar { display: grid !important; }
       .app-breadcrumb { padding: 0 16px 10px !important; flex-wrap: wrap; }
       .demo-banner { padding: 8px 16px !important; }
-      .app-main { padding: 24px 16px 72px !important; }
+      .app-main { padding: 20px 12px 104px !important; }
+      .app-main.is-home { padding-top: 0 !important; }
 
-      .home-hero { grid-template-columns: 1fr !important; min-height: 0 !important; }
-      .home-hero > div:first-child { padding: 24px 22px 26px !important; }
-      .home-hero h1 { font-size: 34px !important; letter-spacing: -0.6px !important; }
-      .home-hero .home-hero-photo { inset: 0 !important; opacity: 0.35; }
-      .season-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; row-gap: 18px !important; }
-      .season-stat { flex-direction: column; align-items: flex-start !important; gap: 6px !important; padding-right: 8px !important; }
-      .season-stat svg { width: 24px; height: 24px; }
-      .season-stat > div > div:first-child { font-size: 26px !important; }
-      .season-strongest { grid-column: 1 / -1; border-left: none !important; border-top: 1px solid ${T.line}; padding: 14px 0 0 !important; }
-      .pattern-panel { grid-template-columns: 1fr !important; padding: 20px !important; gap: 14px !important; }
-      .pattern-panel > span:first-child { display: none !important; }
+      .home-banner { height: 210px !important; }
+      .home-banner-text { padding: 14px 16px 62px !important; }
+      .home-banner h1 { font-size: 25px !important; }
+      .home-banner-sub { display: none; }
+      .home-lift { margin-top: -46px; }
+      .season-card { padding: 16px 18px !important; }
+      .season-grid { gap: 10px !important; }
+      .season-value { font-size: 34px !important; }
+      .season-stat > div:first-child { font-size: 12.5px !important; }
+      .pattern-panel { grid-template-columns: auto minmax(0, 1fr) !important; padding: 14px 16px !important; gap: 12px !important; align-items: start !important; }
       .race-card {
-        grid-template-columns: 96px minmax(0, 1fr) auto 28px !important;
-        grid-template-areas: "photo name name chev" "time time cond cond" "insight insight insight insight";
+        grid-template-columns: 80px minmax(0, 1fr) 24px !important;
+        grid-template-areas: "thumb head chev" "stats stats stats" "insight insight insight" !important;
       }
-      .race-card .rc-photo { grid-area: photo; min-height: 96px; }
-      .race-card .rc-name { grid-area: name; padding: 14px 14px !important; }
-      .race-card .rc-name h3 button { font-size: 19px !important; white-space: normal !important; }
-      .race-card .rc-chevron { grid-area: chev; }
-      .race-card .rc-time { grid-area: time; justify-content: flex-start !important; gap: 18px; border-left: none !important; border-top: 1px solid ${T.line}; margin: 0 0 0 14px !important; padding: 12px 0; font-size: 24px !important; }
-      .race-card .rc-cond { grid-area: cond; border-left: none !important; border-top: 1px solid ${T.line}; margin: 0 14px 0 0 !important; padding: 10px 0 0 !important; align-items: flex-end; text-align: right; }
-      .race-card .rc-insight { grid-area: insight; border-left: none !important; border-top: 1px solid ${T.line}; margin: 0 14px 14px !important; padding: 12px 0 0 !important; }
+      .race-card .rc-thumb { min-height: 0 !important; margin: 14px 0 0 14px; height: 66px; border-radius: 10px; padding: 8px !important; }
+      .race-card .rc-head { padding: 14px 10px 0 12px !important; align-self: center; }
+      .race-card .rc-head h3 button { font-size: 17px !important; }
+      .race-card .rc-chevron { padding-right: 6px !important; }
+      .race-card .rc-stats { padding: 12px 16px !important; gap: 8px !important; }
+      .race-card .rc-stat-value { font-size: 21px !important; }
+      .race-card .rc-stats { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+      .race-card .rc-stats > :nth-child(3) { display: none; }
+      .sample-chip { display: none !important; }
+      .race-card .rc-insight { margin: 0 16px 14px !important; }
 
       .stat-strip { grid-template-columns: 1fr 1fr !important; }
       .stat-strip > :nth-child(odd) { border-left: none !important; }
@@ -222,7 +251,7 @@ const FONT_IMPORT = (
       .debrief-head h1 { font-size: 34px !important; }
       .plan-stats { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
       .debrief-head p { font-size: 22px !important; }
-      .compare-bar { left: 16px !important; right: 16px; transform: none !important; justify-content: space-between; }
+      .compare-bar { left: 12px !important; right: 12px; bottom: 76px !important; transform: none !important; justify-content: space-between; }
       /* Compare tables keep their columns and scroll sideways inside their own
          box (a focusable region), rather than squeezing figures or pushing the
          page wider than the screen. */
@@ -362,15 +391,15 @@ export default function RaceIQApp() {
     <div style={{ minHeight: "100vh", background: T.bg, color: T.paper, fontFamily: FONT_BODY, padding: "0" }}>
       {FONT_IMPORT}
 
-      <header className="app-header" style={{ borderBottom: `1px solid ${T.line}` }}>
+      <header className="app-header" style={{ borderBottom: `1px solid ${T.line}`, background: T.surface }}>
         <div className="app-header-row" style={{ padding: "0 32px", minHeight: 64, display: "flex", alignItems: "center", gap: 40 }}>
           <button
             type="button"
             onClick={() => setView("list")}
             aria-label={t("nav.home")}
-            style={{ background: "none", border: "none", cursor: "pointer", padding: 0, fontFamily: FONT_DISPLAY, fontSize: 26, fontWeight: 500, letterSpacing: -0.4, color: T.brass, lineHeight: 1 }}
+            style={{ background: "none", border: "none", cursor: "pointer", padding: 0, fontFamily: FONT_BODY, fontSize: 23, fontWeight: 700, letterSpacing: -0.3, color: T.paper, lineHeight: 1 }}
           >
-            RaceIQ
+            Race<span style={{ color: T.brass }}>IQ</span>
           </button>
 
           {/* Top-level sections. The tab underline marks where you are; nested
@@ -389,7 +418,7 @@ export default function RaceIQApp() {
                   className="app-tab"
                   aria-current={active ? "page" : undefined}
                   onClick={tab.go}
-                  style={{ background: "none", border: "none", borderBottom: `2px solid ${active ? T.brass : "transparent"}`, padding: "0 14px", cursor: "pointer", fontFamily: FONT_BODY, fontSize: 14.5, fontWeight: active ? 600 : 500, color: active ? T.paper : T.ink, transition: "color 140ms ease, border-color 140ms ease" }}
+                  style={{ background: "none", border: "none", borderBottom: `3px solid ${active ? T.brass : "transparent"}`, padding: "0 14px", cursor: "pointer", fontFamily: FONT_BODY, fontSize: 15.5, fontWeight: active ? 600 : 500, color: active ? T.paper : T.ink, transition: "color 140ms ease, border-color 140ms ease" }}
                 >
                   {tab.label}
                 </button>
@@ -404,10 +433,11 @@ export default function RaceIQApp() {
               className="nav-pill"
               aria-current={view === "coach" ? "page" : undefined}
               onClick={() => openCoach(null)}
-              style={{ display: "inline-flex", alignItems: "center", gap: 7, fontFamily: FONT_BODY, fontSize: 13.5, fontWeight: 500, padding: "8px 16px", borderRadius: 999, border: `1px solid ${view === "coach" ? T.brass : T.line}`, background: view === "coach" ? `${T.brass}14` : T.surface, color: view === "coach" ? T.brass : T.paper, cursor: "pointer", transition: "all 140ms ease" }}
+              aria-label={t("nav.askRaceIQ")}
+              style={{ display: "inline-flex", alignItems: "center", gap: 7, fontFamily: FONT_BODY, fontSize: 14, fontWeight: 600, padding: "8px 16px", borderRadius: 8, border: `1px solid ${view === "coach" ? T.brass : T.line}`, background: view === "coach" ? `${T.brass}14` : T.surface, color: view === "coach" ? T.brass : T.paper, cursor: "pointer", transition: "all 140ms ease" }}
             >
               <SparkIcon size={15} />
-              {t("nav.askRaceIQ")}
+              <span className="nav-pill-label">{t("nav.askRaceIQ")}</span>
             </button>
             {signedIn ? (
               <button
@@ -422,7 +452,7 @@ export default function RaceIQApp() {
             ) : (
               // The sample athlete is a label, not a link to a profile that
               // can't be saved without an account.
-              <span style={{ fontFamily: FONT_BODY, fontSize: 13, fontWeight: 500, color: T.ink, padding: "7px 12px", borderRadius: 999, background: T.sageTint }}>
+              <span className="sample-chip" style={{ fontFamily: FONT_BODY, fontSize: 13, fontWeight: 500, color: T.ink, padding: "7px 12px", borderRadius: 999, background: T.surfaceHi }}>
                 {athleteName}
               </span>
             )}
@@ -490,7 +520,8 @@ export default function RaceIQApp() {
         )}
       </header>
 
-      <main key={view} className="view-enter app-main" style={{ maxWidth: view === "list" ? 1160 : 1040, margin: "0 auto", padding: "40px 32px 80px" }}>
+      {view === "list" && <HomeBanner />}
+      <main key={view} className={`view-enter app-main${view === "list" ? " is-home" : ""}`} style={{ maxWidth: view === "list" ? 1160 : 1040, margin: "0 auto", padding: view === "list" ? "0 32px 80px" : "40px 32px 80px" }}>
         {view === "list" && (
           <RaceList
             races={allRaces}
@@ -554,6 +585,25 @@ export default function RaceIQApp() {
           />
         )}
       </main>
+
+      {/* Phones get the tab bar at the bottom, within thumb reach, as in the
+          training apps; the top tabs hide below 640px (see the CSS above). */}
+      <nav aria-label={t("nav.main")} className="app-tabbar">
+        {[
+          { key: "races", label: t("nav.races"), Icon: MountainIcon, views: ["list", "debrief", "compare"], go: () => setView("list") },
+          { key: "plan", label: t("nav.plan"), Icon: ListIcon, views: ["plan", "plan-view"], go: () => setView("plan") },
+          { key: "add", label: t("nav.addRace"), Icon: PlusIcon, views: ["add"], go: () => setView("add") },
+          ...(signedIn ? [{ key: "profile", label: t("nav.profile"), Icon: UserIcon, views: ["profile"], go: () => setView("profile") }] : []),
+        ].map(({ key, label, Icon, views, go }) => {
+          const active = views.includes(view);
+          return (
+            <button key={key} type="button" onClick={go} aria-current={active ? "page" : undefined} style={{ color: active ? T.brass : T.inkDim, fontWeight: active ? 600 : 500 }}>
+              <Icon size={22} />
+              {label}
+            </button>
+          );
+        })}
+      </nav>
     </div>
   );
 }

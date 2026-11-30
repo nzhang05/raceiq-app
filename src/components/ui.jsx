@@ -117,15 +117,19 @@ export function Pill({ color = T.ink, children, style }) {
   );
 }
 
-export function TextInput(props) {
+/* Also the date and time fields (type="date" / "time"): clicking anywhere in
+   one opens the browser's picker, not just the small icon at its edge. */
+export function TextInput({ onFocus, onBlur, onClick, style, ...props }) {
   const aria = useFieldAria(props);
+  const picker = props.type === "date" || props.type === "time";
   return (
     <input
       {...aria}
       {...props}
-      style={inputStyle}
-      onFocus={(e) => { e.target.style.borderColor = T.brass; e.target.style.boxShadow = `0 0 0 3px ${T.brass}22`; }}
-      onBlur={(e) => { e.target.style.borderColor = T.line; e.target.style.boxShadow = "none"; }}
+      style={{ ...inputStyle, ...(picker ? { minHeight: 46, colorScheme: "light", cursor: "pointer" } : null), ...style }}
+      onClick={(e) => { if (picker) { try { e.currentTarget.showPicker?.(); } catch { /* not allowed here */ } } onClick?.(e); }}
+      onFocus={(e) => { e.target.style.borderColor = T.brass; e.target.style.boxShadow = `0 0 0 3px ${T.brass}22`; onFocus?.(e); }}
+      onBlur={(e) => { e.target.style.borderColor = T.line; e.target.style.boxShadow = "none"; onBlur?.(e); }}
     />
   );
 }
@@ -262,9 +266,9 @@ export function FormSectionTitle({ children }) {
     <div
       style={{
         fontFamily: FONT_DISPLAY,
-        fontSize: 24,
-        fontWeight: 500,
-        letterSpacing: -0.3,
+        fontSize: 22,
+        fontWeight: 700,
+        letterSpacing: 0,
         lineHeight: 1.2,
         color: T.paper,
         marginTop: 48,
@@ -318,7 +322,7 @@ export function Finding({ kind, title, body, evidence }) {
       }}
     >
       <div>
-        <div style={{ fontFamily: FONT_DISPLAY, fontSize: 16, fontWeight: 500, color: T.paper, marginBottom: 5, letterSpacing: -0.1 }}>
+        <div style={{ fontFamily: FONT_DISPLAY, fontSize: 16, fontWeight: 600, color: T.paper, marginBottom: 5, letterSpacing: 0 }}>
           {title}
         </div>
         <div style={{ fontFamily: FONT_BODY, fontSize: 14.5, lineHeight: 1.6, color: T.ink }}>{body}</div>
@@ -358,7 +362,7 @@ export function FindingCard({ kind, kindLabel, title, body, evidence, style, cla
           {kindLabel}
         </div>
       )}
-      <div style={{ fontFamily: FONT_DISPLAY, fontSize: 20, fontWeight: 500, lineHeight: 1.25, color: T.paper, marginBottom: 8, letterSpacing: -0.2 }}>
+      <div style={{ fontFamily: FONT_DISPLAY, fontSize: 20, fontWeight: 600, lineHeight: 1.25, color: T.paper, marginBottom: 8, letterSpacing: 0 }}>
         {title}
       </div>
       <div style={{ fontFamily: FONT_BODY, fontSize: 15, lineHeight: 1.6, color: T.ink, flex: 1 }}>{body}</div>
@@ -374,7 +378,7 @@ export function Recommendation({ index, action, why, evidence }) {
         style={{
           fontFamily: FONT_DISPLAY,
           fontSize: 22,
-          fontWeight: 500,
+          fontWeight: 600,
           color: T.brass,
           width: 26,
           height: 30,
@@ -387,7 +391,7 @@ export function Recommendation({ index, action, why, evidence }) {
         {index}
       </div>
       <div>
-        <div style={{ fontFamily: FONT_DISPLAY, fontSize: 19, fontWeight: 500, letterSpacing: -0.2, lineHeight: 1.3, color: T.paper, marginBottom: 5 }}>
+        <div style={{ fontFamily: FONT_DISPLAY, fontSize: 19, fontWeight: 600, letterSpacing: 0, lineHeight: 1.3, color: T.paper, marginBottom: 5 }}>
           {action}
         </div>
         <div style={{ fontFamily: FONT_BODY, fontSize: 15, color: T.ink, lineHeight: 1.6 }}>{why}</div>

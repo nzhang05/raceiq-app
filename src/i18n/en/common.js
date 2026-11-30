@@ -129,7 +129,7 @@ export default {
     hero: {
       title: "Every finish line tells a story.",
       sub: "Your races, how they went, and what they taught you.",
-      photoAlt: "Trail running landscape",
+      photoAlt: "A trail along a green ridge",
     },
     season: {
       title: "Your season",
@@ -140,6 +140,10 @@ export default {
       hoursValue: "{{hours, number}} h",
       onCourse: "On course",
       strongest: "Your strongest race",
+      distance: "Distance",
+      onCourseLong: "Time on course",
+      kmUnit: "km",
+      hUnit: "h",
     },
     pattern: {
       eyebrow: "A pattern worth noting",
@@ -166,6 +170,13 @@ export default {
       strength: "Strong performance",
       mixed: "A mixed day",
       viewAnalysis: "View analysis",
+      statTime: "Time",
+      statDistance: "Distance",
+      statElevation: "Elevation",
+      statTemp: "Temperature",
+      unitM: "m",
+      unitC: "°C",
+      noRoute: "No route map for this race",
     },
     conditions: {
       cold: "Cold conditions",

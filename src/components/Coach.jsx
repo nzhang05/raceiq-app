@@ -159,7 +159,7 @@ export default function CoachView({ races, contextRace, onBack }) {
         <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
           <div>
             <div style={{ fontFamily: FONT_MONO, fontSize: 12.5, letterSpacing: 0.1, color: T.brass, marginBottom: 6 }}>{t("eyebrow")}</div>
-            <h1 style={{ fontFamily: FONT_DISPLAY, fontSize: 32, fontWeight: 500, margin: 0, color: T.paper }}>{t("title")}</h1>
+            <h1 style={{ fontFamily: FONT_DISPLAY, fontSize: 32, fontWeight: 600, margin: 0, color: T.paper }}>{t("title")}</h1>
           </div>
           {hasMessages && (
             <button

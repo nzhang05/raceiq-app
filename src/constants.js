@@ -1,56 +1,57 @@
 import { withGap } from "./utils/pace.js";
 
 /* ---------------------------------------------------------
-   Design tokens — "the endurance journal" (v3)
-   Warm ivory, forest green as the brand colour, a deep
-   charcoal-green for text, muted sage for quiet fills.
-   See docs/design-visual-identity.md. Token *names* are
-   unchanged from v1/v2 so every view re-skins for free.
-     bg        app background (warm ivory)
+   Design tokens — "training app" (v4)
+   Cool grey ground, white cards, near-black ink and one green
+   accent, in the family of the training apps endurance athletes
+   already use. See docs/design-visual-identity.md. Token *names*
+   are unchanged since v1 so every view re-skins for free.
+     bg        app background (cool grey)
      bg2       quiet inset surface (inputs, upload wells)
-     surface   card / panel base (warm white)
+     surface   card / panel base (white)
      surfaceHi hover + elevated state
-     line      hairline dividers — deliberately faint; use space first
+     line      hairline dividers
      paper     primary text          ink  secondary   inkDim  captions
-     brass     THE brand colour (forest) — CTAs, links, active states
-     sage      muted accent fill (panels, inactive bars) — never text
+     brass     THE accent (green) — CTAs, links, active states
+     sage      quiet fill (inactive bars, tracks) — never text
+     sageTint  tinted panel / icon tile background
      green     strength   ember  limiter   neutral  "mixed"
 
    CONTRAST RULE: every token used as *text* clears WCAG AA 4.5:1
    on bg, surface, surfaceHi and sageTint, and on its own 10% tint
-   (pills). Audit, Nov 2026 (worst case in brackets):
-     paper 12.3 · ink 7.8 · inkDim 4.9 (on sageTint) · brass 5.1
-     (own tint) · ember 5.2 · neutral 5.0 · temp 4.8.
-   White text on brass is 6.5:1. Re-run the audit if you touch
-   these values, and run axe-core on every view.
+   (pills). Audit, Nov 2026 (worst case):
+     paper 15.7 · ink 8.1 · inkDim 5.2 · brass 5.2 · ember 5.6
+     · neutral 6.4 · temp 5.5. White text on brass is 6.1:1.
+   Re-run the audit if you touch these values, and run axe-core
+   on every view.
 
-   `brass` and `green` are deliberately the SAME forest green:
-   the brand and the "strength" verdict are one idea. "mixed"
-   therefore uses `neutral`, not the brand colour. --------- */
+   `brass` and `green` are deliberately the SAME green: the brand
+   and the "strength" verdict are one idea. "mixed" therefore uses
+   `neutral`, not the brand colour. --------- */
 
 /* Two palettes sharing identical token *names* so components read `T`
    without caring about mode. `T` is the active theme; the app ships light
    only. "paper" = primary text, "bg" = app background in both. */
 
 const LIGHT = {
-  bg: "#F6F4ED",        // warm ivory
-  bg2: "#FBF9F3",       // quiet inset (inputs, wells)
-  surface: "#FFFDF8",   // warm white cards
-  surfaceHi: "#EFEBE0", // hover / elevated
-  paper: "#1E2923",     // primary text — deep charcoal-green
-  ink: "#3D4840",       // secondary text
-  inkDim: "#5C665F",    // captions
-  line: "#E3DED0",      // hairline
-  brass: "#176B50",     // forest — the brand colour
-  brassDim: "#0F4D39",  // darker forest for borders / pressed states
-  sage: "#8FA88F",      // muted accent — fills and inactive marks only
-  sageTint: "#E4EADF",  // sage panel background
-  green: "#176B50",     // strength — same as the brand, by design
-  greenDim: "#CFE0D4",  // pale green, borders/tints only (never text)
-  ember: "#A3392B",     // limiter / warning — earthy red
-  emberDim: "#EBCBC3",  // pale red, borders/tints only (never text)
-  neutral: "#58625B",   // "mixed" verdict
-  temp: "#2A6A82",      // temperature series
+  bg: "#F1F2F4",        // cool grey ground
+  bg2: "#F7F8FA",       // quiet inset (inputs, wells)
+  surface: "#FFFFFF",   // white cards
+  surfaceHi: "#EBEDF0", // hover / elevated
+  paper: "#111418",     // primary text — near black
+  ink: "#3F4652",       // secondary text
+  inkDim: "#5A6270",    // captions
+  line: "#E2E4E8",      // hairline
+  brass: "#0C7050",     // green — the accent
+  brassDim: "#09553D",  // darker green for borders / pressed states
+  sage: "#C9D1CC",      // quiet fill — bars and tracks only
+  sageTint: "#E8F2EC",  // tinted panel / icon tile
+  green: "#0C7050",     // strength — same as the accent, by design
+  greenDim: "#CFE3D8",  // pale green, borders/tints only (never text)
+  ember: "#B42318",     // limiter / warning
+  emberDim: "#F4D3CF",  // pale red, borders/tints only (never text)
+  neutral: "#4B5563",   // "mixed" verdict
+  temp: "#1F5FA8",      // temperature series
 };
 
 const DARK = {
@@ -131,12 +132,13 @@ export const R = { sm: 6, md: 10, lg: 14, pill: 999 };
 // — it is the same value as `brass`, so using both would draw two identical lines.
 export const COMPARE_COLORS = [T.paper, T.brass, T.temp];
 
-// Editorial serif for headings, a clean sans for everything else. Data used to
-// be set in a monospace face; it is now Inter with tabular numerals (set on
-// <body> in App.jsx), so times and distances still align in columns.
-// FONT_MONO stays as a name so the many data styles keep a single handle.
-export const FONT_DISPLAY = "'Newsreader', Georgia, 'Times New Roman', serif";
-export const FONT_BODY = "'Inter', system-ui, -apple-system, sans-serif";
+// Barlow throughout. FONT_DISPLAY is its semi-condensed cut, used for
+// headings and for the big numbers (times, distances, season totals) that
+// carry the training-app look. Tabular numerals are set on <body> in
+// App.jsx so times still align in columns. FONT_MONO stays as a name so the
+// many data styles keep a single handle.
+export const FONT_DISPLAY = "'Barlow Semi Condensed', 'Barlow', system-ui, sans-serif";
+export const FONT_BODY = "'Barlow', system-ui, -apple-system, sans-serif";
 export const FONT_MONO = FONT_BODY;
 
 export const SPORTS = ["All", "Road Running", "Trail Running", "Road Cycling", "Gravel Cycling"];
@@ -151,6 +153,10 @@ export function isCyclingSport(sport) {
 // `headlineKey` indexes `seed.*` in the debrief catalog rather than carrying
 // prose — these are demo data, but they are still user-visible sentences.
 // Race *names* stay as they are: they are proper nouns.
+//
+// `routeSketch` is an illustrative outline (0–100 units) for the race card.
+// These are invented courses, so there is no real GPS track to draw; races
+// imported from a file use their own coordinates (src/utils/route.js).
 //
 // Each `verdict` must equal what the engine derives from the splits
 // (deriveVerdict in src/utils/ratings.js) — a test holds this. The sample
@@ -184,6 +190,7 @@ export const SEED_RACES = [
     ratingDelta: -38,
     verdict: "limiter",
     headlineKey: "seed.r1",
+    routeSketch: [[12, 70], [22, 40], [34, 26], [48, 38], [58, 30], [74, 22], [88, 34], [84, 58], [70, 74], [50, 80], [30, 78], [12, 70]],
     splits: [
       { km: 5, pace: 4.42, tempC: 18 },
       { km: 10, pace: 4.45, tempC: 19 },
@@ -216,6 +223,7 @@ export const SEED_RACES = [
     ratingDelta: 64,
     verdict: "strength",
     headlineKey: "seed.r2",
+    routeSketch: [[20, 82], [26, 64], [18, 48], [32, 34], [26, 18], [46, 12], [56, 28], [74, 20], [88, 38], [80, 56], [90, 74], [68, 84], [46, 72], [20, 82]],
     splits: [
       { km: 8, pace: 6.1, tempC: 4, elevM: 310 },
       { km: 16, pace: 6.4, tempC: 5, elevM: 400 },
@@ -245,6 +253,7 @@ export const SEED_RACES = [
     ratingDelta: 12,
     verdict: "mixed",
     headlineKey: "seed.r3",
+    routeSketch: [[10, 50], [24, 22], [44, 12], [70, 10], [92, 28], [94, 54], [80, 76], [58, 86], [40, 66], [22, 80], [10, 50]],
     splits: [
       { km: 20, pace: 2.1, tempC: 9 },
       { km: 40, pace: 2.2, tempC: 10 },
@@ -273,6 +282,7 @@ export const SEED_RACES = [
     ratingDelta: 22,
     verdict: "strength",
     headlineKey: "seed.r4",
+    routeSketch: [[14, 66], [34, 58], [54, 50], [74, 40], [88, 32], [74, 40], [54, 50], [34, 58], [14, 66]],
     splits: [
       { km: 2.5, pace: 3.52, tempC: 13 },
       { km: 5, pace: 3.5, tempC: 13 },

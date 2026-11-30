@@ -19,7 +19,7 @@ function SectionHeader({ title, sub, note }) {
   return (
     <div style={{ marginBottom: 16 }}>
       <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>
-        <h2 style={{ fontFamily: FONT_DISPLAY, fontSize: 28, fontWeight: 500, letterSpacing: -0.4, color: T.paper, margin: 0 }}>{title}</h2>
+        <h2 style={{ fontFamily: FONT_DISPLAY, fontSize: 28, fontWeight: 600, letterSpacing: 0, color: T.paper, margin: 0 }}>{title}</h2>
         {note && <span style={{ fontFamily: FONT_MONO, fontSize: 12.5, letterSpacing: 0.1, color: T.inkDim }}>{note}</span>}
       </div>
       {sub && <div style={{ fontFamily: FONT_BODY, fontSize: 15, color: T.inkDim, marginTop: 6, maxWidth: 620 }}>{sub}</div>}
@@ -79,7 +79,7 @@ export default function RaceDebrief({ race, allRaces, plan, onBack, onAskCoach, 
       <header className="debrief-head" style={{ display: "grid", gridTemplateColumns: "minmax(0, 1.25fr) minmax(0, 1fr)", gap: 36, alignItems: "stretch", marginBottom: 44 }}>
         <div style={{ minWidth: 0 }}>
           <div style={{ fontFamily: FONT_BODY, fontSize: 13, fontWeight: 600, letterSpacing: 0.6, textTransform: "uppercase", color: T.brass, marginBottom: 10 }}>{t("debrief.eyebrow")}</div>
-          <h1 style={{ fontFamily: FONT_DISPLAY, fontSize: 46, fontWeight: 500, lineHeight: 1.08, margin: "0 0 10px", color: T.paper, letterSpacing: -1, textWrap: "balance" }}>{race.name}</h1>
+          <h1 style={{ fontFamily: FONT_DISPLAY, fontSize: 46, fontWeight: 600, lineHeight: 1.08, margin: "0 0 10px", color: T.paper, letterSpacing: -1, textWrap: "balance" }}>{race.name}</h1>
           <div style={{ fontFamily: FONT_BODY, fontSize: 15, color: T.inkDim, marginBottom: 26 }}>
             {fmtDate(race.date)} · {t(`sport.${race.sport}`)} · {race.distanceKm} km · +{race.elevationM} m
           </div>
@@ -87,7 +87,7 @@ export default function RaceDebrief({ race, allRaces, plan, onBack, onAskCoach, 
             <VerdictIcon size={19} />
             {t(`debrief.verdictLine.${verdictKey(race.verdict)}`)}
           </div>
-          <p style={{ fontFamily: FONT_DISPLAY, fontSize: 27, fontWeight: 400, fontStyle: "italic", lineHeight: 1.32, color: T.paper, margin: 0, maxWidth: 640, letterSpacing: -0.3 }}>
+          <p style={{ fontFamily: FONT_DISPLAY, fontSize: 24, fontWeight: 600, lineHeight: 1.3, color: T.paper, margin: 0, maxWidth: 680 }}>
             {headline}
           </p>
           {analysisNote && (
@@ -133,7 +133,7 @@ export default function RaceDebrief({ race, allRaces, plan, onBack, onAskCoach, 
         ].map(({ label, value, sub, accent, hero }, i) => (
           <div key={label} className="stat-enter" style={{ animationDelay: `${i * 70}ms`, background: hero ? T.sageTint : "transparent", borderLeft: i ? `1px solid ${T.line}` : "none", padding: "18px 20px" }}>
             <div style={{ fontFamily: FONT_BODY, fontSize: 12.5, fontWeight: 500, color: T.inkDim, marginBottom: 12 }}>{label}</div>
-            <div style={{ fontFamily: FONT_DISPLAY, fontSize: 34, fontWeight: 500, color: accent, lineHeight: 1, letterSpacing: -0.5 }}>{value}</div>
+            <div style={{ fontFamily: FONT_DISPLAY, fontSize: 34, fontWeight: 600, color: accent, lineHeight: 1, letterSpacing: 0 }}>{value}</div>
             {sub && <div style={{ fontFamily: FONT_MONO, fontSize: 12.5, color: T.inkDim, marginTop: 8 }}>{sub}</div>}
           </div>
         ))}
@@ -207,7 +207,7 @@ export default function RaceDebrief({ race, allRaces, plan, onBack, onAskCoach, 
           </div>
 
           <div>
-            <div style={{ fontFamily: FONT_DISPLAY, fontSize: 16, fontWeight: 500, letterSpacing: -0.2, color: T.paper, marginBottom: 10 }}>{t("debrief.fuelingContext.title")}</div>
+            <div style={{ fontFamily: FONT_DISPLAY, fontSize: 16, fontWeight: 600, letterSpacing: 0, color: T.paper, marginBottom: 10 }}>{t("debrief.fuelingContext.title")}</div>
             {(() => {
               const bench = fuelingBenchmarks(race.finishTime);
               const durationMin = Math.round(parseClockToMinutes(race.finishTime));

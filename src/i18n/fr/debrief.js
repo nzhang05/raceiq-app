@@ -87,6 +87,13 @@ export default {
     },
   },
 
+  stops: {
+    long: {
+      title: "Le temps aux ravitaillements s'est accumulé",
+      body: "Vous êtes resté à l'arrêt {{stopped}} au total sur {{count, number}} arrêts, soit {{pct, number}} % de votre temps final. Les allures par intervalle excluent ce temps : il n'est pas compté comme un ralentissement. C'est du temps à regagner sans courir plus vite.",
+    },
+  },
+
   rec: {
     heatPlan: {
       action: "Bâtir un plan d'allure spécifique chaleur au-delà de 24 °C",
@@ -103,6 +110,10 @@ export default {
     climbIntervals: {
       action: "Travailler des intervalles en côte à la pente de course",
       why: "Votre allure ajustée à la pente dans les montées de ce parcours est le signal le plus clair sur quoi travailler — des répétitions de côte autour de {{grade, number(maximumFractionDigits: 0)}} % de pente transféreront plus directement qu'un tempo sur le plat.",
+    },
+    aidStations: {
+      action: "Préparez chaque ravitaillement avant d'y arriver",
+      why: "{{stopped}} à l'arrêt, aucune forme physique ne les rattrape. Savoir ce que vous allez prendre, avoir les flasques ouvertes et les déchets prêts raccourcit chaque arrêt.",
     },
     openEasier: {
       action: "Tenir le premier tiers 3 à 5 s/km sous l'allure cible",

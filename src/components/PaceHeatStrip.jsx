@@ -2,6 +2,18 @@ import { useTranslation } from "react-i18next";
 import { useState, useRef } from "react";
 import { T, FONT_MONO } from "../constants.js";
 import { hasElevationData, fmtPace } from "../utils/pace.js";
+import { fmtMinSec } from "../utils/clock.js";
+
+// A pause sign in a circle: where the athlete stood still.
+function StopMark({ cx, cy }) {
+  return (
+    <g aria-hidden="true">
+      <circle cx={cx} cy={cy} r={6.5} fill={T.surface} stroke={T.ink} strokeWidth="1.25" />
+      <line x1={cx - 1.8} y1={cy - 2.8} x2={cx - 1.8} y2={cy + 2.8} stroke={T.ink} strokeWidth="1.5" strokeLinecap="round" />
+      <line x1={cx + 1.8} y1={cy - 2.8} x2={cx + 1.8} y2={cy + 2.8} stroke={T.ink} strokeWidth="1.5" strokeLinecap="round" />
+    </g>
+  );
+}
 
 export default function PaceHeatStrip({ race }) {
   const { t } = useTranslation();
@@ -22,7 +34,7 @@ export default function PaceHeatStrip({ race }) {
   const showGap = race.usesGap;
   const showElev = hasElevationData(splits);
 
-  const [visible, setVisible] = useState({ pace: true, rawPace: true, temp: true, elev: true });
+  const [visible, setVisible] = useState({ pace: true, rawPace: true, temp: true, elev: true, stops: true });
   const [hoveredIdx, setHoveredIdx] = useState(null);
   const svgRef = useRef(null);
 
@@ -109,11 +121,15 @@ export default function PaceHeatStrip({ race }) {
   const tooltipLeftPct = hoveredSplit ? (x(hoveredSplit.km) / W) * 100 : 50;
   const tooltipFlip = tooltipLeftPct > 62;
 
+  // Stops of 30 s or more, from the file's timestamps (gpx.js, issue #35).
+  const stops = (race.stops ?? []).filter((st) => st.km <= maxKm);
+
   const legendItems = [
     { key: "pace", label: t(showGap ? "chart.legend.gap" : "chart.legend.pace"), color: T.paper, dash: null, thick: true },
     ...(showGap ? [{ key: "rawPace", label: t("chart.legend.rawPace"), color: T.ink, dash: "1 3", thick: false, dim: true }] : []),
     { key: "temp", label: t("chart.legend.temp"), color: T.temp, dash: "3 3", thick: false },
     ...(showElev ? [{ key: "elev", label: t("chart.legend.elev"), color: T.brass, isRect: true }] : []),
+    ...(stops.length ? [{ key: "stops", label: t("chart.legend.stops"), color: T.ink, isStop: true }] : []),
   ];
 
   return (
@@ -130,7 +146,9 @@ export default function PaceHeatStrip({ race }) {
               opacity: visible[item.key] ? 1 : 0.3, transition: "opacity 140ms ease",
             }}
           >
-            {item.isRect ? (
+            {item.isStop ? (
+              <svg width="16" height="14" style={{ display: "block", flexShrink: 0 }}><StopMark cx={8} cy={7} /></svg>
+            ) : item.isRect ? (
               <span style={{ display: "inline-block", width: 14, height: 7, background: item.color, opacity: 0.3, borderRadius: 1, flexShrink: 0 }} />
             ) : (
               <svg width="16" height="10" style={{ display: "block", flexShrink: 0, overflow: "visible" }}>
@@ -203,6 +221,14 @@ export default function PaceHeatStrip({ race }) {
           <circle cx={x(hoveredSplit.km)} cy={yElev(Number(hoveredSplit.elevM))} r={4} fill={T.brass} fillOpacity="0.7" stroke={T.bg} strokeWidth="1.5" />
         )}
 
+        {visible.stops && stops.map((st, i) => (
+          <g key={`stop-${i}`}>
+            <title>{t("chart.stopTitle", { km: st.km, time: fmtMinSec(st.sec / 60) })}</title>
+            <line x1={x(st.km)} y1={padT} x2={x(st.km)} y2={padT + plotH - 16} stroke={T.ink} strokeOpacity="0.35" strokeWidth="1" strokeDasharray="2 3" />
+            <StopMark cx={x(st.km)} cy={padT + plotH - 8} />
+          </g>
+        ))}
+
         {showTurn && (
           <g>
             <line x1={x(turnSplit.km)} y1={yPace(turnSplit[primaryKey])} x2={x(turnSplit.km)} y2={padT - 2} stroke={T.ember} strokeWidth="1" strokeDasharray="2 2" />
@@ -256,6 +282,11 @@ export default function PaceHeatStrip({ race }) {
           {showGap && visible.rawPace && hoveredSplit.pace != null && (
             <div style={{ fontFamily: FONT_MONO, fontSize: 12.5, color: T.inkDim, marginBottom: 4 }}>
               <span>{t("chart.tooltip.raw")}  </span>{fmtPaceStr(hoveredSplit.pace)}
+            </div>
+          )}
+          {hoveredSplit.stopSec > 0 && (
+            <div style={{ fontFamily: FONT_MONO, fontSize: 12.5, color: T.ink, marginBottom: 4 }}>
+              <span style={{ color: T.inkDim }}>{t("chart.tooltip.stop")} </span>{fmtMinSec(hoveredSplit.stopSec / 60)}
             </div>
           )}
           {visible.temp && hoveredSplit.tempC != null && (

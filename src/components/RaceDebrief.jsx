@@ -143,7 +143,7 @@ export default function RaceDebrief({ race, allRaces, plan, onBack, onAskCoach, 
           The takeaways say what is missing (context.noSplits) instead. */}
       {(race.splits?.length ?? 0) >= 2 && (
         <div style={{ marginBottom: 56 }}>
-          <SectionHeader title={t("debrief.chart.title")} sub={t("debrief.chart.sub")} />
+          <SectionHeader title={t("debrief.chart.title")} sub={t("debrief.chart.sub", { context: race.stoppedSec != null ? "moving" : undefined })} />
           <Card style={{ padding: "18px 14px 10px" }}>
             <PaceHeatStrip race={race} />
           </Card>

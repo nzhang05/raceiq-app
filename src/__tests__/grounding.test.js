@@ -20,8 +20,8 @@ import path from "node:path";
 
 import { checkGrounding, extractNumbers, dataLinesFromSystem } from "../utils/grounding.js";
 import { SEED_RACES } from "../constants.js";
-import { FIXTURE_RACES, sectionedRide, mountainUltra } from "../__fixtures__/races/index.js";
-import { rideDebrief, ultraCoachFr } from "../__fixtures__/responses.js";
+import { FIXTURE_RACES, sectionedRide, mountainUltra, mountainUltraPlan } from "../__fixtures__/races/index.js";
+import { rideDebrief, ultraCoachFr, ultraPlanDebrief } from "../__fixtures__/responses.js";
 import { resources } from "../i18n/resources.js";
 
 // ---------------------------------------------------------------------------
@@ -71,9 +71,9 @@ function expectGrounded(answer, locale) {
   expect(result.cited, "an answer with no numbers proves nothing").toBeGreaterThan(0);
 }
 
-async function runDebrief(race, races, response, locale = "en") {
+async function runDebrief(race, races, response, locale = "en", plan = null) {
   sdk.reply = JSON.stringify(response);
-  const { narrative } = await handleNarrative({ race, races, plan: null, profile: null, locale }, "debrief");
+  const { narrative } = await handleNarrative({ race, races, plan, profile: null, locale }, "debrief");
   return narrative;
 }
 
@@ -187,6 +187,14 @@ describe("fixture races", () => {
     expect(r.ungrounded.map((u) => u.raw)).toEqual(rideDebrief.planted.map((p) => p.replace(/[^\d.:]/g, "")));
   });
 
+  it("a debrief against its linked plan cites only the plan-vs-race lines", async () => {
+    const narrative = await runDebrief(mountainUltra, races, ultraPlanDebrief.good, "en", mountainUltraPlan);
+    expectGrounded(narrative, "en");
+    const bad = await runDebrief(mountainUltra, races, ultraPlanDebrief.bad, "en", mountainUltraPlan);
+    const r = checkGrounding({ data: dataSent(), answer: bad, locale: "en" });
+    expect(r.ungrounded.map((u) => u.raw)).toEqual(ultraPlanDebrief.planted);
+  });
+
   it("a French coach answer passes, and fails once numbers are altered", async () => {
     const opts = { locale: "fr", contextRaceId: mountainUltra.id };
     const good = await runCoach(ultraCoachFr.question, races, ultraCoachFr.good, opts);
@@ -212,6 +220,8 @@ describe("data blocks are clean", () => {
 
   it.each(all.map((r) => [r.name, r]))("debrief: %s", (_, race) => {
     expect(buildDebriefContext(race, buildDebrief(race), all, null)).not.toMatch(LEAKS);
+    // …and against a linked plan, however poorly the plan fits the race.
+    expect(buildDebriefContext(race, buildDebrief(race), all, { ...mountainUltraPlan, course: { ...mountainUltraPlan.course, distanceKm: race.distanceKm } })).not.toMatch(LEAKS);
   });
 
   it.each(all.map((r) => [r.name, r]))("coach, every intent, opened from %s", (_, race) => {

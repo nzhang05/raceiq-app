@@ -187,9 +187,9 @@ export async function narrateDebrief({ race, races, plan, profile }) {
   // Only the inputs the analysis actually reads participate in the key, so a
   // cosmetic edit (renaming a race) doesn't force a regeneration.
   const seed = [
-    "debrief:v3", activeLocale(), race.id, race.finishTime, race.tempC, race.humidity, race.wind,
+    "debrief:v4", activeLocale(), race.id, race.finishTime, race.tempC, race.humidity, race.wind,
     race.distanceKm, race.elevationM, race.splits, race.fueling,
-    historyFingerprint(races), plan?.targetClock ?? null,
+    historyFingerprint(races), race.stops ?? null, plan ? [plan.id, plan.targetMinutes, plan.stations, plan.weather?.tempC] : null,
   ];
   return narrate({ task: "debrief", race, races, plan, profile }, seed);
 }

@@ -15,6 +15,7 @@ import { heatPenalty } from "./weather.js";
     stations, thirds otherwise (matching the fade analysis).
 
   Invariant (tested): terrain buckets + stopping = sections = total gap.
+  Without stop data on the race, `stops` is null and terrain alone adds up.
 
   Times are minutes. "diff" is actual − planned: negative is faster than the
   plan. Distances are race km unless named plan km; when the plan's course and
@@ -116,6 +117,19 @@ export function comparePlanToRace(plan, race) {
   const pm = rows.reduce((a, r) => a + r.plannedMoving, 0);
   if (pm > 0) for (const r of rows) r.plannedMoving *= (planned - plannedStops) / pm;
 
+  // A race typed by hand, or from a file without timestamps, has no stop data:
+  // any stopping is already inside its pace. Claiming "15 min gained on stops"
+  // there would be false, so the planned stops join the planned time of the
+  // split each station is in, and are compared with that stretch's terrain.
+  const hasStopData = Array.isArray(race.stops) || Number.isFinite(race.stoppedSec) || splits.some((s) => Number.isFinite(s.stopSec));
+  if (!hasStopData) {
+    for (const st of stations) {
+      const r = rows.find((row) => st.km > row.from && st.km <= row.to);
+      if (r) r.plannedMoving += st.stop;
+    }
+    for (const st of stations) st.stop = 0;
+  }
+
   // ---- Terrain ----
   const terrain = TERRAIN.map(({ key }) => {
     const rs = rows.filter((r) => r.terrain === key);
@@ -127,7 +141,7 @@ export function comparePlanToRace(plan, race) {
     };
   }).map((b) => ({ ...b, diff: b.actual - b.planned }));
   const actualStops = rows.reduce((a, r) => a + r.stopped, 0);
-  const stops = { planned: plannedStops, actual: actualStops, diff: actualStops - plannedStops };
+  const stops = hasStopData ? { planned: plannedStops, actual: actualStops, diff: actualStops - plannedStops } : null;
 
   // ---- Cumulative gap along the course (for the chart) ----
   let cumA = 0, cumP = 0;
@@ -199,7 +213,7 @@ export function comparePlanToRace(plan, race) {
   // The causes, biggest first. Buckets under 15 s either way aren't worth a line.
   const causes = [
     ...terrain.filter((b) => b.km > 0).map((b) => ({ key: b.key, minutes: b.diff, km: b.km })),
-    { key: "stops", minutes: stops.diff, planned: stops.planned, actual: stops.actual },
+    ...(stops ? [{ key: "stops", minutes: stops.diff, planned: stops.planned, actual: stops.actual }] : []),
   ]
     .filter((c) => Math.abs(c.minutes) >= 0.25)
     .sort((a, b) => Math.abs(b.minutes) - Math.abs(a.minutes));

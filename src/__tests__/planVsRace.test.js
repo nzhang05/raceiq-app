@@ -18,10 +18,12 @@ function plan({ stations = [], applied, tempC = 12, distanceKm = 10 } = {}) {
     weather: { tempC },
   };
 }
-function race(paces, { stopSec = {}, stops = [], tempC = 12, kmScale = 1 } = {}) {
+function race(paces, { stopSec = {}, stops, tempC = 12, kmScale = 1 } = {}) {
   const splits = paces.map((p, i) => ({ km: Math.round((i + 1) * kmScale * 100) / 100, pace: p / kmScale, ...(stopSec[i + 1] ? { stopSec: stopSec[i + 1] } : {}) }));
   const total = paces.reduce((a, b) => a + b, 0) + Object.values(stopSec).reduce((a, b) => a + b, 0) / 60;
-  return { splits, stops, tempC, finishTime: fmtClock(total) };
+  // Like a saved race: stop data only when a timed file brought it.
+  const timed = stops || Object.keys(stopSec).length;
+  return { splits, tempC, finishTime: fmtClock(total), ...(timed ? { stops: stops ?? [], stoppedSec: Object.values(stopSec).reduce((a, b) => a + b, 0) } : {}) };
 }
 const sum = (xs, k) => xs.reduce((a, x) => a + x[k], 0);
 
@@ -88,6 +90,19 @@ describe("comparePlanToRace", () => {
     const hot = comparePlanToRace(plan({ tempC: 18 }), race(PLAN_PACE, { tempC: 28 })).heat;
     expect(hot).toMatchObject({ plannedC: 18, actualC: 28 });
     expect(hot.minutes).toBeGreaterThan(0); // 16% of 71 min = ~11.4 min
+  });
+
+  it("doesn't claim stop time it can't see on a race with no stop data", () => {
+    // Typed by hand: the 6 planned minutes of stopping are inside these paces.
+    const p = plan({ stations: [{ km: 3, name: "Col", stopMinutes: 4 }, { km: 7, name: "Lac", stopMinutes: 2 }] });
+    const paces = PLAN_PACE.map((x, i) => (i === 2 ? x + 4 : i === 6 ? x + 2 : x));
+    const r = comparePlanToRace(p, race(paces));
+    expect(r.stops).toBeNull();
+    expect(r.causes.find((c) => c.key === "stops")).toBeUndefined();
+    expect(Math.abs(r.diff)).toBeLessThan(0.01);
+    expect(r.causes).toEqual([]); // the stops were where the plan put them
+    expect(sum(r.terrain, "diff")).toBeCloseTo(r.diff, 6);
+    expect(sum(r.sections, "diff")).toBeCloseTo(r.diff, 6);
   });
 
   it("says nothing without what it needs", () => {

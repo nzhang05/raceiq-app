@@ -8,21 +8,21 @@
 */
 export default {
   form: {
-    title: "Plan a Race",
+    title: "Plan a race",
     intro: "Upload your course GPX to get a personalised pacing strategy, nutrition targets, and tactical tips derived from your past results.",
 
     section: {
       course: "1 — Course",
-      referenceRaces: "2 — Reference Races",
+      referenceRaces: "2 — Reference races",
       conditions: "3 — Conditions",
-      targetTime: "4 — Target Time",
+      targetTime: "4 — Target time",
       fueling: "5 — Fueling",
-      aidStations: "6 — Aid Stations",
+      aidStations: "6 — Aid stations",
     },
 
     sport: "Sport",
-    raceDate: "Race Date",
-    startTime: "Start Time",
+    raceDate: "Race date",
+    startTime: "Start time",
     startTimeHint: "Local clock time. Builds the race-day schedule: arrival times, darkness and cutoffs.",
     startTimeQuick: "Common start times",
     upload: "Upload GPX or TCX",
@@ -64,7 +64,7 @@ export default {
     genericPaceRun: "5:00/km",
     genericPaceRide: "25 km/h",
     referenceNote: "Based on your best selected result: {{name}} ({{finishTime}} over {{refKm, number}} km), scaled to {{courseKm, number}} km.",
-    targetLabel: "Your Target (H:MM:SS)",
+    targetLabel: "Your target (H:MM:SS)",
     targetHint: "Type 4:30, 4:30:00 or 4h30. Your own target stays put.",
     useEstimate: "Use the suggested time ({{clock}})",
     targetPlaceholder: "e.g. 3:45:00",
@@ -93,7 +93,7 @@ export default {
     colFood: "Food",
     colUltra: "Ultra",
     removeStation: "Remove station",
-    carryCapacity: "Carry Capacity (ml)",
+    carryCapacity: "Carry capacity (ml)",
     carryCapacityHint: "Fluid you can hold between stations. Legs that exceed it get flagged.",
     carryCapacityPlaceholder: "e.g. 1000",
     toggleYes: "Yes",
@@ -106,12 +106,12 @@ export default {
     weatherSimulated: "SIMULATED: the forecast service can't be reached from here, so these conditions are estimated.",
 
     waypoints: {
-      foundNone_one: " Found {{count}} waypoint in the file, none recognisable as aid stations — check them in Section 6.",
-      foundNone_other: " Found {{count}} waypoints in the file, none recognisable as aid stations — check them in Section 6.",
-      seeded_one: " Found {{count}} aid station in the file and filled in Section 6.",
-      seeded_other: " Found {{count}} aid stations in the file and filled in Section 6.",
-      offered_one: " Found {{count}} aid station in the file — import it from Section 6 to replace your current list.",
-      offered_other: " Found {{count}} aid stations in the file — import them from Section 6 to replace your current list.",
+      foundNone_one: " Found {{count}} waypoint in the file, none recognisable as aid stations — check them in section 6.",
+      foundNone_other: " Found {{count}} waypoints in the file, none recognisable as aid stations — check them in section 6.",
+      seeded_one: " Found {{count}} aid station in the file and filled in section 6.",
+      seeded_other: " Found {{count}} aid stations in the file and filled in section 6.",
+      offered_one: " Found {{count}} aid station in the file — import it from section 6 to replace your current list.",
+      offered_other: " Found {{count}} aid stations in the file — import them from section 6 to replace your current list.",
       ambiguousCaveat_one: " {{count}} sits near the course more than once, so the distance is a guess — check it.",
       ambiguousCaveat_other: " {{count}} sit near the course more than once, so the distance is a guess — check them.",
       replaceConfirm_one: "Replace your {{current, number}} station with the {{count}} from the course file?",
@@ -165,16 +165,16 @@ export default {
   view: {
     eyebrow: "Race plan",
     summary: {
-      targetTime: "Target Time",
-      courseProfile: "Course Profile",
-      conditions: "Est. Conditions",
-      basedOn: "Based On",
+      targetTime: "Target time",
+      courseProfile: "Course profile",
+      conditions: "Est. conditions",
+      basedOn: "Based on",
       movingSub: "{{moving}} moving · {{stopped, number}} min stopped",
     },
     profile: {
       mountain: "Mountain",
       hilly: "Hilly",
-      rolling: "Rolling/Flat",
+      rolling: "Rolling/flat",
     },
     elevGain: "+{{elevationM, number}}m gain",
     windSub: "{{wind, number}} km/h wind",
@@ -189,7 +189,7 @@ export default {
       gradientNote: " The profile below is coloured by gradient.",
     },
     pacing: {
-      title: "Pacing Plan",
+      title: "Pacing plan",
       sub: "Target pace for each section between aid stations.",
       colSection: "Section",
       colDist: "Dist",
@@ -201,7 +201,7 @@ export default {
       colSegment: "Segment",
     },
     nutrition: {
-      title: "Nutrition Plan",
+      title: "Nutrition plan",
       carbsPerHr: "Carbs/hr",
       sodiumPerHr: "Sodium/hr",
       fluidsPerHr: "Fluids/hr",
@@ -211,7 +211,7 @@ export default {
       personalised_other: "Personalised from {{count}} of your races.",
     },
     carry: {
-      title: "Fuel & Carry Plan",
+      title: "Fuel & carry plan",
       sub_one: "How much to carry out of each refill point across {{count}} aid station{{capacityPart}}.",
       sub_other: "How much to carry out of each refill point across {{count}} aid stations{{capacityPart}}.",
       capacityPart: " · {{capacity, number}} ml carry capacity",
@@ -230,7 +230,7 @@ export default {
       raceTotal: "Race total",
     },
     kit: {
-      title: "Build Your Kit",
+      title: "Build your kit",
       sub: "Assemble what you'll actually carry and check it against your targets.",
       subOnBody: "Assemble what you'll carry on your body. Anything staged in a drop bag is counted separately below.",
       stagedNote_one: "Plus {{carbsG, number}} g of carbs staged in {{count}} drop bag on course.",
@@ -247,7 +247,7 @@ export default {
       empty: "Add items to start building your kit.",
     },
     schedule: {
-      title: "Race Schedule",
+      title: "Race schedule",
       sub: "When you reach each point, and how long you plan to be there. Arrival is a range, not a promise — the band widens as the race goes on.",
       startFinish: "{{start}} → {{finish}}",
       colPoint: "Point",
@@ -269,7 +269,7 @@ export default {
       stopBudgetExceeded: "You've planned {{stopped, number}} minutes at aid stations — more than half of your {{target}} target. The plan capped it at half, but the real fix is a longer target or shorter stops.",
     },
     bags: {
-      title: "Drop Bags",
+      title: "Drop bags",
       sub_one: "{{count}} bag staged on course. This is what's waiting for you, not what you carry.",
       sub_other: "{{count}} bags staged on course. This is what's waiting for you, not what you carry.",
       bagTotal: "{{carbsG, number}} g carbs · {{fluidsMl, number}} ml",
@@ -339,7 +339,7 @@ export default {
     stays short and concrete.
   */
   crew: {
-    title: "{{course}} — Crew Sheet",
+    title: "{{course}} — Crew sheet",
     eyebrow: "Crew sheet",
     lede: "Arrival times are estimates, not promises — the range is the number to plan against. Aim to be at each station before the early edge.",
     targetLine: "target {{target}}",
@@ -409,8 +409,8 @@ export default {
 
   // The printable / PDF export (src/utils/planPdf.js).
   pdf: {
-    title: "{{course}} — Race Plan",
-    heading: "Race Plan",
+    title: "{{course}} — Race plan",
+    heading: "Race plan",
     summary: {
       targetTime: "Target time",
       distance: "Distance",

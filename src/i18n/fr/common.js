@@ -33,6 +33,7 @@ export default {
     plan: "Planifier",
     profileOf: "Profil : {{name}}",
     breadcrumb: "Fil d'Ariane",
+    plans: "Vos plans",
   },
 
   errorPage: {
@@ -123,6 +124,24 @@ export default {
     createAccount: "Créer un compte",
     haveAccount: "Vous avez déjà un compte ?",
     backToLogin: "Retour à la connexion",
+  },
+
+  plans: {
+    title: "Vos plans",
+    intro: "Chaque plan que vous construisez est enregistré ici, pour y revenir avant le jour de course.",
+    newPlan: "Planifier une course",
+    loading: "Chargement de vos plans…",
+    noDate: "Pas de date de course",
+    target: "Objectif",
+    open: "Ouvrir le plan de {{name}}",
+    delete: "Supprimer le plan",
+    deleteAria: "Supprimer le plan de {{name}}",
+    deleteConfirm: "Supprimer le plan de {{name}} ? Cette action est irréversible.",
+    empty: {
+      title: "Planifiez votre première course",
+      body: "Chargez le fichier d'un parcours et RaceIQ construit votre plan d'allure, de nutrition et de ravitaillements. Il est enregistré ici pour que vous puissiez y revenir.",
+    },
+    saveFailed: "Ce plan n'a pas pu être enregistré : il disparaîtra si vous rechargez la page. Vérifiez votre connexion, puis construisez-le à nouveau.",
   },
 
   raceList: {

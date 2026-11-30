@@ -1736,6 +1736,7 @@ exports[`RacePlanForm > builds the plan from everything on the form > plan 1`] =
     ],
     "startClock": "06:00",
   },
+  "sport": "Trail Running",
   "startTimeOfDay": "06:00",
   "stations": [
     {

@@ -192,6 +192,7 @@ export default function RacePlanForm({ allRaces, onPlanGenerated, onCancel }) {
     setSubmitting(true);
     const plan = buildRacePlan(gpxData, sport, plannedWeather, targetMins(targetClock), racesForPlan, planOptions);
     plan.raceDate = raceDate;
+    plan.sport = sport;
     onPlanGenerated(plan);
   }
 

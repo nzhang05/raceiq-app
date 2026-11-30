@@ -33,6 +33,7 @@ export default {
     plan: "Plan",
     profileOf: "Profile: {{name}}",
     breadcrumb: "Breadcrumb",
+    plans: "Your plans",
   },
 
   errorPage: {
@@ -123,6 +124,24 @@ export default {
     createAccount: "Create an account",
     haveAccount: "Already have an account?",
     backToLogin: "Back to log in",
+  },
+
+  plans: {
+    title: "Your plans",
+    intro: "Every plan you build is saved here, so you can come back to it before race day.",
+    newPlan: "Plan a race",
+    loading: "Loading your plans…",
+    noDate: "No race date",
+    target: "Target",
+    open: "Open the plan for {{name}}",
+    delete: "Delete plan",
+    deleteAria: "Delete the plan for {{name}}",
+    deleteConfirm: "Delete the plan for {{name}}? This can't be undone.",
+    empty: {
+      title: "Plan your first race",
+      body: "Load a course file and RaceIQ builds your pacing, fueling and aid-station plan. It's saved here so you can come back to it.",
+    },
+    saveFailed: "This plan couldn't be saved, so it will be gone if you reload the page. Check your connection, then build it again.",
   },
 
   raceList: {

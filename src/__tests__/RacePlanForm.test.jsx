@@ -247,6 +247,64 @@ describe("RacePlanForm", () => {
     expect(screen.queryByRole("button", { name: /use the suggested time/i })).toBeNull();
   });
 
+  it("plans a goal range by default off road, with goals that follow the target until typed", async () => {
+    const { user, onPlanGenerated } = setup();
+    await loadCourse(user, fileInput()); // trail: on by default
+    const toggle = screen.getByRole("switch", { name: /plan a goal range/i });
+    expect(toggle.checked).toBe(true);
+    const fast = () => byLabel(/aggressive goal/i);
+    const slow = () => byLabel(/conservative goal/i);
+    const before = fast().value;
+
+    // The target moves; the suggested goals move with it.
+    const target = byLabel(/Your target/i);
+    await user.clear(target);
+    await user.type(target, "1:30");
+    await user.tab();
+    expect(fast().value).not.toBe(before);
+
+    // A typed goal stays put when the target changes again.
+    await user.clear(fast());
+    await user.type(fast(), "1:20");
+    await user.tab();
+    expect(fast().value).toBe("1:20:00");
+    await user.clear(target);
+    await user.type(target, "1:28");
+    await user.tab();
+    expect(fast().value).toBe("1:20:00");
+
+    await user.click(screen.getByRole("button", { name: /build my plan/i }));
+    await waitFor(() => expect(onPlanGenerated).toHaveBeenCalledTimes(1));
+    const plan = onPlanGenerated.mock.calls[0][0];
+    expect(plan.range.source).toBe("custom");
+    expect(plan.range.aggressive.targetMinutes).toBe(80);
+    expect(plan.range.conservative.targetMinutes).toBeGreaterThan(88);
+  });
+
+  it("refuses a range that doesn't straddle the target", async () => {
+    const { user, onPlanGenerated } = setup();
+    await loadCourse(user, fileInput());
+    const target = byLabel(/Your target/i);
+    await user.clear(target);
+    await user.type(target, "1:30");
+    await user.tab();
+    await user.clear(byLabel(/aggressive goal/i));
+    await user.type(byLabel(/aggressive goal/i), "1:40");
+    await user.click(screen.getByRole("button", { name: /build my plan/i }));
+    expect(await screen.findByText(/aggressive goal must be faster/i)).toBeTruthy();
+    expect(onPlanGenerated).not.toHaveBeenCalled();
+  });
+
+  it("leaves a short road race without a range unless asked", async () => {
+    const { user, onPlanGenerated } = setup();
+    await loadCourse(user, fileInput(), "out-and-back.gpx", "Road Running");
+    expect(screen.getByRole("switch", { name: /plan a goal range/i }).checked).toBe(false);
+    expect(screen.queryByRole("textbox", { name: /^aggressive goal$/i })).toBeNull();
+    await user.click(screen.getByRole("button", { name: /build my plan/i }));
+    await waitFor(() => expect(onPlanGenerated).toHaveBeenCalledTimes(1));
+    expect(onPlanGenerated.mock.calls[0][0].range).toBeNull();
+  });
+
   it("offers a start time, and so a race-day schedule, only for ultras", async () => {
     const { user, container, onPlanGenerated } = setup();
     await loadCourse(user, fileInput(), "out-and-back.gpx", "Road Running");

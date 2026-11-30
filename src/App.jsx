@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { T, FONT_DISPLAY, FONT_BODY, FONT_MONO, SEED_RACES } from "./constants.js";
 import { loadCustomRaces, saveCustomRaces, migrateLocalRaces } from "./utils/storage.js";
@@ -280,6 +280,27 @@ export default function RaceIQApp() {
   const { ready, isConfigured, user, profile, signOut } = useAuth();
   useEffect(purgeLegacyApiKey, []);
   const [view, setView] = useState("list");
+
+  // Pages are views in state, not real page loads, so the window kept its
+  // scroll position: open a race from halfway down the list and its page
+  // opened halfway down too. Every new view starts at the top, except the
+  // races list, which comes back to where the athlete left it, like the
+  // browser's back button. Layout effect, so the jump happens before paint.
+  const listScrollY = useRef(0);
+  const prevView = useRef(view);
+  // Tracked while on the list: by the time the next view has rendered, the
+  // browser may already have clamped scrollY to the new, shorter page.
+  useEffect(() => {
+    if (view !== "list") return undefined;
+    const onScroll = () => { listScrollY.current = window.scrollY; };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [view]);
+  useLayoutEffect(() => {
+    if (prevView.current === view) return;
+    window.scrollTo(0, view === "list" ? listScrollY.current : 0);
+    prevView.current = view;
+  }, [view]);
   const [activeId, setActiveId] = useState(null);
   const [coachContextRaceId, setCoachContextRaceId] = useState(null);
   const [customRaces, setCustomRaces] = useState([]);

@@ -176,7 +176,99 @@ function elevationGainM(points) {
   return Math.round(gain);
 }
 
-function resampleToKmSplits(points, intervalKm) {
+/*
+  Stops, from the file's timestamps (issue #35).
+
+  A split's pace used to be its elapsed time over its distance, so a few
+  minutes at an aid station read as a collapse in pace, and the engine's fade,
+  turn and verdict analysis inherited it.
+
+  Speed is judged over a STOP_WINDOW_SEC window centred on each point, not
+  between consecutive points: watches record every second but GPS positions
+  update less often, so 1-second neighbours frequently share coordinates and
+  look like standing still while the athlete is hiking at 6 km/h. A stretch
+  is stopped when the windowed speed at both its ends is under STOP_SPEED_MS:
+  standing at a table, GPS drift while standing, or an auto-pause gap (a long
+  time jump with little distance). Stopped stretches separated by less than
+  STOP_MERGE_SEC of movement merge into one stop. Stops shorter than
+  STOP_MIN_SEC are left in the moving time; stops of STOP_MARK_SEC or more
+  are reported individually.
+*/
+const STOP_WINDOW_SEC = 20;
+const STOP_SPEED_MS = 0.3; // 1.08 km/h, under the slowest steep power-hike
+const STOP_MIN_SEC = 10;
+const STOP_MERGE_SEC = 20;
+const STOP_MARK_SEC = 30;
+
+export function detectStops(points) {
+  const n = points.length;
+  // stoppedSeg[i] describes the stretch from point i-1 to point i.
+  const stoppedSeg = new Array(n).fill(false);
+  if (n < 2 || !points.every((p) => p.time != null)) return { stoppedSeg, stops: [], stoppedSec: 0 };
+
+  // Windowed speed at each point (two-pointer sweep over time).
+  const halfMs = (STOP_WINDOW_SEC * 1000) / 2;
+  const speed = new Array(n);
+  let lo = 0, hi = 0;
+  for (let i = 0; i < n; i++) {
+    while (points[lo].time < points[i].time - halfMs) lo++;
+    while (hi < n - 1 && points[hi + 1].time <= points[i].time + halfMs) hi++;
+    const dt = (points[hi].time - points[lo].time) / 1000;
+    speed[i] = dt > 0 ? ((points[hi].cumKm - points[lo].cumKm) * 1000) / dt : Infinity;
+  }
+  const slow = (i) => {
+    const dt = (points[i].time - points[i - 1].time) / 1000;
+    if (dt <= 0) return false;
+    // A long gap (auto-pause) is judged on its own distance.
+    if (dt > STOP_WINDOW_SEC) return ((points[i].cumKm - points[i - 1].cumKm) * 1000) / dt < STOP_SPEED_MS;
+    return speed[i - 1] < STOP_SPEED_MS && speed[i] < STOP_SPEED_MS;
+  };
+
+  // Runs of slow stretches, as [firstSeg, lastSeg] index pairs.
+  const runs = [];
+  for (let i = 1; i < n; i++) {
+    if (!slow(i)) continue;
+    const last = runs[runs.length - 1];
+    if (last && last[1] === i - 1) last[1] = i;
+    else runs.push([i, i]);
+  }
+  // The window blurs a stop's edges: near them it still sees movement, so a
+  // run starts and ends up to half a window late or early. Grow each run back
+  // out, at most half a window each way, through stretches that are slow on
+  // their own distance.
+  const rawSlow = (i) => {
+    const dt = (points[i].time - points[i - 1].time) / 1000;
+    return dt > 0 && ((points[i].cumKm - points[i - 1].cumKm) * 1000) / dt < STOP_SPEED_MS;
+  };
+  for (const r of runs) {
+    const startT = points[r[0] - 1].time, endT = points[r[1]].time;
+    while (r[0] > 1 && rawSlow(r[0] - 1) && startT - points[r[0] - 2].time <= halfMs) r[0]--;
+    while (r[1] < n - 1 && rawSlow(r[1] + 1) && points[r[1] + 1].time - endT <= halfMs) r[1]++;
+  }
+  // Merge runs separated by a short burst of movement.
+  const merged = [];
+  for (const r of runs) {
+    const prev = merged[merged.length - 1];
+    if (prev && (points[r[0] - 1].time - points[prev[1]].time) / 1000 < STOP_MERGE_SEC) prev[1] = r[1];
+    else merged.push([...r]);
+  }
+
+  const stops = [];
+  let stoppedSec = 0;
+  for (const [a, b] of merged) {
+    // Only the slow stretches count as stopped, not the movement merged between them.
+    let sec = 0;
+    const stopped = (i) => slow(i) || rawSlow(i);
+    for (let i = a; i <= b; i++) if (stopped(i)) sec += (points[i].time - points[i - 1].time) / 1000;
+    if (sec < STOP_MIN_SEC) continue;
+    for (let i = a; i <= b; i++) if (stopped(i)) stoppedSeg[i] = true;
+    stoppedSec += sec;
+    if (sec >= STOP_MARK_SEC) stops.push({ km: Math.round(points[a - 1].cumKm * 10) / 10, sec: Math.round(sec) });
+  }
+  return { stoppedSeg, stops, stoppedSec: Math.round(stoppedSec) };
+}
+
+function resampleToKmSplits(points, intervalKm, stoppedSeg = null) {
   if (points.length < 2) return [];
   const hasTime = points.every((p) => p.time != null);
   const splits = [];
@@ -184,19 +276,30 @@ function resampleToKmSplits(points, intervalKm) {
   let lastSplitKm = 0;
   let lastSplitTime = points[0].time;
 
+  let stoppedMs = 0;
   for (let i = 1; i < points.length; i++) {
+    if (stoppedSeg?.[i]) stoppedMs += points[i].time - points[i - 1].time;
     if (points[i].cumKm >= nextTarget || i === points.length - 1) {
       const km = Math.round(points[i].cumKm * 10) / 10;
       const elevM = Number.isFinite(points[i].ele) ? Math.round(points[i].ele) : null;
-      let pace = null;
+      const split = { km, pace: null, elevM, timeMs: points[i].time, lat: points[i].lat, lon: points[i].lon };
       if (hasTime && points[i].time != null && lastSplitTime != null) {
         const segKm = points[i].cumKm - lastSplitKm;
         const segMin = (points[i].time - lastSplitTime) / 60000;
-        if (segKm > 0) pace = Math.round((segMin / segKm) * 100) / 100;
+        if (segKm > 0) {
+          // `pace` is moving pace: stopped time is taken out (issue #35).
+          const movingMin = Math.max(segMin - stoppedMs / 60000, 0);
+          split.pace = Math.round((movingMin / segKm) * 100) / 100;
+          if (stoppedMs > 0) {
+            split.stopSec = Math.round(stoppedMs / 1000);
+            split.elapsedPace = Math.round((segMin / segKm) * 100) / 100;
+          }
+        }
       }
-      splits.push({ km, pace, elevM, timeMs: points[i].time, lat: points[i].lat, lon: points[i].lon });
+      splits.push(split);
       lastSplitKm = points[i].cumKm;
       lastSplitTime = points[i].time;
+      stoppedMs = 0;
       nextTarget = points[i].cumKm + intervalKm;
     }
   }
@@ -319,7 +422,8 @@ export async function parseTrackFile(file, sport, options) {
   const points = pointsToCumulativeDistance(rawPoints);
   const totalKm = points[points.length - 1].cumKm;
   const intervalKm = splitIntervalKm(sport);
-  const splits = resampleToKmSplits(points, intervalKm);
+  const { stoppedSeg, stops, stoppedSec } = detectStops(points);
+  const splits = resampleToKmSplits(points, intervalKm, stoppedSeg);
 
   const hasTime = rawPoints.every((p) => p.time != null);
   let finishTime = "";
@@ -337,6 +441,10 @@ export async function parseTrackFile(file, sport, options) {
     splits: splits.filter((s) => s.pace != null && s.km > 0),
     // The course geometry, so a saved race can draw its route (utils/route.js).
     path: buildCoursePath(points),
+    // Stops of 30 s or more ({ km, sec }) and all stopped time, in seconds.
+    // The finish time stays elapsed: that's the official result.
+    stops,
+    stoppedSec,
     hasTime,
     startLat: rawPoints[0].lat,
     startLon: rawPoints[0].lon,

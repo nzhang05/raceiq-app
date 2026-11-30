@@ -2,6 +2,7 @@ import { parseClockToMinutes } from "./time.js";
 import { fmtPace, paceDriftPct } from "./pace.js";
 import { fuelingBenchmarks } from "./fueling.js";
 import { analyzeSplits } from "./ratings.js";
+import { fmtMinSec } from "./clock.js";
 
 // Interpolation values shared by every fuelling sentence. `rationale` is a
 // deferred key reference rather than prose — see resolveValues() in
@@ -118,6 +119,19 @@ export function buildDebrief(race) {
     if (climbs.length) {
       recs.push({ key: "rec.climbIntervals", values: { grade: climbs[0].gradePct } });
     }
+  }
+
+  // ---- Stopped time (issue #35) ----
+  // Split paces from a file are moving pace, so time spent at aid stations no
+  // longer looks like a fade. It is still time off the finish, so when it adds
+  // up to something worth winning back (3+ min and 5%+ of the race) it gets
+  // its own finding. stoppedSec comes from the file's timestamps (gpx.js).
+  const stoppedSec = race.stoppedSec ?? 0;
+  if (stoppedSec >= 180 && durationMin > 0 && stoppedSec / 60 / durationMin >= 0.05) {
+    const pct = Math.round((stoppedSec / 60 / durationMin) * 100);
+    const count = (race.stops ?? []).length;
+    limiters.push({ key: "stops.long", values: { stopped: fmtMinSec(stoppedSec / 60), count, pct } });
+    recs.push({ key: "rec.aidStations", values: { stopped: fmtMinSec(stoppedSec / 60) } });
   }
 
   // ---- A closing pacing rec, only when the data shows a real positive split ----

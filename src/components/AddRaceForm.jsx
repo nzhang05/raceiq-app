@@ -31,6 +31,10 @@ export default function AddRaceForm({ onSave, onCancel, initialRace = null }) {
   // races entered by hand have none.
   const [route, setRoute] = useState(initialRace?.route ?? null);
   const [routeNote, setRouteNote] = useState(null); // null | "added" | "missing" | "error"
+  // Stops found in an imported file ({ km, sec } of 30 s or more) and all
+  // stopped time. Split paces from a file are moving pace (issue #35).
+  const [stops, setStops] = useState(initialRace?.stops ?? null);
+  const [stoppedSec, setStoppedSec] = useState(initialRace?.stoppedSec ?? null);
 
   const [name, setName] = useState(initialRace?.name ?? "");
   const [sport, setSport] = useState(initialRace?.sport ?? SPORT_OPTIONS[0]);
@@ -74,6 +78,7 @@ export default function AddRaceForm({ onSave, onCancel, initialRace = null }) {
           pace: paceToStr(s.pace),
           tempC: s.tempC != null ? String(s.tempC) : "",
           elevM: s.elevM != null ? String(s.elevM) : "",
+          ...(s.stopSec ? { stopSec: s.stopSec } : {}),
         }))
       : Array.from({ length: EMPTY_SPLIT_ROWS }, blankSplit)
   );
@@ -221,7 +226,17 @@ export default function AddRaceForm({ onSave, onCancel, initialRace = null }) {
       const parsed = await parseTrackFile(file, sport);
       const r = compactRoute(parsed.path);
       setRoute(r);
-      setRouteNote(r ? "added" : "missing");
+      // The same file also brings the race's stops, and moving pace for its
+      // splits, but only when its splits line up with the ones on the form:
+      // a different file, or splits typed by hand, are left alone.
+      const rows = parsed.splits;
+      const lined = rows.length === splitRows.length && rows.every((sp, i) => Math.abs(sp.km - parseFloat(splitRows[i].km)) < 0.15);
+      if (lined && parsed.hasTime) {
+        setStops(parsed.stops ?? []);
+        setStoppedSec(parsed.stoppedSec ?? 0);
+        setSplitRows((prev) => prev.map((row, i) => ({ ...row, pace: `${Math.floor(rows[i].pace)}:${String(Math.round((rows[i].pace % 1) * 60)).padStart(2, "0")}`, stopSec: rows[i].stopSec || undefined })));
+      }
+      setRouteNote(r ? (lined && parsed.hasTime ? "addedWithStops" : "added") : "missing");
     } catch {
       setRouteNote("error");
     }
@@ -242,6 +257,8 @@ export default function AddRaceForm({ onSave, onCancel, initialRace = null }) {
       }
       setName((prev) => prev || parsed.name);
       setRoute(compactRoute(parsed.path));
+      setStops(parsed.stops ?? null);
+      setStoppedSec(parsed.stoppedSec ?? null);
       setDistanceKm(String(parsed.distanceKm));
       if (parsed.elevationM) setElevationM(String(parsed.elevationM));
       if (parsed.finishTime) setFinishTime(parsed.finishTime);
@@ -252,6 +269,7 @@ export default function AddRaceForm({ onSave, onCancel, initialRace = null }) {
           pace: `${Math.floor(s.pace)}:${String(Math.round((s.pace % 1) * 60)).padStart(2, "0")}`,
           tempC: "",
           elevM: s.elevM != null ? String(s.elevM) : "",
+          ...(s.stopSec ? { stopSec: s.stopSec } : {}),
         }))
       );
       setImportStatus("done");
@@ -272,6 +290,7 @@ export default function AddRaceForm({ onSave, onCancel, initialRace = null }) {
               pace: `${Math.floor(s.pace)}:${String(Math.round((s.pace % 1) * 60)).padStart(2, "0")}`,
               tempC: s.mappedTempC != null ? String(s.mappedTempC) : "",
               elevM: s.elevM != null ? String(s.elevM) : "",
+              ...(s.stopSec ? { stopSec: s.stopSec } : {}),
             }))
           );
 
@@ -330,6 +349,8 @@ export default function AddRaceForm({ onSave, onCancel, initialRace = null }) {
         pace: parseClockToMinutes(r.pace),
         tempC: r.tempC !== "" ? parseFloat(r.tempC) : parseFloat(tempC) || 18,
         elevM: r.elevM !== "" ? parseFloat(r.elevM) : null,
+        // Seconds stopped within this split (issue #35), from an imported file.
+        ...(r.stopSec ? { stopSec: r.stopSec } : {}),
       }))
       .sort((a, b) => a.km - b.km);
 
@@ -355,6 +376,7 @@ export default function AddRaceForm({ onSave, onCancel, initialRace = null }) {
       wind: Number(wind) || 0,
       splits,
       ...(route ? { route } : {}),
+      ...(stoppedSec != null ? { stops: stops ?? [], stoppedSec } : {}),
       fueling:
         fuelMode === "sections" && fuelSections.length
           ? {

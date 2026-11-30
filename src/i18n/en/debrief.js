@@ -93,6 +93,13 @@ export default {
     },
   },
 
+  stops: {
+    long: {
+      title: "Time at aid stations added up",
+      body: "You were stopped for {{stopped}} in total across {{count, number}} stops, {{pct, number}}% of your finish time. Split paces here leave that time out, so it isn't counted as slowing down. It's time you can win back without running any faster.",
+    },
+  },
+
   rec: {
     heatPlan: {
       action: "Build a heat-specific pacing plan for races above 24°C",
@@ -109,6 +116,10 @@ export default {
     climbIntervals: {
       action: "Train climbing-specific intervals at race grade",
       why: "Your grade-adjusted pace on this course's climbs is the clearest signal for where to focus — hill repeats at a similar {{grade, number(maximumFractionDigits: 0)}}% grade will transfer more directly than flat tempo work.",
+    },
+    aidStations: {
+      action: "Plan each aid station before you reach it",
+      why: "{{stopped}} of standing still is time no amount of fitness gets back. Knowing what you'll take, and having bottles open and rubbish ready, shortens every stop.",
     },
     openEasier: {
       action: "Hold the opening third 3–5 sec/km slower than target",

@@ -8,6 +8,7 @@
   engine already computed, never to produce new ones.
 */
 
+import { fmtMinSec } from "../../src/utils/clock.js";
 import { fmtDate, parseClockToMinutes } from "../../src/utils/time.js";
 import { fmtPace } from "../../src/utils/pace.js";
 import { analyzeSplits } from "../../src/utils/ratings.js";
@@ -449,6 +450,14 @@ function derivedMetrics(race) {
     );
   } else {
     lines.push("Too few splits to compute pacing metrics.");
+  }
+
+  // Stops from the file's timestamps (issue #35). Without this line the
+  // model would read a moving-pace split series as if it were elapsed time.
+  if (race.stoppedSec != null) {
+    lines.push("Split paces are MOVING pace: time stopped is removed. The finish time is elapsed (official).");
+    const marked = (race.stops ?? []).map((st) => `km ${st.km} (${fmtMinSec(st.sec / 60)})`).join(", ");
+    lines.push(`Time stopped: ${fmtMinSec(race.stoppedSec / 60)} in total${marked ? `; stops of 30 s or more: ${marked}` : ""}`);
   }
 
   lines.push(

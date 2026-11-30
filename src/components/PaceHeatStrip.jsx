@@ -1,11 +1,12 @@
 import { useTranslation } from "react-i18next";
-import { useState, useRef } from "react";
+import { useState } from "react";
+import useChartWidth from "../lib/useChartWidth.js";
 import { T, FONT_MONO } from "../constants.js";
 import { hasElevationData, fmtPace } from "../utils/pace.js";
 
 export default function PaceHeatStrip({ race }) {
   const { t } = useTranslation();
-  const W = 720;
+  const [svgRef, W] = useChartWidth(720);
   const H = 220;
   const padL = 46;
   const padR = 40;
@@ -24,7 +25,6 @@ export default function PaceHeatStrip({ race }) {
 
   const [visible, setVisible] = useState({ pace: true, rawPace: true, temp: true, elev: true });
   const [hoveredIdx, setHoveredIdx] = useState(null);
-  const svgRef = useRef(null);
 
   const hasSeries = splits.length >= 2;
 

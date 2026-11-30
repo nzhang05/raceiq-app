@@ -1,19 +1,20 @@
 import { useTranslation } from "react-i18next";
-import { useState, useRef } from "react";
+import { useState } from "react";
+import useChartWidth from "../lib/useChartWidth.js";
 import { T, FONT_MONO, COMPARE_COLORS } from "../constants.js";
 import { shortDate } from "../utils/time.js";
 import { fmtPace } from "../utils/pace.js";
 
 export default function PaceCompareStrip({ races }) {
   const { t } = useTranslation();
-  const W = 720, H = 220;
+  const [svgRef, W] = useChartWidth(720);
+  const H = 220;
   const padL = 46, padR = 40, padT = 24, padB = 36;
   const plotW = W - padL - padR;
   const plotH = H - padT - padB;
 
   const [showTempFor, setShowTempFor] = useState(0);
   const [hoveredX, setHoveredX] = useState(null);
-  const svgRef = useRef(null);
 
   const distMin = Math.min(...races.map((r) => r.distanceKm));
   const distMax = Math.max(...races.map((r) => r.distanceKm));

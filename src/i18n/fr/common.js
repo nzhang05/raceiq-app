@@ -226,6 +226,12 @@ export default {
       error: "Une erreur est survenue à la lecture de ce fichier.",
       done_one: "{{count}} intervalle importé sur {{km, number}} km. Vérifiez-le ci-dessous, puis ajoutez le classement et la nutrition pour terminer.",
       done_other: "{{count}} intervalles importés sur {{km, number}} km. Vérifiez-les ci-dessous, puis ajoutez le classement et la nutrition pour terminer.",
+      routeOnly: "Ajouter le tracé depuis un fichier",
+      routeReplace: "Remplacer le tracé depuis un fichier",
+      routeOnlyHint: "Seul le tracé du parcours est repris du fichier ; tout le reste reste tel que vous l'avez saisi.",
+      route_added: "Tracé ajouté. Enregistrez la course pour le conserver.",
+      route_missing: "Ce fichier ne contient aucun point GPS à tracer.",
+      route_error: "Impossible de lire ce fichier.",
     },
 
     section: {

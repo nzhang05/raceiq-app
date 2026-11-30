@@ -335,6 +335,8 @@ export async function parseTrackFile(file, sport, options) {
     elevationM: elevationGain,
     finishTime,
     splits: splits.filter((s) => s.pace != null && s.km > 0),
+    // The course geometry, so a saved race can draw its route (utils/route.js).
+    path: buildCoursePath(points),
     hasTime,
     startLat: rawPoints[0].lat,
     startLon: rawPoints[0].lon,

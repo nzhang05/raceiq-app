@@ -41,10 +41,20 @@ async function accessToken() {
   return data.session?.access_token ?? null;
 }
 
+// A race's route outline (`route`, or a sample's `routeSketch`) is only for
+// drawing its card; no prompt reads it, so it stays in the browser.
+function withoutRoute(race) {
+  if (!race || typeof race !== "object") return race;
+  const { route, routeSketch, ...rest } = race;
+  return rest;
+}
+
 async function post(payload) {
   // The locale rides along on every request: it selects the language Claude
   // answers in and the language of the server's canned fallbacks.
   payload = { ...payload, locale: activeLocale() };
+  if (Array.isArray(payload.races)) payload.races = payload.races.map(withoutRoute);
+  if (payload.race) payload.race = withoutRoute(payload.race);
   const token = await accessToken();
   // A demo visitor has no session; the server decides whether its demo budget
   // covers the call (api/_lib/demo.js).

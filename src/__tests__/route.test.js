@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { routeOutline, outlinePath } from "../utils/route.js";
+import { routeOutline, outlinePath, compactRoute } from "../utils/route.js";
 import { parseTargetClock, targetClockText } from "../utils/time.js";
 import { SEED_RACES } from "../constants.js";
 
@@ -16,6 +16,21 @@ describe("routeOutline", () => {
     }
     // North is up: the northernmost split (lat 45.95) is the highest point.
     expect(pts[2][1]).toBe(Math.min(...pts.map((p) => p[1])));
+  });
+
+  it("prefers the route saved with an imported race", () => {
+    const race = { route: [[45.9, 6.86], [45.95, 6.87], [45.93, 6.84]], splits: [{ km: 5, pace: 5 }] };
+    expect(routeOutline(race)).toHaveLength(3);
+  });
+
+  it("thins a parsed course path to a small saved route, keeping both ends", () => {
+    const path = Array.from({ length: 1500 }, (_, i) => ({ lat: 45 + i * 1e-4, lon: 6 + Math.sin(i / 50) * 1e-2, km: i / 100 }));
+    const r = compactRoute(path, 150);
+    expect(r.length).toBeLessThanOrEqual(151);
+    expect(r[0]).toEqual([45, 6]);
+    expect(r[r.length - 1][0]).toBeCloseTo(45.1499, 4);
+    expect(compactRoute([{ lat: 1, lon: 2 }])).toBeNull();
+    expect(compactRoute(undefined)).toBeNull();
   });
 
   it("uses a sample race's sketch, and gives up on a race with no route at all", () => {

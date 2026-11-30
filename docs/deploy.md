@@ -6,7 +6,9 @@ demo project, described below, is optional and not deployed yet.
 
 RaceIQ deploys to Vercel as a static Vite build plus one serverless function
 (`api/claude.js`). `vercel.json` holds the build settings, a 60-second cap on
-the function, and security headers. There are two ways to deploy it.
+the function, security headers, and a rewrite that serves `index.html` for
+every page URL (`/races/…`, `/plan`, `/coach`), so reloading or opening a
+shared link works. There are two ways to deploy it.
 
 | | Public demo | Full app |
 |---|---|---|

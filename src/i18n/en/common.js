@@ -226,6 +226,12 @@ export default {
       error: "Something went wrong reading that file.",
       done_one: "Imported {{count}} split over {{km, number}} km. Review it below, then add placement and fueling to finish.",
       done_other: "Imported {{count}} splits over {{km, number}} km. Review them below, then add placement and fueling to finish.",
+      routeOnly: "Add the route map from a file",
+      routeReplace: "Replace the route map from a file",
+      routeOnlyHint: "Only the course outline is taken from the file; everything else stays as you entered it.",
+      route_added: "Route map added. Save the race to keep it.",
+      route_missing: "That file has no GPS points to draw.",
+      route_error: "That file could not be read.",
     },
 
     section: {

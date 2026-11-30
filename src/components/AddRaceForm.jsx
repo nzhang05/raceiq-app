@@ -5,6 +5,7 @@ import { T, FONT_DISPLAY, FONT_BODY, FONT_MONO, SPORT_OPTIONS, SURFACES } from "
 import { parseClockToMinutes, fmtDate } from "../utils/time.js";
 import { enrichRace } from "../utils/ratings.js";
 import { parseTrackFile } from "../utils/gpx.js";
+import { compactRoute } from "../utils/route.js";
 import { fetchHistoricalWeather, fetchWeatherAlongCourse, geocodeLocation } from "../utils/weather.js";
 import { Field, TextInput, Select, FormSectionTitle, LocationAutocomplete } from "./ui.jsx";
 import FuelingSectionEditor from "./FuelingSectionEditor.jsx";
@@ -26,6 +27,10 @@ export default function AddRaceForm({ onSave, onCancel, initialRace = null }) {
   const A = (key, opts) => t(`addRace.${key}`, opts);
   const paceToStr = (p) => `${Math.floor(p)}:${String(Math.round((p % 1) * 60)).padStart(2, "0")}`;
   const editing = initialRace != null;
+  // The course outline drawn on the race card. Comes from an imported file;
+  // races entered by hand have none.
+  const [route, setRoute] = useState(initialRace?.route ?? null);
+  const [routeNote, setRouteNote] = useState(null); // null | "added" | "missing" | "error"
 
   const [name, setName] = useState(initialRace?.name ?? "");
   const [sport, setSport] = useState(initialRace?.sport ?? SPORT_OPTIONS[0]);
@@ -206,6 +211,23 @@ export default function AddRaceForm({ onSave, onCancel, initialRace = null }) {
     }
   }
 
+  // Editing a race that was saved without its route (everything imported
+  // before routes were kept): take only the outline from the file, leaving
+  // every field the athlete has entered or corrected untouched.
+  async function handleRouteOnly(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const parsed = await parseTrackFile(file, sport);
+      const r = compactRoute(parsed.path);
+      setRoute(r);
+      setRouteNote(r ? "added" : "missing");
+    } catch {
+      setRouteNote("error");
+    }
+    e.target.value = "";
+  }
+
   async function handleFileImport(e) {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -219,6 +241,7 @@ export default function AddRaceForm({ onSave, onCancel, initialRace = null }) {
         throw new Error(t("errors.noTimestamps", { ns: "plan" }));
       }
       setName((prev) => prev || parsed.name);
+      setRoute(compactRoute(parsed.path));
       setDistanceKm(String(parsed.distanceKm));
       if (parsed.elevationM) setElevationM(String(parsed.elevationM));
       if (parsed.finishTime) setFinishTime(parsed.finishTime);
@@ -331,6 +354,7 @@ export default function AddRaceForm({ onSave, onCancel, initialRace = null }) {
       humidity: Number(humidity) || 50,
       wind: Number(wind) || 0,
       splits,
+      ...(route ? { route } : {}),
       fueling:
         fuelMode === "sections" && fuelSections.length
           ? {
@@ -399,6 +423,15 @@ export default function AddRaceForm({ onSave, onCancel, initialRace = null }) {
           <input type="file" accept=".gpx,.tcx" onChange={handleFileImport} style={{ display: "none" }} disabled={importStatus === "loading"} />
         </label>
       </div>
+      {editing && (
+        <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", margin: "4px 0 16px", fontFamily: FONT_BODY, fontSize: 14, color: T.inkDim }}>
+          <label style={{ color: T.brass, fontWeight: 600, cursor: "pointer", textDecoration: "underline", textUnderlineOffset: 3 }}>
+            {A(route ? "import.routeReplace" : "import.routeOnly")}
+            <input type="file" accept=".gpx,.tcx" onChange={handleRouteOnly} style={{ display: "none" }} />
+          </label>
+          <span>{routeNote ? A(`import.route_${routeNote}`) : A("import.routeOnlyHint")}</span>
+        </div>
+      )}
       {importStatus === "done" && (
         <div style={{ marginBottom: 24, padding: "10px 16px", background: `${T.green}14`, border: `1px solid ${T.greenDim}`, borderRadius: 3, color: T.green, fontFamily: FONT_BODY, fontSize: 13.5 }}>
           {importMessage}

@@ -184,7 +184,7 @@ function RouteThumb({ race }) {
   }
   const [sx, sy] = pts[0];
   return (
-    <svg viewBox="0 0 100 100" width="100%" height="100%" aria-hidden="true" focusable="false" style={{ maxWidth: 112, maxHeight: 92, overflow: "visible" }}>
+    <svg className="route-outline" viewBox="0 0 100 100" width="100%" height="100%" aria-hidden="true" focusable="false" style={{ maxWidth: 112, maxHeight: 92, overflow: "visible" }}>
       <path d={outlinePath(pts)} fill="none" stroke={T.brass} strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
       <circle cx={sx} cy={sy} r="4" fill={T.surface} stroke={T.paper} strokeWidth="2" vectorEffect="non-scaling-stroke" />
     </svg>

@@ -291,7 +291,6 @@ export default function AddRaceForm({ onSave, onCancel, initialRace = null }) {
               tempC: s.mappedTempC != null ? String(s.mappedTempC) : "",
               elevM: s.elevM != null ? String(s.elevM) : "",
               ...(s.stopSec ? { stopSec: s.stopSec } : {}),
-          ...(s.stopSec ? { stopSec: s.stopSec } : {}),
             }))
           );
 

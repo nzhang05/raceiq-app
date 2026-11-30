@@ -78,18 +78,18 @@ export default {
   climb: {
     matched: {
       title: "Climbing effort matched your flat pace",
-      body: "Across sections averaging {{grade, number(minimumFractionDigits: 1, maximumFractionDigits: 1)}}% grade, your grade-adjusted pace tracked within {{deltaPct, number(maximumFractionDigits: 0)}}% of your flat effort — strong climbing economy for this course.",
+      body: "Across sections averaging {{grade, number(minimumFractionDigits: 1; maximumFractionDigits: 1)}}% grade, your grade-adjusted pace tracked within {{deltaPct, number(maximumFractionDigits: 0)}}% of your flat effort — strong climbing economy for this course.",
     },
     costly: {
       title: "Climbing cost more than the flats account for",
-      body: "Across sections averaging {{grade, number(minimumFractionDigits: 1, maximumFractionDigits: 1)}}% grade, your grade-adjusted effort ran {{deltaPct, number(maximumFractionDigits: 0)}}% slower than your flat splits — more than the grade alone explains, which usually means power or form broke down on the climbs specifically.",
+      body: "Across sections averaging {{grade, number(minimumFractionDigits: 1; maximumFractionDigits: 1)}}% grade, your grade-adjusted effort ran {{deltaPct, number(maximumFractionDigits: 0)}}% slower than your flat splits — more than the grade alone explains, which usually means power or form broke down on the climbs specifically.",
     },
   },
 
   descent: {
     efficient: {
       title: "Descents recovered time efficiently",
-      body: "On grades averaging {{grade, number(minimumFractionDigits: 1, maximumFractionDigits: 1)}}%, raw pace ran roughly {{recovered, number(maximumFractionDigits: 0)}}% faster than effort-adjusted pace — gravity was doing the work the way it should, with no sign of over-braking.",
+      body: "On grades averaging {{grade, number(minimumFractionDigits: 1; maximumFractionDigits: 1)}}%, raw pace ran roughly {{recovered, number(maximumFractionDigits: 0)}}% faster than effort-adjusted pace — gravity was doing the work the way it should, with no sign of over-braking.",
     },
   },
 

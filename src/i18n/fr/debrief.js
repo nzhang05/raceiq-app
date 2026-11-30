@@ -72,18 +72,18 @@ export default {
   climb: {
     matched: {
       title: "Votre effort en montée valait votre allure sur le plat",
-      body: "Sur des portions à {{grade, number(minimumFractionDigits: 1, maximumFractionDigits: 1)}} % de pente en moyenne, votre allure ajustée à la pente est restée à {{deltaPct, number(maximumFractionDigits: 0)}} % de votre effort sur le plat — une belle économie en montée sur ce parcours.",
+      body: "Sur des portions à {{grade, number(minimumFractionDigits: 1; maximumFractionDigits: 1)}} % de pente en moyenne, votre allure ajustée à la pente est restée à {{deltaPct, number(maximumFractionDigits: 0)}} % de votre effort sur le plat — une belle économie en montée sur ce parcours.",
     },
     costly: {
       title: "Les montées ont coûté plus que la pente ne l'explique",
-      body: "Sur des portions à {{grade, number(minimumFractionDigits: 1, maximumFractionDigits: 1)}} % de pente en moyenne, votre effort ajusté à la pente a été {{deltaPct, number(maximumFractionDigits: 0)}} % plus lent que sur le plat — davantage que la seule pente ne l'explique, ce qui traduit généralement une perte de puissance ou de technique propre aux montées.",
+      body: "Sur des portions à {{grade, number(minimumFractionDigits: 1; maximumFractionDigits: 1)}} % de pente en moyenne, votre effort ajusté à la pente a été {{deltaPct, number(maximumFractionDigits: 0)}} % plus lent que sur le plat — davantage que la seule pente ne l'explique, ce qui traduit généralement une perte de puissance ou de technique propre aux montées.",
     },
   },
 
   descent: {
     efficient: {
       title: "Les descentes ont récupéré du temps efficacement",
-      body: "Sur des pentes à {{grade, number(minimumFractionDigits: 1, maximumFractionDigits: 1)}} % en moyenne, l'allure brute a été environ {{recovered, number(maximumFractionDigits: 0)}} % plus rapide que l'allure ajustée à l'effort — la gravité a fait son travail, sans signe de freinage excessif.",
+      body: "Sur des pentes à {{grade, number(minimumFractionDigits: 1; maximumFractionDigits: 1)}} % en moyenne, l'allure brute a été environ {{recovered, number(maximumFractionDigits: 0)}} % plus rapide que l'allure ajustée à l'effort — la gravité a fait son travail, sans signe de freinage excessif.",
     },
   },
 

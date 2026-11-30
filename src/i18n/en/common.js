@@ -433,13 +433,13 @@ export default {
     // The comparison summary. Assembled sentence-by-sentence in Compare.jsx —
     // each entry below is one complete sentence.
     narrative: {
-      headline_improvement: "{{later}} ({{laterDate}}) produced a {{delta, number(signDisplay: exceptZero, maximumFractionDigits: 1)}} percentile improvement over {{earlier}} ({{earlierDate}}), racing in {{conditions}} conditions ({{earlierTemp, number}}°C → {{laterTemp, number}}°C).",
-      headline_drop: "{{later}} ({{laterDate}}) produced a {{delta, number(signDisplay: exceptZero, maximumFractionDigits: 1)}} percentile drop over {{earlier}} ({{earlierDate}}), racing in {{conditions}} conditions ({{earlierTemp, number}}°C → {{laterTemp, number}}°C).",
+      headline_improvement: "{{later}} ({{laterDate}}) produced a {{delta, number(signDisplay: exceptZero; maximumFractionDigits: 1)}} percentile improvement over {{earlier}} ({{earlierDate}}), racing in {{conditions}} conditions ({{earlierTemp, number}}°C → {{laterTemp, number}}°C).",
+      headline_drop: "{{later}} ({{laterDate}}) produced a {{delta, number(signDisplay: exceptZero; maximumFractionDigits: 1)}} percentile drop over {{earlier}} ({{earlierDate}}), racing in {{conditions}} conditions ({{earlierTemp, number}}°C → {{laterTemp, number}}°C).",
       conditionsCooler: "cooler",
       conditionsWarmer: "warmer",
       conditionsSimilar: "similar",
-      drift_better: "Pace drift moved from {{from, number(minimumFractionDigits: 1, maximumFractionDigits: 1)}}% to {{to, number(minimumFractionDigits: 1, maximumFractionDigits: 1)}}% — tighter pacing discipline in the later race.",
-      drift_worse: "Pace drift moved from {{from, number(minimumFractionDigits: 1, maximumFractionDigits: 1)}}% to {{to, number(minimumFractionDigits: 1, maximumFractionDigits: 1)}}% — more fade in the later race; pacing strategy is the clearest lever to pull.",
+      drift_better: "Pace drift moved from {{from, number(minimumFractionDigits: 1; maximumFractionDigits: 1)}}% to {{to, number(minimumFractionDigits: 1; maximumFractionDigits: 1)}}% — tighter pacing discipline in the later race.",
+      drift_worse: "Pace drift moved from {{from, number(minimumFractionDigits: 1; maximumFractionDigits: 1)}}% to {{to, number(minimumFractionDigits: 1; maximumFractionDigits: 1)}}% — more fade in the later race; pacing strategy is the clearest lever to pull.",
       fuel_up: "Fueling shifted by {{delta, number(signDisplay: exceptZero)}}g/hr carbohydrate — higher intake in the later race likely supported the closing pace.",
       fuel_down: "Fueling shifted by {{delta, number(signDisplay: exceptZero)}}g/hr carbohydrate — lower intake in the later race; worth watching if late-race fade appears again.",
       heat: "Conditions explain part of the gap: the heat model estimates {{pct, number(maximumFractionDigits: 0)}}% of the time difference is attributable to {{date}}'s warmer conditions, not fitness.",
@@ -524,7 +524,7 @@ export default {
   elevation: {
     noProfile: "This file has no elevation data — place aid stations by km in the list below instead.",
     altRange: "Alt {{min, number}}–{{max, number}} m",
-    hoverReadout: "km {{km, number(maximumFractionDigits: 1)}} · {{elev, number}} m · {{grade, number(signDisplay: exceptZero, minimumFractionDigits: 1, maximumFractionDigits: 1)}}%",
+    hoverReadout: "km {{km, number(maximumFractionDigits: 1)}} · {{elev, number}} m · {{grade, number(signDisplay: exceptZero; minimumFractionDigits: 1; maximumFractionDigits: 1)}}%",
     hint: "click to place · drag to move · double-click to remove",
     hintReadOnly: "hover for elevation and gradient",
   },

@@ -181,16 +181,21 @@ function elevationGainM(points) {
 
   A split's pace used to be its elapsed time over its distance, so a few
   minutes at an aid station read as a collapse in pace, and the engine's fade,
-  turn and verdict analysis inherited it. A stretch between two track points
-  counts as stopped when the athlete covers ground slower than STOP_SPEED_MS.
-  That catches standing at a table, GPS drift while standing, and auto-pause
-  gaps (a long time jump with little distance), while staying well under the
-  slowest steep power-hike (~2.5 km/h). Stopped stretches separated by less
-  than STOP_MERGE_SEC of movement (shuffling between tables) merge into one
-  stop. Stops shorter than STOP_MIN_SEC are treated as noise and left in the
-  moving time; stops of STOP_MARK_SEC or more are reported individually.
+  turn and verdict analysis inherited it.
+
+  Speed is judged over a STOP_WINDOW_SEC window centred on each point, not
+  between consecutive points: watches record every second but GPS positions
+  update less often, so 1-second neighbours frequently share coordinates and
+  look like standing still while the athlete is hiking at 6 km/h. A stretch
+  is stopped when the windowed speed at both its ends is under STOP_SPEED_MS:
+  standing at a table, GPS drift while standing, or an auto-pause gap (a long
+  time jump with little distance). Stopped stretches separated by less than
+  STOP_MERGE_SEC of movement merge into one stop. Stops shorter than
+  STOP_MIN_SEC are left in the moving time; stops of STOP_MARK_SEC or more
+  are reported individually.
 */
-const STOP_SPEED_MS = 0.4; // 1.44 km/h
+const STOP_WINDOW_SEC = 20;
+const STOP_SPEED_MS = 0.3; // 1.08 km/h, under the slowest steep power-hike
 const STOP_MIN_SEC = 10;
 const STOP_MERGE_SEC = 20;
 const STOP_MARK_SEC = 30;
@@ -201,10 +206,22 @@ export function detectStops(points) {
   const stoppedSeg = new Array(n).fill(false);
   if (n < 2 || !points.every((p) => p.time != null)) return { stoppedSeg, stops: [], stoppedSec: 0 };
 
+  // Windowed speed at each point (two-pointer sweep over time).
+  const halfMs = (STOP_WINDOW_SEC * 1000) / 2;
+  const speed = new Array(n);
+  let lo = 0, hi = 0;
+  for (let i = 0; i < n; i++) {
+    while (points[lo].time < points[i].time - halfMs) lo++;
+    while (hi < n - 1 && points[hi + 1].time <= points[i].time + halfMs) hi++;
+    const dt = (points[hi].time - points[lo].time) / 1000;
+    speed[i] = dt > 0 ? ((points[hi].cumKm - points[lo].cumKm) * 1000) / dt : Infinity;
+  }
   const slow = (i) => {
     const dt = (points[i].time - points[i - 1].time) / 1000;
-    const dm = (points[i].cumKm - points[i - 1].cumKm) * 1000;
-    return dt > 0 && dm / dt < STOP_SPEED_MS;
+    if (dt <= 0) return false;
+    // A long gap (auto-pause) is judged on its own distance.
+    if (dt > STOP_WINDOW_SEC) return ((points[i].cumKm - points[i - 1].cumKm) * 1000) / dt < STOP_SPEED_MS;
+    return speed[i - 1] < STOP_SPEED_MS && speed[i] < STOP_SPEED_MS;
   };
 
   // Runs of slow stretches, as [firstSeg, lastSeg] index pairs.
@@ -214,6 +231,19 @@ export function detectStops(points) {
     const last = runs[runs.length - 1];
     if (last && last[1] === i - 1) last[1] = i;
     else runs.push([i, i]);
+  }
+  // The window blurs a stop's edges: near them it still sees movement, so a
+  // run starts and ends up to half a window late or early. Grow each run back
+  // out, at most half a window each way, through stretches that are slow on
+  // their own distance.
+  const rawSlow = (i) => {
+    const dt = (points[i].time - points[i - 1].time) / 1000;
+    return dt > 0 && ((points[i].cumKm - points[i - 1].cumKm) * 1000) / dt < STOP_SPEED_MS;
+  };
+  for (const r of runs) {
+    const startT = points[r[0] - 1].time, endT = points[r[1]].time;
+    while (r[0] > 1 && rawSlow(r[0] - 1) && startT - points[r[0] - 2].time <= halfMs) r[0]--;
+    while (r[1] < n - 1 && rawSlow(r[1] + 1) && points[r[1] + 1].time - endT <= halfMs) r[1]++;
   }
   // Merge runs separated by a short burst of movement.
   const merged = [];
@@ -228,9 +258,10 @@ export function detectStops(points) {
   for (const [a, b] of merged) {
     // Only the slow stretches count as stopped, not the movement merged between them.
     let sec = 0;
-    for (let i = a; i <= b; i++) if (slow(i)) sec += (points[i].time - points[i - 1].time) / 1000;
+    const stopped = (i) => slow(i) || rawSlow(i);
+    for (let i = a; i <= b; i++) if (stopped(i)) sec += (points[i].time - points[i - 1].time) / 1000;
     if (sec < STOP_MIN_SEC) continue;
-    for (let i = a; i <= b; i++) if (slow(i)) stoppedSeg[i] = true;
+    for (let i = a; i <= b; i++) if (stopped(i)) stoppedSeg[i] = true;
     stoppedSec += sec;
     if (sec >= STOP_MARK_SEC) stops.push({ km: Math.round(points[a - 1].cumKm * 10) / 10, sec: Math.round(sec) });
   }

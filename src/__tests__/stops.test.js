@@ -53,6 +53,24 @@ describe("detectStops", () => {
     expect(detectStops(pts)).toMatchObject({ stops: [], stoppedSec: 0 });
   });
 
+  it("doesn't mistake a 1-second recording's repeated positions for stops", () => {
+    // Watches log every second but GPS positions update every few seconds, so
+    // runs of points share coordinates. Hiking steadily at 4 km/h for 10 min,
+    // with the position updating every 4 s: no stops.
+    const segs = [];
+    for (let i = 0; i < 600; i++) segs.push([1, i % 4 === 3 ? 4.44 : 0]);
+    expect(detectStops(track(segs))).toMatchObject({ stops: [], stoppedSec: 0 });
+  });
+
+  it("still finds a real stop in a 1-second recording", () => {
+    const move = (n) => Array.from({ length: n }, (_, i) => [1, i % 4 === 3 ? 11 : 0]); // ~10 km/h
+    const pts = track([...move(400), ...Array.from({ length: 150 }, () => [1, 0.02]), ...move(400)]);
+    const { stops } = detectStops(pts);
+    expect(stops).toHaveLength(1);
+    expect(stops[0].sec).toBeGreaterThanOrEqual(140);
+    expect(stops[0].sec).toBeLessThanOrEqual(160);
+  });
+
   it("finds nothing in a file without timestamps", () => {
     const pts = track(repeat(10, [5, 14])).map(({ time, ...p }) => p);
     expect(detectStops(pts)).toMatchObject({ stops: [], stoppedSec: 0 });

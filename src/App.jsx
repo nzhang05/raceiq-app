@@ -4,6 +4,7 @@ import { paths, routeFor } from "./lib/routes.js";
 import { useTranslation } from "react-i18next";
 import { T, FONT_DISPLAY, FONT_BODY, FONT_MONO, SEED_RACES } from "./constants.js";
 import { loadCustomRaces, saveCustomRaces, migrateLocalRaces } from "./utils/storage.js";
+import { loadPlans, savePlan, deletePlan, asSavedPlan, sortPlans } from "./utils/planStorage.js";
 import { useAuth } from "./context/AuthContext.jsx";
 import SignIn from "./components/SignIn.jsx";
 import ProfileForm from "./components/ProfileForm.jsx";
@@ -13,6 +14,7 @@ import RaceDebrief from "./components/RaceDebrief.jsx";
 import CoachView from "./components/Coach.jsx";
 import CompareView from "./components/Compare.jsx";
 import RacePlanForm from "./components/RacePlanForm.jsx";
+import PlanList from "./components/PlanList.jsx";
 import RacePlanView from "./components/RacePlanView.jsx";
 import LanguageToggle from "./components/LanguageToggle.jsx";
 import { isDemo, resetDemoData } from "./lib/demo.js";
@@ -242,6 +244,11 @@ const FONT_IMPORT = (
       .race-card .rc-stats { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
       .race-card .rc-stats > :nth-child(3) { display: none; }
       .sample-chip { display: none !important; }
+      .plan-row { grid-template-columns: 64px minmax(0, 1fr) auto !important; }
+      .plan-row > div:first-child { padding: 8px !important; }
+      .plan-row-stats { gap: 8px !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+      .plan-row-stats > :nth-child(3) { display: none; }
+      .plan-row-stats > div > div:last-child { font-size: 18px !important; }
       .race-card .rc-insight { margin: 0 16px 14px !important; }
 
       .stat-strip { grid-template-columns: 1fr 1fr !important; }
@@ -323,7 +330,20 @@ export default function RaceIQApp() {
   const [customRaces, setCustomRaces] = useState([]);
   const [loaded, setLoaded] = useState(false);
   const [selectedIds, setSelectedIds] = useState(new Set());
-  const [planData, setPlanData] = useState(null);
+  // Saved plans (docs/design-saved-plans.md), loaded alongside races.
+  const [plans, setPlans] = useState([]);
+  const [plansLoaded, setPlansLoaded] = useState(false);
+  const [unsavedPlanId, setUnsavedPlanId] = useState(null);
+  useEffect(() => {
+    if (isConfigured && !user) { setPlans([]); setPlansLoaded(false); return undefined; }
+    let cancelled = false;
+    loadPlans().then((loadedPlans) => {
+      if (cancelled) return;
+      setPlans(loadedPlans);
+      setPlansLoaded(true);
+    });
+    return () => { cancelled = true; };
+  }, [isConfigured, user?.id]);
 
   // Load races for the current context. When Supabase is configured, this
   // re-runs on sign-in/out (keyed on user id) and imports any localStorage
@@ -399,9 +419,20 @@ export default function RaceIQApp() {
     navigate(paths.race(race.id), { replace: true });
   }
 
+  // Every built plan is saved straight away and opened at its own URL. If the
+  // save fails (offline, or the migration not yet run), the plan still opens
+  // from memory and the page says it won't survive a reload.
   function handlePlanGenerated(plan) {
-    setPlanData(plan);
-    go(paths.planView());
+    const saved = asSavedPlan(plan);
+    setPlans((prev) => sortPlans([...prev, saved]));
+    setUnsavedPlanId(null);
+    savePlan(saved).then((ok) => { if (!ok) setUnsavedPlanId(saved.id); });
+    go(paths.planView(saved.id));
+  }
+
+  function handleDeletePlan(id) {
+    setPlans((prev) => prev.filter((p) => p.id !== id));
+    deletePlan(id);
   }
 
   function handleCoachBack() {
@@ -411,15 +442,16 @@ export default function RaceIQApp() {
   /*
     A URL can name something this athlete can't see right now: a race that was
     deleted or belongs to someone else, a sample race after signing in, a
-    compare link with races missing, or the plan view after a reload (plans
-    live in memory until #24 saves them). Each goes to the nearest page that
-    makes sense rather than rendering an empty one. Races load asynchronously,
-    so race-dependent checks wait for `loaded`.
+    compare link with races missing, or a plan that was deleted. Each goes to
+    the nearest page that makes sense rather than rendering an empty one.
+    Races and plans load asynchronously, so those checks wait for `loaded` /
+    `plansLoaded`.
   */
+  const activePlan = route.planId ? plans.find((p) => p.id === route.planId) : null;
   const compareRaces = route.compareIds.map((id) => allRaces.find((r) => r.id === id)).filter(Boolean);
   let redirect = null;
   if (!route.view) redirect = paths.list();
-  else if (view === "plan-view" && !planData) redirect = paths.plan();
+  else if (plansLoaded && view === "plan-view" && !activePlan) redirect = paths.plans();
   else if (loaded && (view === "debrief" || view === "edit") && !activeRace) redirect = paths.list();
   else if (view === "edit" && activeRace && !activeRace.id.startsWith("custom-")) redirect = paths.race(activeRace.id);
   else if (loaded && view === "compare" && compareRaces.length < 2) redirect = paths.list();
@@ -455,7 +487,7 @@ export default function RaceIQApp() {
           <nav aria-label={t("nav.main")} className="app-tabs" style={{ display: "flex", alignSelf: "stretch", gap: 4 }}>
             {[
               { key: "races", label: t("nav.races"), views: ["list", "debrief", "add", "compare"], go: () => go(paths.list()) },
-              { key: "plan", label: t("nav.plan"), views: ["plan", "plan-view"], go: () => go(paths.plan()) },
+              { key: "plan", label: t("nav.plan"), views: ["plans", "plan", "plan-view"], go: () => go(paths.plans()) },
               ...(signedIn ? [{ key: "profile", label: t("nav.profile"), views: ["profile"], go: () => go(paths.profile()) }] : []),
             ].map((tab) => {
               const active = tab.views.includes(view);
@@ -518,24 +550,27 @@ export default function RaceIQApp() {
 
         {["debrief", "add", "compare", "plan-view"].includes(view) || (view === "coach" && coachContextRace) ? (
           <nav aria-label={t("nav.breadcrumb")} className="app-breadcrumb" style={{ padding: "10px 32px", borderTop: `1px solid ${T.line}`, display: "flex", alignItems: "center", gap: 7, fontFamily: FONT_BODY, fontSize: 13 }}>
-            <button onClick={() => go(paths.list())} style={{ background: "none", border: "none", padding: 0, color: T.inkDim, cursor: "pointer", fontFamily: "inherit", fontSize: "inherit" }}>
-              {t("nav.races")}
-            </button>
+            {/* Plan pages hang off "Your plans"; everything else off Races. */}
+            {view !== "plan-view" && (
+              <button onClick={() => go(paths.list())} style={{ background: "none", border: "none", padding: 0, color: T.inkDim, cursor: "pointer", fontFamily: "inherit", fontSize: "inherit" }}>
+                {t("nav.races")}
+              </button>
+            )}
             {view === "profile" && <><span style={{ color: T.line }}>/</span><span style={{ color: T.ink }}>{t("nav.profile")}</span></>}
             {(view === "debrief" || view === "add" || view === "coach" || view === "compare" || view === "plan" || view === "plan-view") && (
               <>
-                <span style={{ color: T.line }}>/</span>
+                {view !== "plan-view" && <span style={{ color: T.line }}>/</span>}
                 {view === "debrief" && activeRace && <span style={{ color: T.ink }}>{activeRace.name}</span>}
                 {view === "add" && <span style={{ color: T.ink }}>{t("nav.addRace")}</span>}
                 {view === "compare" && <span style={{ color: T.ink }}>{t("nav.compare")}</span>}
                 {view === "plan" && <span style={{ color: T.ink }}>{t("nav.planRace")}</span>}
                 {view === "plan-view" && (
                   <>
-                    <button onClick={() => go(paths.plan())} style={{ background: "none", border: "none", padding: 0, color: T.inkDim, cursor: "pointer", fontFamily: "inherit", fontSize: "inherit" }}>
-                      {t("nav.planRace")}
+                    <button onClick={() => go(paths.plans())} style={{ background: "none", border: "none", padding: 0, color: T.inkDim, cursor: "pointer", fontFamily: "inherit", fontSize: "inherit" }}>
+                      {t("nav.plans")}
                     </button>
                     <span style={{ color: T.line }}>/</span>
-                    <span style={{ color: T.ink }}>{planData?.course?.name ?? t("nav.racePlan")}</span>
+                    <span style={{ color: T.ink }}>{activePlan?.course?.name ?? t("nav.racePlan")}</span>
                   </>
                 )}
                 {view === "coach" && coachContextRace && (
@@ -604,10 +639,10 @@ export default function RaceIQApp() {
           <RaceDebrief
             race={activeRace}
             allRaces={allRaces}
-            // The in-memory plan is only the athlete's most recent one, so pass
-            // it as planned-vs-actual context only when the course actually
-            // matches this race. Plans aren't persisted or linked to a race yet.
-            plan={planData?.course?.name === activeRace.name ? planData : null}
+            // Planned-vs-actual context: the newest saved plan for a course of
+            // the same name. Plans aren't linked to races yet (the next step
+            // of #24 replaces this name match with a real link).
+            plan={plans.filter((p) => p.course?.name === activeRace.name).sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""))[0] ?? null}
             onBack={() => go(paths.list())}
             onAskCoach={() => openCoach(activeRace.id)}
             onEdit={activeRace.id.startsWith("custom-") ? () => go(paths.edit(activeRace.id)) : undefined}
@@ -616,18 +651,32 @@ export default function RaceIQApp() {
         {view === "coach" && (
           <CoachView races={allRaces} contextRace={coachContextRace} onBack={handleCoachBack} />
         )}
+        {view === "plans" && (
+          <PlanList
+            plans={plans}
+            loaded={plansLoaded}
+            onOpen={(id) => go(paths.planView(id))}
+            onNew={() => go(paths.plan())}
+            onDelete={handleDeletePlan}
+          />
+        )}
         {view === "plan" && (
           <RacePlanForm
             allRaces={allRaces}
             onPlanGenerated={handlePlanGenerated}
-            onCancel={() => go(paths.list())}
+            onCancel={() => go(paths.plans())}
           />
         )}
-        {view === "plan-view" && planData && (
+        {view === "plan-view" && activePlan && unsavedPlanId === activePlan.id && (
+          <div role="alert" style={{ marginBottom: 20, padding: "12px 16px", borderRadius: 10, background: `${T.ember}12`, border: `1px solid ${T.emberDim}`, color: T.ember, fontFamily: FONT_BODY, fontSize: 14.5, lineHeight: 1.5 }}>
+            {t("plans.saveFailed")}
+          </div>
+        )}
+        {view === "plan-view" && activePlan && (
           <RacePlanView
-            plan={planData}
+            plan={activePlan}
             allRaces={allRaces}
-            onBack={() => go(paths.list())}
+            onBack={() => go(paths.plans())}
             onLogRace={() => go(paths.add())}
             onAskCoach={() => openCoach(null)}
           />
@@ -639,7 +688,7 @@ export default function RaceIQApp() {
       <nav aria-label={t("nav.main")} className="app-tabbar">
         {[
           { key: "races", label: t("nav.races"), Icon: MountainIcon, views: ["list", "debrief", "compare"], go: () => go(paths.list()) },
-          { key: "plan", label: t("nav.plan"), Icon: ListIcon, views: ["plan", "plan-view"], go: () => go(paths.plan()) },
+          { key: "plan", label: t("nav.plan"), Icon: ListIcon, views: ["plans", "plan", "plan-view"], go: () => go(paths.plans()) },
           { key: "add", label: t("nav.addRace"), Icon: PlusIcon, views: ["add"], go: () => go(paths.add()) },
           ...(signedIn ? [{ key: "profile", label: t("nav.profile"), Icon: UserIcon, views: ["profile"], go: () => go(paths.profile()) }] : []),
         ].map(({ key, label, Icon, views, go }) => {

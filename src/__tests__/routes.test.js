@@ -12,8 +12,9 @@ describe("routes", () => {
     expect(at(paths.add()).view).toBe("add");
     expect(at(paths.race("r1"))).toMatchObject({ view: "debrief", raceId: "r1" });
     expect(at(paths.edit("custom-1"))).toMatchObject({ view: "edit", raceId: "custom-1" });
+    expect(at(paths.plans()).view).toBe("plans");
     expect(at(paths.plan()).view).toBe("plan");
-    expect(at(paths.planView()).view).toBe("plan-view");
+    expect(at(paths.planView("p1"))).toMatchObject({ view: "plan-view", planId: "p1" });
     expect(at(paths.coach()).view).toBe("coach");
     expect(at(paths.coach("r2"))).toMatchObject({ view: "coach", coachRaceId: "r2" });
     expect(at(paths.profile()).view).toBe("profile");
@@ -21,6 +22,10 @@ describe("routes", () => {
 
   it("reads /races/new as the add form, not a race called 'new'", () => {
     expect(at("/races/new")).toMatchObject({ view: "add", raceId: null });
+  });
+
+  it("reads /plan/new as the plan form, not a plan called 'new'", () => {
+    expect(at("/plan/new")).toMatchObject({ view: "plan", planId: null });
   });
 
   it("round-trips race ids that need encoding", () => {

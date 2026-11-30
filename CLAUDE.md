@@ -11,7 +11,7 @@ Live: <https://raceiq-app-mr8i.vercel.app> (full app with sign-in, deployed from
 - **Modes.** With no Supabase env vars, it runs locally on localStorage with the sample athlete (`SEED_RACES` in `src/constants.js`). With `VITE_DEMO_MODE=true` you get the public demo: never Supabase, recorded AI answers from `src/demo/recordings/`, and live AI only within `DEMO_AI_*` budgets. Signed-in athletes never see sample races.
 - **i18n.** English and French catalogs in `src/i18n/{en,fr}/`, shared with the server. Errors cross the API as catalog keys.
 - **Routing.** React Router (library mode). Every page has a URL; the route table and path builders are in `src/lib/routes.js`, and `App.jsx` renders from the `view` it maps to. Never spell a URL by hand. Vercel rewrites every non-file path to `index.html` (`vercel.json`).
-- **Planning form.** `RacePlanForm.jsx` orchestrates. Each section lives in `src/components/racePlan/`.
+- **Planning form.** `RacePlanForm.jsx` orchestrates. Each section lives in `src/components/racePlan/`. Built plans are saved (`src/utils/planStorage.js`: Supabase `race_plans`, or localStorage) and listed on the Plan tab; see `docs/design-saved-plans.md`.
 - **Look.** "Training app" (in the family of Strava, COROS, Garmin): tokens and fonts in `src/constants.js`, rationale in `docs/design-visual-identity.md`. Sentence case in the UI. Race cards show the route outline (`src/utils/route.js`); photos come only from `src/assets/photos/`, chosen by the owner and credited in its README (never generated). Home-page claims come from `src/utils/season.js`.
 
 ## Rules

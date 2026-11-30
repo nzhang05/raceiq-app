@@ -11,7 +11,7 @@ import { matchPath } from "react-router";
   spelled out by hand anywhere else.
 
   Order matters: the first pattern that matches wins, so `/races/new` must come
-  before `/races/:id`.
+  before `/races/:id`, and `/plan/new` before `/plan/:planId`.
 */
 export const ROUTES = [
   { view: "list", pattern: "/" },
@@ -19,8 +19,9 @@ export const ROUTES = [
   { view: "edit", pattern: "/races/:raceId/edit" },
   { view: "debrief", pattern: "/races/:raceId" },
   { view: "compare", pattern: "/compare" },
-  { view: "plan", pattern: "/plan" },
-  { view: "plan-view", pattern: "/plan/view" },
+  { view: "plans", pattern: "/plan" },
+  { view: "plan", pattern: "/plan/new" },
+  { view: "plan-view", pattern: "/plan/:planId" },
   { view: "coach", pattern: "/coach" },
   { view: "profile", pattern: "/profile" },
 ];
@@ -33,8 +34,9 @@ export const paths = {
   race: (id) => `/races/${enc(id)}`,
   edit: (id) => `/races/${enc(id)}/edit`,
   compare: (ids) => `/compare?ids=${[...ids].map(enc).join(",")}`,
-  plan: () => "/plan",
-  planView: () => "/plan/view",
+  plans: () => "/plan",
+  plan: () => "/plan/new",
+  planView: (id) => `/plan/${enc(id)}`,
   coach: (raceId) => (raceId ? `/coach?race=${enc(raceId)}` : "/coach"),
   profile: () => "/profile",
 };
@@ -60,11 +62,12 @@ export function routeFor({ pathname, search = "" }) {
     return {
       view,
       raceId: decodeParam(m.params.raceId),
+      planId: decodeParam(m.params.planId),
       compareIds: view === "compare"
         ? (params.get("ids") ?? "").split(",").filter(Boolean).slice(0, 3)
         : [],
       coachRaceId: view === "coach" ? params.get("race") : null,
     };
   }
-  return { view: null, raceId: null, compareIds: [], coachRaceId: null };
+  return { view: null, raceId: null, planId: null, compareIds: [], coachRaceId: null };
 }

@@ -43,40 +43,95 @@ export async function forecastWeather(lat, lon, dateStr) {
   }
 }
 
-export function estimateTargetTime(gpxData, sport, plannedWeather, allRaces) {
-  const isCycling = isCyclingSport(sport);
-  const sameSportRaces = allRaces.filter((r) => r.sport === sport && r.finishTime && r.distanceKm > 0);
-
-  let estMinutes;
-
-  if (sameSportRaces.length === 0) {
-    const genericPace = isCycling ? 60 / 25 : 5.0;
-    estMinutes = genericPace * gpxData.distanceKm;
-  } else {
-    const ref = [...sameSportRaces].sort((a, b) => b.percentile - a.percentile)[0];
-    const refMin = parseClockToMinutes(ref.finishTime);
-    const refDist = ref.distanceKm;
-
-    if (isCycling) {
-      estMinutes = (refMin / refDist) * gpxData.distanceKm;
-    } else {
-      estMinutes = refMin * Math.pow(gpxData.distanceKm / refDist, 1.06);
-    }
-
-    const refElevRatio = (ref.elevationM || 0) / refDist;
-    const newElevRatio = (gpxData.elevationM || 0) / gpxData.distanceKm;
-    const elevDiff = newElevRatio - refElevRatio;
-    if (elevDiff > 0) {
-      // +1 min per 100m of total additional elevation gain (standard trail running adjustment)
-      estMinutes += (elevDiff / 100) * gpxData.distanceKm;
-    }
-  }
-
-  const penalty = plannedWeather?.tempC != null ? heatPenalty(plannedWeather.tempC) : 0;
-  estMinutes = Math.round(estMinutes * (1 + penalty));
-
-  return { minutes: estMinutes, clock: minutesToClock(estMinutes) };
+// Same-sport races with a usable finish time: the reference pool for estimates.
+function referencePool(sport, allRaces) {
+  return allRaces.filter((r) => r.sport === sport && r.finishTime && r.distanceKm > 0 && parseClockToMinutes(r.finishTime) > 0);
 }
+
+// What one reference race says this course would take, before heat: Riegel's
+// exponent for runs (linear for rides), plus a minute per 100 m of extra climb.
+function predictFromRace(gpxData, sport, ref) {
+  const refMin = parseClockToMinutes(ref.finishTime);
+  const refDist = ref.distanceKm;
+  let est = isCyclingSport(sport)
+    ? (refMin / refDist) * gpxData.distanceKm
+    : refMin * Math.pow(gpxData.distanceKm / refDist, 1.06);
+  const elevDiff = (gpxData.elevationM || 0) / gpxData.distanceKm - (ref.elevationM || 0) / refDist;
+  // +1 min per 100m of total additional elevation gain (standard trail running adjustment)
+  if (elevDiff > 0) est += (elevDiff / 100) * gpxData.distanceKm;
+  return est;
+}
+
+export function estimateTargetTime(gpxData, sport, plannedWeather, allRaces) {
+  const pool = referencePool(sport, allRaces);
+  // The headline uses one race: the athlete's best by percentile.
+  const ref = pool.length ? [...pool].sort((a, b) => b.percentile - a.percentile)[0] : null;
+  const base = ref ? predictFromRace(gpxData, sport, ref) : (isCyclingSport(sport) ? 60 / 25 : 5.0) * gpxData.distanceKm;
+  const penalty = plannedWeather?.tempC != null ? heatPenalty(plannedWeather.tempC) : 0;
+  const minutes = Math.round(base * (1 + penalty));
+  return { minutes, clock: minutesToClock(minutes), referenceRace: ref };
+}
+
+/*
+  The goal range (issue #22, docs/design-goal-range.md): a conservative and an
+  aggressive goal either side of the target.
+
+  With three or more same-sport races, each race predicts this course on its
+  own, and the spread of those predictions is the uncertainty: aggressive sits
+  where the fastest quarter of them sits (25th percentile), conservative where
+  the slowest quarter does (75th), each as a ratio to the median prediction.
+  Those ratios are applied to the target, so the range follows the time the
+  athlete actually plans for (typed, AI or engine) rather than a second
+  estimate. With fewer races there is no spread to read, and a stated default
+  band is used instead: ±4% on the road, ±7% on trail and gravel.
+
+  The band is at least ±2%, so it never collapses or inverts:
+  aggressive < target < conservative, whole minutes.
+*/
+export const RANGE_MIN_RACES = 3;
+const DEFAULT_BAND = { road: 0.04, offRoad: 0.07 };
+const MIN_BAND = 0.02;
+
+export const isOffRoad = (sport) => sport === "Trail Running" || sport === "Gravel Cycling";
+
+// Default on for 21 km and longer, and off road at any distance.
+export const rangeOnByDefault = (sport, distanceKm) => isOffRoad(sport) || (distanceKm ?? 0) >= 21;
+
+function quantile(sorted, q) {
+  const pos = (sorted.length - 1) * q;
+  const lo = Math.floor(pos), hi = Math.ceil(pos);
+  return sorted[lo] + (sorted[hi] - sorted[lo]) * (pos - lo);
+}
+
+export function estimateGoalRange(gpxData, sport, targetMinutes, allRaces) {
+  if (!gpxData?.distanceKm || !(targetMinutes > 0)) return null;
+  const pool = referencePool(sport, allRaces);
+  let fast, slow, source;
+  if (pool.length >= RANGE_MIN_RACES) {
+    // Heat scales every prediction by the same factor, so it drops out of the ratios.
+    const preds = pool.map((r) => predictFromRace(gpxData, sport, r)).sort((a, b) => a - b);
+    const median = quantile(preds, 0.5);
+    fast = quantile(preds, 0.25) / median;
+    slow = quantile(preds, 0.75) / median;
+    source = "races";
+  } else {
+    const band = isOffRoad(sport) ? DEFAULT_BAND.offRoad : DEFAULT_BAND.road;
+    fast = 1 - band;
+    slow = 1 + band;
+    source = "default";
+  }
+  fast = Math.min(fast, 1 - MIN_BAND);
+  slow = Math.max(slow, 1 + MIN_BAND);
+  return {
+    aggressiveMinutes: Math.round(targetMinutes * fast),
+    conservativeMinutes: Math.round(targetMinutes * slow),
+    source,
+    raceCount: pool.length,
+  };
+}
+
+// The pieces of a plan that change with the target: what a range end keeps.
+const VARIANT_FIELDS = ["targetMinutes", "targetClock", "stopMinutes", "appliedStopMinutes", "movingMinutes", "movingClock", "stopBudgetExceeded", "pacing", "pacingSections", "nutrition", "carryPlan", "schedule"];
 
 /*
   `options` carries everything past the core five: aid stations, carry capacity,
@@ -97,6 +152,9 @@ export function buildRacePlan(gpxData, sport, weather, targetMinutes, allRaces, 
     manualFueling = {},
     pointLabels = DEFAULT_POINT_LABELS,
     startTimeOfDay = null,
+    // { aggressiveMinutes, conservativeMinutes, source, raceCount } from
+    // estimateGoalRange (or the athlete's own times): each end gets a full plan.
+    range = null,
   } = options;
 
   const isCycling = isCyclingSport(sport);
@@ -201,6 +259,22 @@ export function buildRacePlan(gpxData, sport, weather, targetMinutes, allRaces, 
   const sameSportRaces = allRaces.filter((r) => r.sport === sport && r.finishTime);
   const referenceRace = sameSportRaces.sort((a, b) => b.percentile - a.percentile)[0] ?? null;
 
+  // Each end of the goal range is the same plan solved for a different target.
+  // Only what changes with the target is kept, so the course isn't stored three times.
+  let goalRange = null;
+  if (range && range.aggressiveMinutes > 0 && range.conservativeMinutes > 0) {
+    const variant = (mins) => {
+      const p = buildRacePlan(gpxData, sport, weather, mins, allRaces, { ...options, range: null });
+      return Object.fromEntries(VARIANT_FIELDS.map((k) => [k, p[k]]));
+    };
+    goalRange = {
+      source: range.source ?? "custom",
+      raceCount: range.raceCount ?? null,
+      aggressive: variant(range.aggressiveMinutes),
+      conservative: variant(range.conservativeMinutes),
+    };
+  }
+
   return {
     // `path` and `splits` ride along so the plan view can draw the course map
     // and elevation profile without re-reading the original GPX (which the
@@ -234,5 +308,6 @@ export function buildRacePlan(gpxData, sport, weather, targetMinutes, allRaces, 
     recommendations: recs,
     referenceRace,
     weather,
+    range: goalRange,
   };
 }

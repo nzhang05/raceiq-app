@@ -182,3 +182,30 @@ export function buildSchedule(points, legMinutes, { startTimeOfDay, targetMinute
 export function isUltra(distanceKm, targetMinutes) {
   return (distanceKm ?? 0) >= 50 || (targetMinutes ?? 0) >= 360;
 }
+
+/*
+  With a goal range (#22), each point's arrival window is the range itself:
+  the aggressive plan's arrival to the conservative plan's, rather than the
+  fixed spread around one target. The cutoff check runs against the
+  conservative arrival, the late edge of that window. `schedule` is the one
+  being shown (any variant); its point estimates are kept.
+*/
+export function withRangeWindows(schedule, range) {
+  const fast = range?.aggressive?.schedule;
+  const slow = range?.conservative?.schedule;
+  if (!schedule || !fast || !slow || fast.points.length !== schedule.points.length || slow.points.length !== schedule.points.length) return schedule;
+  const points = schedule.points.map((pt, i) => {
+    const f = fast.points[i], s = slow.points[i];
+    const spreadMinutes = Math.round((s.arrivalMinutes - f.arrivalMinutes) / 2);
+    // The conservative point's margin was measured against its own late edge
+    // (arrival + its spread); measure it against its arrival instead.
+    const cutoffMarginMinutes = s.cutoffMarginMinutes != null ? s.cutoffMarginMinutes + (s.window?.spreadMinutes ?? 0) : null;
+    return {
+      ...pt,
+      window: spreadMinutes > 0 ? { earlyClock: f.arrivalClock, lateClock: s.arrivalClock, spreadMinutes, fromRange: true } : null,
+      cutoffMarginMinutes,
+      atCutoffRisk: cutoffMarginMinutes != null && cutoffMarginMinutes < 0,
+    };
+  });
+  return { ...schedule, points };
+}

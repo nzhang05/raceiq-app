@@ -16,7 +16,7 @@ export function buildPlanHtml(plan, kit, t, lang = "en") {
           schedule, stopMinutes, movingClock } = plan;
 
   const summaryRows = [
-    [P("pdf.summary.targetTime"), targetClock],
+    [P("pdf.summary.targetTime"), plan.range ? `${targetClock} · ${P("view.range.sub", { fast: plan.range.aggressive.targetClock, slow: plan.range.conservative.targetClock })}` : targetClock],
     // Only shown once there is a split worth showing — a road plan looks exactly
     // as it did before.
     ...(stopMinutes > 0 ? [[P("pdf.summary.moving"), P("pdf.summary.movingValue", { moving: movingClock, stopped: Math.round(stopMinutes) })]] : []),

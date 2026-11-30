@@ -67,6 +67,15 @@ export default {
     targetLabel: "Votre objectif (H:MM:SS)",
     targetHint: "Tapez 4:30, 4:30:00 ou 4h30. Votre objectif reste tel quel.",
     useEstimate: "Utiliser le temps suggéré ({{clock}})",
+    rangeToggle: "Prévoir une fourchette d'objectifs",
+    rangeToggleHint: "Un objectif prudent et un objectif ambitieux de part et d'autre de votre objectif, chacun avec son allure.",
+    aggressiveLabel: "Objectif ambitieux",
+    conservativeLabel: "Objectif prudent",
+    rangeFromRaces: "D'après l'écart entre vos {{count}} courses de ce sport, autour de votre objectif.",
+    rangeDefault: "Fourchette par défaut de ±{{pct}} %. Ajoutez au moins {{min}} courses de ce sport pour l'appuyer sur vos propres résultats.",
+    rangeCustom: "Votre propre fourchette.",
+    rangeReset: "Utiliser la fourchette suggérée",
+    errorRangeOrder: "L'objectif ambitieux doit être plus rapide que l'objectif, et l'objectif prudent plus lent.",
     targetPlaceholder: "ex. 3:45:00",
 
     fuelingIntro: "RaceIQ déduit vos cibles nutritionnelles de la nutrition réellement consignée dans les courses de référence ci-dessus{{defaultsPart}}. Remplacez n'importe quel champ par un débit qui vous réussit — laissez vide pour conserver la valeur déduite.",
@@ -164,6 +173,18 @@ export default {
 
   view: {
     eyebrow: "Plan de course",
+    backToPlans: "← Retour à vos plans",
+    range: {
+      label: "Afficher le plan",
+      aggressive: "Ambitieux",
+      predicted: "Objectif",
+      conservative: "Prudent",
+      sub: "Fourchette {{fast}}–{{slow}}",
+      fromRaces: "Fourchette d'après l'écart entre vos {{count}} courses de ce sport.",
+      default: "Fourchette par défaut : ajoutez des courses de ce sport pour l'appuyer sur vos propres résultats.",
+      custom: "Votre propre fourchette.",
+      scheduleNote: "Les fenêtres d'arrivée vont de votre plan ambitieux à votre plan prudent.",
+    },
     summary: {
       targetTime: "Temps visé",
       courseProfile: "Profil du parcours",
@@ -340,6 +361,7 @@ export default {
     eyebrow: "Fiche assistance",
     lede: "Les heures de passage sont des estimations, pas des promesses — c'est la fourchette qu'il faut retenir. Visez à être sur place avant le début de la fourchette.",
     targetLine: "objectif {{target}}",
+    targetRangeLine: "objectif {{target}}, fourchette {{fast}} – {{slow}}",
     startLine: "départ {{start}}",
     overview: "La journée en un coup d'œil",
     stations: "Poste par poste",

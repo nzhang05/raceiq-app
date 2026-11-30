@@ -196,8 +196,9 @@ export async function narrateDebrief({ race, races, plan, profile }) {
 
 export function narratePlan({ plan, races, profile }) {
   const seed = [
-    "plan:v3", activeLocale(), plan.course?.name, plan.course?.distanceKm, plan.course?.elevationM,
+    "plan:v4", activeLocale(), plan.course?.name, plan.course?.distanceKm, plan.course?.elevationM,
     plan.targetMinutes, plan.weather?.tempC, plan.nutrition, plan.recommendations,
+    plan.range ? [plan.range.aggressive?.targetMinutes, plan.range.conservative?.targetMinutes, plan.range.source] : null,
     historyFingerprint(races),
   ];
   return narrate({ task: "plan", plan: { ...plan, course: withoutGeometry(plan.course) }, races, profile }, seed);

@@ -67,6 +67,15 @@ export default {
     targetLabel: "Your target (H:MM:SS)",
     targetHint: "Type 4:30, 4:30:00 or 4h30. Your own target stays put.",
     useEstimate: "Use the suggested time ({{clock}})",
+    rangeToggle: "Plan a goal range",
+    rangeToggleHint: "A conservative and an aggressive goal either side of your target, each with its own pacing.",
+    aggressiveLabel: "Aggressive goal",
+    conservativeLabel: "Conservative goal",
+    rangeFromRaces: "From the spread of your {{count}} races in this sport, around your target.",
+    rangeDefault: "Default range of ±{{pct}}%. Add {{min}} or more races in this sport to base it on your own results.",
+    rangeCustom: "Your own range.",
+    rangeReset: "Use the suggested range",
+    errorRangeOrder: "The aggressive goal must be faster than the target, and the conservative goal slower.",
     targetPlaceholder: "e.g. 3:45:00",
 
     fuelingIntro: "RaceIQ derives your nutrition targets from the fueling you actually logged in the reference races above{{defaultsPart}}. Override any field with a rate you know works for you — leave blank to keep the derived value.",
@@ -164,6 +173,18 @@ export default {
 
   view: {
     eyebrow: "Race plan",
+    backToPlans: "← Back to your plans",
+    range: {
+      label: "Show the plan for",
+      aggressive: "Aggressive",
+      predicted: "Target",
+      conservative: "Conservative",
+      sub: "Range {{fast}}–{{slow}}",
+      fromRaces: "Range from the spread of your {{count}} races in this sport.",
+      default: "Default range: add more races in this sport to base it on your own results.",
+      custom: "Your own range.",
+      scheduleNote: "Arrival windows run from your aggressive plan to your conservative one.",
+    },
     summary: {
       targetTime: "Target time",
       courseProfile: "Course profile",
@@ -343,6 +364,7 @@ export default {
     eyebrow: "Crew sheet",
     lede: "Arrival times are estimates, not promises — the range is the number to plan against. Aim to be at each station before the early edge.",
     targetLine: "target {{target}}",
+    targetRangeLine: "target {{target}}, range {{fast}} – {{slow}}",
     startLine: "start {{start}}",
     overview: "The whole day",
     stations: "Station by station",

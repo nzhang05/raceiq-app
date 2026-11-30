@@ -121,7 +121,7 @@ export function buildCrewHtml(plan, t, lang = "en") {
   <div class="sub">${esc(P("crew.eyebrow"))}${raceDate ? ` · ${esc(raceDate)}` : ""}</div>
   <h1>${esc(course.name)}</h1>
   <div class="sub">
-    ${esc(course.distanceKm)} km · ${esc(P("crew.targetLine", { target: targetClock }))}${schedule ? ` · ${esc(P("crew.startLine", { start: schedule.startClock }))}` : ""}
+    ${esc(course.distanceKm)} km · ${esc(plan.range ? P("crew.targetRangeLine", { target: targetClock, fast: plan.range.aggressive.targetClock, slow: plan.range.conservative.targetClock }) : P("crew.targetLine", { target: targetClock }))}${schedule ? ` · ${esc(P("crew.startLine", { start: schedule.startClock }))}` : ""}
   </div>
 
   <p class="lede">${esc(P("crew.lede"))}</p>

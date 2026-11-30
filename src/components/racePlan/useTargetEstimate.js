@@ -29,11 +29,9 @@ export default function useTargetEstimate({ gpxData, sport, tempC, selectedRaces
       if (selectedRaces.length === 0) {
         setDerivedNote(P("form.genericPaceNote", { pace: P(isCyclingSport(sport) ? "form.genericPaceRide" : "form.genericPaceRun") }));
       } else {
-        const ref = [...selectedRaces].sort((a, b) => {
-          const aPace = parseClockToMinutes(a.finishTime) / a.distanceKm;
-          const bPace = parseClockToMinutes(b.finishTime) / b.distanceKm;
-          return aPace - bPace;
-        })[0];
+        // Name the race the estimate actually used (it once named the fastest
+        // pace while the estimate used the best percentile).
+        const ref = result.referenceRace ?? selectedRaces[0];
         setDerivedNote(P("form.referenceNote", { name: ref.name, finishTime: ref.finishTime, refKm: ref.distanceKm, courseKm: gpxData.distanceKm }));
       }
       setEstimateSource("fallback");

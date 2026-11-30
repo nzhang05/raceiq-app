@@ -3,7 +3,7 @@ import { useState, useMemo, useRef } from "react";
 import { T, FONT_DISPLAY, FONT_BODY, FONT_MONO, SPORT_OPTIONS } from "../constants.js";
 import { parseRouteFile } from "../utils/gpx.js";
 import { sanitizeAidStations } from "../utils/aidStations.js";
-import { buildRacePlan, minutesToClock } from "../utils/racePlan.js";
+import { buildRacePlan, minutesToClock, estimateGoalRange, rangeOnByDefault, isOffRoad, RANGE_MIN_RACES } from "../utils/racePlan.js";
 import { fuelingBenchmarks, personalizeFueling } from "../utils/fueling.js";
 import { parseTargetClock, targetClockText } from "../utils/time.js";
 import { errorText } from "../i18n/render.js";
@@ -122,6 +122,25 @@ export default function RacePlanForm({ allRaces, onPlanGenerated, onCancel }) {
 
   const racesForPlan = selectedRaces.length > 0 ? selectedRaces : allRaces;
 
+  // Goal range (#22). On by default for long and off-road races; the
+  // athlete's switch wins. The two goals follow the target until typed.
+  const [rangeChoice, setRangeChoice] = useState(null); // null = the default for this course
+  const rangeEnabled = rangeChoice ?? (gpxData ? rangeOnByDefault(sport, gpxData.distanceKm) : false);
+  const [rangeTyped, setRangeTyped] = useState({ aggressive: null, conservative: null });
+  const suggestedRange = useMemo(
+    () => (gpxData && targetMinutes ? estimateGoalRange(gpxData, sport, targetMinutes, racesForPlan) : null),
+    [gpxData, sport, targetMinutes, racesForPlan]
+  );
+  const rangeClock = (end) => rangeTyped[end] ?? (suggestedRange ? targetClockText(suggestedRange[`${end}Minutes`]) : "");
+  const rangeCustom = rangeTyped.aggressive != null || rangeTyped.conservative != null;
+  const rangeMinutes = (end) => (rangeTyped[end] != null ? targetMins(rangeTyped[end]) : suggestedRange?.[`${end}Minutes`]) || 0;
+  const rangeNote = !suggestedRange ? "" : rangeCustom ? P("form.rangeCustom")
+    : suggestedRange.source === "races" ? P("form.rangeFromRaces", { count: suggestedRange.raceCount })
+    : P("form.rangeDefault", { pct: isOffRoad(sport) ? 7 : 4, min: RANGE_MIN_RACES });
+  const rangeForPlan = rangeEnabled && suggestedRange
+    ? { aggressiveMinutes: rangeMinutes("aggressive"), conservativeMinutes: rangeMinutes("conservative"), source: rangeCustom ? "custom" : suggestedRange.source, raceCount: suggestedRange.raceCount }
+    : null;
+
   const planOptions = useMemo(() => ({
     aidStations,
     carryCapacityMl,
@@ -188,9 +207,12 @@ export default function RacePlanForm({ allRaces, onPlanGenerated, onCancel }) {
     e.preventDefault();
     if (!gpxData) { setError(P("form.errorNoCourse")); return; }
     if (!targetMins(targetClock)) { setError(P("form.errorNoTarget")); return; }
+    if (rangeForPlan && !(rangeForPlan.aggressiveMinutes > 0 && rangeForPlan.aggressiveMinutes < targetMins(targetClock) && rangeForPlan.conservativeMinutes > targetMins(targetClock))) {
+      setError(P("form.errorRangeOrder")); return;
+    }
     setError("");
     setSubmitting(true);
-    const plan = buildRacePlan(gpxData, sport, plannedWeather, targetMins(targetClock), racesForPlan, planOptions);
+    const plan = buildRacePlan(gpxData, sport, plannedWeather, targetMins(targetClock), racesForPlan, { ...planOptions, range: rangeForPlan });
     plan.raceDate = raceDate;
     plan.sport = sport;
     onPlanGenerated(plan);
@@ -234,6 +256,18 @@ export default function RacePlanForm({ allRaces, onPlanGenerated, onCancel }) {
         // so the athlete sees how RaceIQ read it.
         onTargetBlur={(value) => { const mins = targetMins(value); if (mins) editTarget(targetClockText(mins)); }}
         onUseEstimate={() => { targetTouched.current = false; setTargetClock(estimate.derivedClock); }}
+        range={gpxData && targetMinutes ? {
+          enabled: rangeEnabled,
+          setEnabled: setRangeChoice,
+          aggressiveClock: rangeClock("aggressive"),
+          conservativeClock: rangeClock("conservative"),
+          setClock: (end, value) => setRangeTyped((prev) => ({ ...prev, [end]: value })),
+          // Written out as h:mm:ss on leaving the field, like the target.
+          onBlur: (end, value) => { const m = targetMins(value); if (m) setRangeTyped((prev) => ({ ...prev, [end]: targetClockText(m) })); },
+          note: rangeNote,
+          custom: rangeCustom,
+          onReset: () => setRangeTyped({ aggressive: null, conservative: null }),
+        } : null}
       />
 
       <FuelingSection

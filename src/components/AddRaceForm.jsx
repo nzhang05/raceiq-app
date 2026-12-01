@@ -9,6 +9,8 @@ import { compactRoute } from "../utils/route.js";
 import { fetchHistoricalWeather, fetchWeatherAlongCourse, geocodeLocation } from "../utils/weather.js";
 import { Field, TextInput, Select, FormSectionTitle, LocationAutocomplete } from "./ui.jsx";
 import FuelingSectionEditor from "./FuelingSectionEditor.jsx";
+import FuelByItems from "./FuelByItems.jsx";
+import { ratesFromItems } from "../utils/fuelKit.js";
 import { sectionsToRates, rollUpSections, seedThirdsSections } from "../utils/fuelingSections.js";
 
 const EMPTY_SPLIT_ROWS = 4;
@@ -54,9 +56,25 @@ export default function AddRaceForm({ onSave, onCancel, initialRace = null, from
   const [fluidsPerHr, setFluidsPerHr] = useState(initialRace ? String(initialRace.fueling?.fluidsPerHr || "") : "");
   const [caffeine, setCaffeine] = useState(initialRace ? String(initialRace.fueling?.caffeine || "") : "");
 
-  // By-section fuelling — the default for new races; edits respect the saved mode.
-  const [fuelMode, setFuelMode] = useState(
-    initialRace ? (initialRace.fueling?.inputMode === "sections" ? "sections" : "overall") : "sections"
+  /*
+    How fuelling is logged: "items" (what I ate: counted gels, bars, bottles),
+    "overall" (hourly averages), "sections", or "unknown" (I don't remember:
+    saved with no numbers, so nothing judges it). "What I ate" is the default
+    for new races, because most athletes don't know their g/h (UI feedback,
+    1 December 2026); edits keep the saved mode.
+  */
+  const [fuelMode, setFuelMode] = useState(() => {
+    if (!initialRace) return "items";
+    const m = initialRace.fueling?.inputMode;
+    if (!initialRace.fueling || m === "unknown") return "unknown";
+    return m === "sections" || m === "items" ? m : "overall";
+  });
+  const [itemQty, setItemQty] = useState(() => (initialRace?.fueling?.inputMode === "items" ? initialRace.fueling.items ?? {} : {}));
+  const [extraFluid, setExtraFluid] = useState(() => (initialRace?.fueling?.extraFluidMl ? String(initialRace.fueling.extraFluidMl) : ""));
+  const bumpItem = (key, delta) => setItemQty((prev) => ({ ...prev, [key]: Math.max(0, (prev[key] || 0) + delta) }));
+  const itemRates = useMemo(
+    () => ratesFromItems(itemQty, extraFluid, parseClockToMinutes(finishTime)),
+    [itemQty, extraFluid, finishTime]
   );
   const [entryMode, setEntryMode] = useState("amount");
   const [fuelSections, setFuelSections] = useState(() =>
@@ -390,7 +408,19 @@ export default function AddRaceForm({ onSave, onCancel, initialRace = null, from
       ...(route ? { route } : {}),
       ...(stoppedSec != null ? { stops: stops ?? [], stoppedSec } : {}),
       fueling:
-        fuelMode === "sections" && fuelSections.length
+        fuelMode === "unknown"
+          ? { inputMode: "unknown" }
+          : fuelMode === "items"
+          ? {
+              inputMode: "items",
+              items: Object.fromEntries(Object.entries(itemQty).filter(([, n]) => n > 0)),
+              ...(Number(extraFluid) > 0 ? { extraFluidMl: Number(extraFluid) } : {}),
+              carbsPerHr: itemRates?.carbsPerHr ?? null,
+              sodiumPerHr: itemRates?.sodiumPerHr ?? null,
+              fluidsPerHr: itemRates?.fluidsPerHr ?? null,
+              caffeine: caffeine !== "" ? Number(caffeine) : null,
+            }
+          : fuelMode === "sections" && fuelSections.length
           ? {
               inputMode: "sections",
               sections: sectionsToRates(fuelSections, splits, entryMode),
@@ -401,11 +431,13 @@ export default function AddRaceForm({ onSave, onCancel, initialRace = null, from
               caffeine: 0,
             }
           : {
+              // A blank field is unknown, not zero: "0 g/hr" would be judged
+              // as a race run without fuel.
               inputMode: "overall",
-              carbsPerHr: Number(carbsPerHr) || 0,
-              sodiumPerHr: Number(sodiumPerHr) || 0,
-              fluidsPerHr: Number(fluidsPerHr) || 0,
-              caffeine: Number(caffeine) || 0,
+              carbsPerHr: carbsPerHr !== "" ? Number(carbsPerHr) : null,
+              sodiumPerHr: sodiumPerHr !== "" ? Number(sodiumPerHr) : null,
+              fluidsPerHr: fluidsPerHr !== "" ? Number(fluidsPerHr) : null,
+              caffeine: caffeine !== "" ? Number(caffeine) : null,
             },
     };
 
@@ -541,12 +573,17 @@ export default function AddRaceForm({ onSave, onCancel, initialRace = null, from
 
       <FormSectionTitle>{A("section.fueling")}</FormSectionTitle>
 
-      {/* Overall vs by-section mode toggle */}
-      <div style={{ display: "flex", gap: 6, marginBottom: 16 }}>
-        {[["overall", A("fuelModeOverall")], ["sections", A("fuelModeSections")]].map(([mode, label]) => (
+      <div style={{ fontFamily: FONT_BODY, fontSize: 13.5, color: T.inkDim, marginBottom: 12, lineHeight: 1.5 }}>{A("fuelIntro")}</div>
+
+      {/* What I ate / hourly averages / by section */}
+      {fuelMode !== "unknown" && (
+      <div style={{ display: "flex", gap: 6, marginBottom: 16, flexWrap: "wrap", alignItems: "center" }}>
+        {[["items", A("fuelModeItems")], ["overall", A("fuelModeOverall")], ["sections", A("fuelModeSections")]].map(([mode, label]) => (
           <button
             key={mode}
-            onClick={() => (mode === "sections" ? enableSections() : setFuelMode("overall"))}
+            type="button"
+            aria-pressed={fuelMode === mode}
+            onClick={() => (mode === "sections" ? enableSections() : setFuelMode(mode))}
             style={{
               fontFamily: FONT_MONO, fontSize: 11, letterSpacing: 0.4, padding: "7px 13px", borderRadius: 3, cursor: "pointer",
               border: `1px solid ${fuelMode === mode ? T.brass : T.line}`,
@@ -557,14 +594,31 @@ export default function AddRaceForm({ onSave, onCancel, initialRace = null, from
             {label}
           </button>
         ))}
+        <button
+          type="button"
+          onClick={() => setFuelMode("unknown")}
+          style={{ marginLeft: 6, padding: 0, border: "none", background: "none", cursor: "pointer", fontFamily: FONT_BODY, fontSize: 13.5, color: T.inkDim, textDecoration: "underline", textUnderlineOffset: 3 }}
+        >
+          {A("fuelUnknown")}
+        </button>
       </div>
+      )}
 
-      {fuelMode === "overall" ? (
+      {fuelMode === "unknown" ? (
+        <div style={{ marginBottom: 16, padding: "12px 14px", background: T.bg2, border: `1px solid ${T.line}`, borderRadius: 4, fontFamily: FONT_BODY, fontSize: 13.5, color: T.ink, lineHeight: 1.5 }}>
+          {A("fuelUnknownNote")}{" "}
+          <button type="button" onClick={() => setFuelMode("items")} style={{ padding: 0, border: "none", background: "none", cursor: "pointer", fontFamily: FONT_BODY, fontSize: 13.5, fontWeight: 600, color: T.brass, textDecoration: "underline", textUnderlineOffset: 3 }}>
+            {A("fuelUnknownUndo")}
+          </button>
+        </div>
+      ) : fuelMode === "items" ? (
+        <FuelByItems quantities={itemQty} onBump={bumpItem} extraFluid={extraFluid} setExtraFluid={setExtraFluid} caffeine={caffeine} setCaffeine={setCaffeine} rates={itemRates} />
+      ) : fuelMode === "overall" ? (
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr", gap: 16, marginBottom: 16 }}>
-          <Field label={A("carbs")}><TextInput type="number" value={carbsPerHr} onChange={(e) => setCarbsPerHr(e.target.value)} placeholder="52" /></Field>
-          <Field label={A("sodium")}><TextInput type="number" value={sodiumPerHr} onChange={(e) => setSodiumPerHr(e.target.value)} placeholder="280" /></Field>
-          <Field label={A("fluids")}><TextInput type="number" value={fluidsPerHr} onChange={(e) => setFluidsPerHr(e.target.value)} placeholder="480" /></Field>
-          <Field label={A("caffeine")}><TextInput type="number" value={caffeine} onChange={(e) => setCaffeine(e.target.value)} placeholder="80" /></Field>
+          <Field label={A("carbs")}><TextInput type="number" value={carbsPerHr} onChange={(e) => setCarbsPerHr(e.target.value)} placeholder="—" /></Field>
+          <Field label={A("sodium")}><TextInput type="number" value={sodiumPerHr} onChange={(e) => setSodiumPerHr(e.target.value)} placeholder="—" /></Field>
+          <Field label={A("fluids")}><TextInput type="number" value={fluidsPerHr} onChange={(e) => setFluidsPerHr(e.target.value)} placeholder="—" /></Field>
+          <Field label={A("caffeine")}><TextInput type="number" value={caffeine} onChange={(e) => setCaffeine(e.target.value)} placeholder="—" /></Field>
         </div>
       ) : (
         <div style={{ marginBottom: 16 }}>

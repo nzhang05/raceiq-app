@@ -79,8 +79,14 @@ function mean(nums) {
 // (src/evidence/checks.js): { carbsPerHr, fluidsMlPerHr, caffeineMgPerKg,
 // reasons, sources }. It ranks below the athlete's own input and above their
 // averaged history, and its reasons and sources travel with the plan.
+// True when a race has fuelling actually logged. One saved as "I don't
+// remember" (or with every field blank) mustn't count as history.
+export function hasLoggedFuel(race) {
+  return Boolean(race?.fueling) && ["carbsPerHr", "sodiumPerHr", "fluidsPerHr", "caffeine"].some((k) => race.fueling[k] != null);
+}
+
 export function personalizeFueling({ benchmark, history = [], targetMinutes, tempC = 18, manual = {}, bodyMassKg = null, ai = null, sweatRateMlHr = null }) {
-  const withFuel = history.filter((r) => r && r.fueling);
+  const withFuel = history.filter(hasLoggedFuel);
   const sources = {};
   const notes = [];
 

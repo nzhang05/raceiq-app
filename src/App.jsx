@@ -205,6 +205,7 @@ const FONT_IMPORT = (
        match classNames in App, RaceList, RaceDebrief, Compare and the forms. */
     @media (max-width: 640px) {
       .app-header-actions { gap: 8px !important; }
+      .fuel-items-extra { grid-template-columns: 1fr !important; }
       /* The sections move to the bottom tab bar. */
       .app-tabs { display: none !important; }
       .app-header-row { min-height: 56px !important; padding: 0 16px !important; }

@@ -143,7 +143,7 @@ describe("the demo's recorded answers are grounded in what production sends", ()
   // so they're skipped by name until they're re-recorded with
   // `npm run record:demo` (issue #26). Every other recording is still checked,
   // and the test below fails if a name here no longer matches a recording.
-  const STALE = new Set(["debrief-r1-en", "debrief-r1-fr", "debrief-r2-en", "debrief-r2-fr", "debrief-r4-en", "debrief-r4-fr", "coach-next-en", "coach-next-fr"]);
+  const STALE = new Set(["debrief-r1-en", "debrief-r1-fr", "debrief-r2-en", "debrief-r2-fr", "debrief-r4-en", "debrief-r4-fr", "coach-next-en", "coach-next-fr", "coach-improving-en", "coach-improving-fr"]);
   const live = (r) => !STALE.has(r.id);
 
   it("only skips recordings that exist", () => {

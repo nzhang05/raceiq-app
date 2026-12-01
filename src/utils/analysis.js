@@ -297,15 +297,12 @@ export function gatherTrendData(races, sportFilter) {
   }
   if (filtered.length < 2) return { filtered, insufficient: true };
 
-  const ratings = filtered.map(r => r.rating);
   const percentiles = filtered.map(r => r.percentile);
   const verdicts = filtered.map(r => r.verdict);
 
   return {
     filtered, insufficient: false,
-    ratingTrend: Math.round(ratings[ratings.length - 1] - ratings[0]),
     percentileTrend: Math.round((percentiles[percentiles.length - 1] - percentiles[0]) * 10) / 10,
-    firstRating: ratings[0], lastRating: ratings[ratings.length - 1],
     firstPct: percentiles[0], lastPct: percentiles[percentiles.length - 1],
     strengthCount: verdicts.filter(v => v === "strength").length,
     limiterCount: verdicts.filter(v => v === "limiter").length,

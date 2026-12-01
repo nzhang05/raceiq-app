@@ -139,15 +139,6 @@ const FONT_IMPORT = (
       animation: slideUp 300ms ease both;
     }
 
-    .score-badge {
-      display: inline-block;
-      background: ${T.brass}1A;
-      border: 1px solid ${T.brass}44;
-      border-radius: 999px;
-      padding: 2px 10px;
-      line-height: 1;
-    }
-
     button { font-family: inherit; }
 
     /* Keyboard focus is always visible. Many controls set outline: none inline

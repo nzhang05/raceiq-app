@@ -18,8 +18,9 @@ export function seasonSummary(races) {
   const years = list.map((r) => new Date(r.date).getFullYear()).filter(Number.isFinite);
   const first = Math.min(...years);
   const last = Math.max(...years);
-  // The strongest race is the best RaceIQ score — the engine's own ranking.
-  const strongest = list.length ? [...list].sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0))[0] : null;
+  // The strongest race is the best field percentile: where the athlete
+  // finished against the people they raced, which is real race data.
+  const strongest = list.length ? [...list].sort((a, b) => (b.percentile ?? 0) - (a.percentile ?? 0))[0] : null;
   return {
     count: list.length,
     km: Math.round(list.reduce((sum, r) => sum + (r.distanceKm || 0), 0)),

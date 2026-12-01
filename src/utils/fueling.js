@@ -12,7 +12,6 @@ export function fuelingBenchmarks(finishTime) {
       carbsLow: 0,
       carbsHigh: 0,
       carbsLabel: "none",
-      peerAvg: null,
       rationaleKey: "fuelRationale.under45",
     };
   }
@@ -22,7 +21,6 @@ export function fuelingBenchmarks(finishTime) {
       carbsLow: 0,
       carbsHigh: 30,
       carbsLabel: "0–30g/hr",
-      peerAvg: 15,
       rationaleKey: "fuelRationale.under75",
     };
   }
@@ -32,7 +30,6 @@ export function fuelingBenchmarks(finishTime) {
       carbsLow: 30,
       carbsHigh: 60,
       carbsLabel: "30–60g/hr",
-      peerAvg: 45,
       rationaleKey: "fuelRationale.under150",
     };
   }
@@ -42,7 +39,6 @@ export function fuelingBenchmarks(finishTime) {
       carbsLow: 60,
       carbsHigh: 90,
       carbsLabel: "60–90g/hr",
-      peerAvg: 72,
       rationaleKey: "fuelRationale.under240",
     };
   }
@@ -51,7 +47,6 @@ export function fuelingBenchmarks(finishTime) {
     carbsLow: 80,
     carbsHigh: 120,
     carbsLabel: "80–120g/hr",
-    peerAvg: 90,
     rationaleKey: "fuelRationale.over240",
   };
 }

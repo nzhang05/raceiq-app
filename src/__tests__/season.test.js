@@ -9,7 +9,7 @@ describe("seasonSummary", () => {
     expect(s.count).toBe(4);
     expect(s.km).toBe(207);            // 42.2 + 50 + 105 + 10
     expect(s.hours).toBe(14);          // 3:24:51 + 5:48:12 + 3:51:09 + 0:38:42 ≈ 13.7 h
-    expect(s.strongest.name).toBe("Tunkhannock Trail 50K"); // highest RaceIQ score, 1910
+    expect(s.strongest.name).toBe("Lakefront 10K"); // best field percentile, 98.6
     expect(s.yearsLabel).toBe("2025–26");
   });
 

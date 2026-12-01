@@ -7,13 +7,6 @@ export function derivePercentile(placement, field) {
   return Math.round(pct * 10) / 10;
 }
 
-export function deriveRating(percentile, distanceKm) {
-  if (percentile == null) return 1500;
-  const base = 1000 + percentile * 9;
-  const distanceBonus = Math.min(distanceKm, 100) * 1.5;
-  return Math.round(Math.min(3000, Math.max(1000, base + distanceBonus)));
-}
-
 // Robust, whole-series read of a split set. Every downstream verdict and
 // narrative claim should come from these numbers rather than from the first
 // and last split alone (which is hostage to one noisy km).
@@ -82,12 +75,13 @@ export function deriveHeadline(verdict, race) {
   return "headline.mixed";
 }
 
-export function enrichRace(raw) {
+export function enrichRace(input) {
+  // Races saved before the score was removed still carry it; drop it on load.
+  const { rating: _rating, ratingDelta: _ratingDelta, ...raw } = input;
   const percentile = derivePercentile(raw.placement, raw.field);
   const usesGap = hasElevationData(raw.splits) && sportUsesGap(raw.sport);
   const splits = usesGap ? withGap(raw.splits, raw.sport) : raw.splits;
   const verdict = deriveVerdict(raw.splits, raw.tempC, raw.sport);
-  const rating = deriveRating(percentile, raw.distanceKm);
   const headlineKey = deriveHeadline(verdict, raw);
 
   // When fuelling was logged by section, roll it up into the four scalar fields
@@ -104,8 +98,6 @@ export function enrichRace(raw) {
     fueling,
     percentile: percentile ?? 50,
     verdict,
-    rating,
-    ratingDelta: 0,
     headlineKey,
   };
 }

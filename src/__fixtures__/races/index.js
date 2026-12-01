@@ -1,7 +1,7 @@
 /*
   Fixture races for the grounding tests — deliberately awkward inputs the
   sample athlete doesn't cover. Each goes through enrichRace(), the same path a
-  race entered in the app takes, so verdict, rating and GAP are engine-made.
+  race entered in the app takes, so verdict and GAP are engine-made.
 */
 import { enrichRace } from "../../utils/ratings.js";
 

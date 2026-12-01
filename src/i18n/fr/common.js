@@ -236,7 +236,7 @@ export default {
     eyebrowEdit: "Modifier la course",
     titleAdd: "Saisir les données de course",
     titleEdit: "Modifier les données de course",
-    intro: "Renseignez ce que vous avez. RaceIQ en déduit votre percentile, votre score et votre verdict, et rédige le débriefing à partir de vos intervalles et des conditions.",
+    intro: "Renseignez ce que vous avez. RaceIQ en déduit votre percentile et votre verdict, et rédige le débriefing à partir de vos intervalles et des conditions.",
 
     fromPlan: "Vous enregistrez la course planifiée sous le nom {{name}}. Le nom, le sport, la date et la distance viennent du plan, et la course y sera liée à l'enregistrement.",
     import: {
@@ -342,7 +342,9 @@ export default {
     stat: {
       finishTime: "Temps final",
       placement: "Classement",
-      score: "Score RaceIQ",
+      avgPace: "Allure moyenne",
+      avgSpeed: "Vitesse moyenne",
+      speedValue: "{{kmh, number(maximumFractionDigits: 1)}} km/h",
       conditions: "Conditions",
     },
     percentile: "{{pct, number(maximumFractionDigits: 1)}}e percentile",
@@ -437,7 +439,6 @@ export default {
       title: "Contexte nutritionnel",
       notRequired: "À cette durée ({{durationMin, number}} min), un apport glucidique exogène n'est <1>pas nécessaire</1> — les réserves de glycogène suffisent. L'eau est la priorité.",
       target: "Pour des efforts de {{durationMin, number}} minutes, la cible glucidique validée par la recherche est de <1>{{carbsLabel}}</1>",
-      peerAvg: " (les athlètes de votre niveau en {{sport}} tournent en moyenne à <1>{{peerAvg, number}} g/h</1>)",
     },
     recommendations: {
       title: "Recommandations pour la prochaine fois",
@@ -459,7 +460,6 @@ export default {
       finishTime: "Temps final",
       percentile: "Percentile",
       placement: "Classement",
-      score: "Score RaceIQ",
       tempHumidity: "Temp. / humidité",
       verdict: "Verdict",
       temp: "Temp.",

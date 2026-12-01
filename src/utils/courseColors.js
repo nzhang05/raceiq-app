@@ -4,19 +4,15 @@
 // See constants.js for why segments take an ordinal ramp and gradient takes a
 // diverging scale, and for the validation the two scales had to pass.
 
-import { SEGMENT_RAMP, GRADE_SCALE } from "../constants.js";
+import { SEGMENT_COLORS, GRADE_SCALE } from "../constants.js";
 import { sanitizeAidStations } from "./aidStations.js";
 
-// Colour for segment `index` of `total`, spread across the whole ramp so a
-// 2-segment course uses the light and dark ends rather than two neighbouring
-// steps. Courses with more segments than ramp steps reuse steps at the same
-// spacing — segment identity is still carried by the S-number label and the
-// station marker between them, never by hue alone.
+// Colour for segment `index`: the four segment hues in fixed order, so two
+// neighbouring segments never share a colour (see SEGMENT_COLORS in
+// constants.js). `total` is kept for callers.
+// eslint-disable-next-line no-unused-vars
 export function segmentColor(index, total) {
-  const n = SEGMENT_RAMP.length;
-  if (total <= 1) return SEGMENT_RAMP[Math.floor(n / 2)];
-  const t = index / (total - 1); // 0..1 across the course
-  return SEGMENT_RAMP[Math.min(n - 1, Math.round(t * (n - 1)))];
+  return SEGMENT_COLORS[index % SEGMENT_COLORS.length];
 }
 
 // The user's segments: aid stations cut the course into S1…Sn, exactly the way

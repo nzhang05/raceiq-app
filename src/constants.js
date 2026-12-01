@@ -94,28 +94,37 @@ export const T = LIGHT;
 
    Two different colour *jobs*, so two different structures:
 
-   - SEGMENT_RAMP is ORDINAL. Segments run S1→Sn along the
-     course, so their order carries meaning; a one-hue ramp
-     (light→dark in light mode, dark→light in dark mode) lets
-     the reader see course progression in the colour itself,
-     and unlike a fixed categorical palette it extends to a
-     course with many aid stations without ever cycling.
+   - SEGMENT_COLORS is CATEGORICAL. The job is telling one
+     segment from the next on the map and profile. It used to
+     be a one-hue teal ramp, but neighbouring segments got
+     neighbouring shades and testers couldn't tell them apart
+     (UI feedback, 1 December 2026). Four hues — violet, aqua,
+     amber, pink — none of them the profile's blue (descent),
+     red/orange (climb) or grey (flat). They repeat in this
+     fixed order on a course with more segments, so two
+     neighbours never share a colour; the S-number labels and
+     the numbered station markers carry identity beyond that.
+     Aqua and pink are close for deuteranopes, so they're never
+     adjacent, including across the wrap (pink → violet).
+     Validated with the dataviz validator on #FFFFFF and
+     #1A221D: adjacent CVD ΔE ≥ 11, normal ≥ 20 (wrap pair
+     included). On white, aqua, amber and pink are under 3:1,
+     relieved by the S labels and the route's light casing.
    - GRADE_SCALE is DIVERGING. Gradient has a natural zero, so
      it takes two hues either side of a neutral grey midpoint:
      cool/blue for descent, warm/red for climb. Near the
      midpoint hue carries the sign; at the extremes lightness
      does. Never a rainbow.
 
-   Both were validated (not eyeballed) against the surfaces
-   they actually render on — white cards in light mode,
-   #161C23 in dark: the ramp passes monotone-lightness,
-   ΔL ≥ 0.06 step gaps, light-end ≥ 2:1; each diverging arm is
-   monotone outward from the midpoint with every step ≥ 2:1.
+   The grade scale was validated (not eyeballed) against the
+   surfaces it renders on — white cards in light mode, #161C23
+   in dark: each diverging arm is monotone outward from the
+   midpoint with every step ≥ 2:1.
    Re-run the dataviz validator if you touch these values.
    --------------------------------------------------------- */
 
-const SEGMENT_RAMP_LIGHT = ["#55C0D1", "#2BA5B9", "#0C8E9F", "#0A7686", "#095E6C", "#074954"];
-const SEGMENT_RAMP_DARK = ["#8FE4F2", "#63CFE1", "#3FB8CB", "#2C9BAE", "#22808F", "#1A6773"];
+const SEGMENT_COLORS_LIGHT = ["#6A4CE2", "#00B894", "#F2A600", "#EE7FAC"];
+const SEGMENT_COLORS_DARK = ["#9887EF", "#00A888", "#D28E05", "#E24D8B"];
 
 // Diverging gradient arms, listed mild → strong away from the neutral midpoint.
 const GRADE_SCALE_LIGHT = {
@@ -131,7 +140,7 @@ const GRADE_SCALE_DARK = {
 
 // Selected per mode alongside `T` — dark is its own set of steps for the dark
 // surface, not an automatic flip of the light one.
-export const SEGMENT_RAMP = T === LIGHT ? SEGMENT_RAMP_LIGHT : SEGMENT_RAMP_DARK;
+export const SEGMENT_COLORS = T === LIGHT ? SEGMENT_COLORS_LIGHT : SEGMENT_COLORS_DARK;
 export const GRADE_SCALE = T === LIGHT ? GRADE_SCALE_LIGHT : GRADE_SCALE_DARK;
 
 // Radius scale for the rounded-card language

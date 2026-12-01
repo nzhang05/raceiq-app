@@ -69,3 +69,13 @@ describe("parseTargetClock", () => {
     expect(targetClockText(348.2)).toBe("5:48:12");
   });
 });
+
+describe("segment colours", () => {
+  it("never gives two neighbouring segments the same colour, however many there are", async () => {
+    const { buildSegments } = await import("../utils/courseColors.js");
+    const stations = Array.from({ length: 12 }, (_, i) => ({ km: (i + 1) * 8, name: `A${i + 1}`, water: true, food: true }));
+    const segs = buildSegments(110, stations);
+    expect(segs).toHaveLength(13);
+    for (let i = 1; i < segs.length; i++) expect(segs[i].color).not.toBe(segs[i - 1].color);
+  });
+});

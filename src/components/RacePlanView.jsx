@@ -307,7 +307,7 @@ export default function RacePlanView({ plan: savedPlan, allRaces, onBack, onLogR
                 readOnly
                 scrubKm={scrubKm}
                 onScrub={setScrubKm}
-                scrubLabel={readoutText(P, readout)}
+                scrubLabel={readoutText(P, readout, i18n.language)}
               />
             )}
           </div>

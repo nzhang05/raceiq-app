@@ -50,14 +50,27 @@ budget:
    down a runaway visitor.
 2. Add to the Vercel project:
 
-   | Name | Example | Notes |
+   | Name | Value | Notes |
    |---|---|---|
    | `ANTHROPIC_API_KEY` | `sk-ant-…` | The demo workspace key. **No `VITE_` prefix, ever.** |
-   | `DEMO_AI_PER_CLIENT_PER_DAY` | `5` | Live calls per visitor (by hashed IP) per rolling 24 hours. |
-   | `DEMO_AI_GLOBAL_PER_DAY` | `100` | Live calls for the whole deployment per UTC day. |
+   | `DEMO_AI_PER_CLIENT_PER_DAY` | `3` | Live calls per visitor (by hashed IP) per rolling 24 hours. |
+   | `DEMO_AI_GLOBAL_PER_DAY` | `30` | Live calls for the whole deployment per UTC day. |
 
-   Both must be above 0 for live calls to happen.
+   Both must be above 0 for live calls to happen. These are the values chosen
+   for the public demo (issue #28): enough for a reviewer to ask a few questions
+   of their own, while keeping a bad day cheap.
 3. Redeploy.
+
+**What it costs.** The app calls Claude Opus 5 ($5 per million input tokens,
+$25 per million output tokens, as of December 2026). A coach answer is capped
+at 4,000 output tokens, roughly $0.05–0.15. A debrief or plan analysis is
+capped at 16,000, about $0.45 at most. At 30 calls a day that's at most about
+$13 a day per serverless instance. Because the counters are per instance, set
+the workspace's monthly spend limit to what you're willing to spend (for
+example $30). When the budget or the spend limit runs out, the debrief and
+plan show the engine's own findings, and the coach shows an error and keeps
+the visitor's question so they can try again later. Recorded answers for the
+sample athlete keep working either way.
 
 The counters live in memory (`api/_lib/demo.js`), so each serverless instance
 keeps its own, and a cold start resets them. To get an exact global cap, move

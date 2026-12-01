@@ -122,3 +122,9 @@ supabase/           database migrations
 docs/               design docs and deploy guide
 scripts/            i18n check, API smoke test, demo recorder, live grounding eval
 ```
+
+## Licence
+
+Copyright © 2026 Noah Zhang. All rights reserved.
+
+The code is public so it can be read and reviewed. It isn't licensed for reuse, redistribution or modification. To do anything beyond reading it, get in touch.

@@ -192,6 +192,18 @@ export default {
   view: {
     eyebrow: "Plan de course",
     backToPlans: "← Retour à vos plans",
+    scrub: {
+      hint: "Pointez la carte ou le profil (ou touchez et faites glisser) pour voir où vous en serez.",
+      where: "Point",
+      elapsed: "Temps écoulé",
+      clock: "Heure",
+      clockDay_one: "{{clock}} le lendemain",
+      clockDay_other: "{{clock}} (+{{count}} jours)",
+      carbs: "Glucides pris",
+      next: "Prochain ravito",
+      nextValue: "{{name}} dans {{km, number}} km",
+      nextFinish: "Arrivée",
+    },
     whatIf: {
       label: "Et si je finis en…",
       showing: "Affichage pour une arrivée en {{clock}}. L'objectif de votre plan est {{target}}.",

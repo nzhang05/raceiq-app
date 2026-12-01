@@ -210,7 +210,7 @@ export default function RacePlanView({ plan: savedPlan, allRaces, onBack, onLogR
             })}
           </div>
           <div style={{ fontFamily: FONT_BODY, fontSize: 13, color: T.inkDim, marginTop: 8, lineHeight: 1.5 }}>
-            {range.source === "races" ? t("view.range.fromRaces", { ns: "plan", count: range.raceCount }) : t(`view.range.${range.source === "custom" ? "custom" : "default"}`, { ns: "plan" })}
+            {range.source === "races" ? t("view.range.fromRaces", { ns: "plan", count: range.raceCount }) : t(`view.range.${range.source === "custom" ? "custom" : range.source === "ai" ? "ai" : "default"}`, { ns: "plan" })}
           </div>
         </div>
       )}

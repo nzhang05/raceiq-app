@@ -10,6 +10,7 @@
 
 import { fmtMinSec, fmtClock } from "../../src/utils/clock.js";
 import { comparePlanToRace } from "../../src/utils/planVsRace.js";
+import { REGISTRY } from "../../src/evidence/registry.js";
 import { fmtDate, parseClockToMinutes } from "../../src/utils/time.js";
 import { fmtPace } from "../../src/utils/pace.js";
 import { analyzeSplits } from "../../src/utils/ratings.js";
@@ -648,50 +649,71 @@ export function buildPlanContext(plan, history = []) {
 export const ESTIMATE_SCHEMA = {
   type: "object",
   properties: {
-    estimatedMinutes: { type: "number", description: "Projected finish time in minutes." },
+    estimatedMinutes: { type: "number", description: "Projected finish time in minutes (elapsed, stops included)." },
+    aggressiveMinutes: { type: "number", description: "Aggressive goal in minutes: faster than the estimate." },
+    conservativeMinutes: { type: "number", description: "Conservative goal in minutes: slower than the estimate." },
     reasoning: {
       type: "string",
-      description: "One concise sentence naming the key factor — trend, best result, or course adjustment.",
+      description: "One sentence for the athlete naming what decided the estimate: which races, and why they weigh more or less.",
     },
+    racesUsed: { type: "array", items: { type: "string" }, description: "Ids of the reference races the estimate leans on." },
+    sources: { type: "array", items: { type: "string" }, description: "Ids of the EVIDENCE entries the reasoning relies on." },
   },
-  required: ["estimatedMinutes", "reasoning"],
+  required: ["estimatedMinutes", "aggressiveMinutes", "conservativeMinutes", "reasoning", "racesUsed", "sources"],
   additionalProperties: false,
 };
 
-export function buildEstimateSystem(profile, locale = "en") {
-  return `You are a sports performance analyst estimating a finish time for an endurance athlete.
-
-METHOD:
-1. With 2+ reference races, assess whether there is a meaningful improvement trend (pace improving race to race at comparable distance and elevation). Project a real trend forward; if it is noisy or inconsistent, anchor to the best performance instead.
-2. Adjust for the distance difference using the Riegel exponent (1.06 for running, 1.0 for cycling).
-3. Add roughly 1 minute per 100 m of elevation gain above the reference race's elevation.
-4. Apply a small heat penalty above 20°C.
-5. Be realistic. Do not extrapolate a trend beyond what the data supports.
-${profileBlock(profile)}
-Return the estimate in the required JSON shape. The reasoning is shown to the athlete — one sentence, specific, no hedging.${languageDirective(locale)}`;
+// The EVIDENCE block: registry entries with their English summary and the
+// numbers taken from them, so Claude can reason from (and cite) the science.
+export function evidenceBlock(ids) {
+  return ids
+    .filter((id) => REGISTRY[id])
+    .map((id) => {
+      const e = REGISTRY[id];
+      const claims = Object.entries(e.claims ?? {}).map(([k, v]) => `${k}=${v}`).join(", ");
+      return `  [${id}] (${e.kind}) ${EN(`evidence.summary.${id}`)}${claims ? ` Numbers: ${claims}.` : ""}`;
+    })
+    .join("\n");
 }
 
-export function buildEstimateContext({ course, sport, tempC, races, isCycling }) {
-  const sorted = [...races].sort((a, b) => new Date(a.date || 0) - new Date(b.date || 0));
-  const history = sorted.map((r) => {
-    const min = parseClockToMinutes(r.finishTime);
-    const pace = min / r.distanceKm;
-    const paceStr = isCycling
-      ? `${(r.distanceKm / (min / 60)).toFixed(1)} km/h`
-      : `${Math.floor(pace)}:${String(Math.round((pace % 1) * 60)).padStart(2, "0")} min/km`;
-    return `- ${r.date || "unknown date"}: ${r.distanceKm} km, +${r.elevationM ?? 0}m elev, ${r.finishTime} (${paceStr}), ~${r.tempC ?? "?"}°C`;
-  }).join("\n");
+/*
+  Claude generates the estimate; the engine prepared what it works from and
+  checks what it returns (CLAUDE.md rule 1; spec, section 6). The prompt
+  states the limits the check enforces, so a good answer passes.
+*/
+export function buildEstimateSystem(profile, locale = "en") {
+  return `You are RaceIQ's race analyst, estimating a finish time for an endurance athlete from the races they chose as references.
 
-  const elevDensity = course.distanceKm > 0 ? (course.elevationM / course.distanceKm).toFixed(1) : "?";
+You are given, for each reference race, its result and what RaceIQ's engine predicts that race alone implies for this course. Each prediction already allows for distance (Riegel's exponent), climbing and descending (effort distance from the grade profile), and temperature. Your job is to weigh them: which races are most like this course (terrain, length, conditions), which are recent, whether there's a real trend, and whether one is an outlier (a bad day, long stops, very different terrain). Then decide the estimate.
 
-  return `PAST ${String(sport).toUpperCase()} RACES (chronological, all selected by the athlete as reference):
-${history || "None."}
+RULES:
+1. The estimate must fall inside the CHECK WINDOW given in the data. An answer outside it is discarded.
+2. The aggressive goal must be 2–7% faster than the estimate, and the conservative goal 2–7% slower. Use the wider end when the references disagree or there's only one.
+3. racesUsed lists the ids of the races you leaned on; sources lists the EVIDENCE ids your reasoning relies on. Use only ids from the data.
+4. The reasoning is one sentence, shown to the athlete. Every number in it must appear in the data. With a single reference race, say the estimate rests on one result.
+5. No hedging, no motivational language.
+${profileBlock(profile)}
+Return the estimate in the required JSON shape.${languageDirective(locale)}`;
+}
 
-UPCOMING RACE:
-- Distance: ${course.distanceKm} km
-- Elevation: +${course.elevationM}m (${elevDensity} m/km density)
-- Temp: ${tempC}°C
-- Course: ${course.name || "unknown"}`;
+export function buildEstimateContext(prepared) {
+  const fmt = (m) => fmtClock(m);
+  const c = prepared.course;
+  const refs = prepared.references.map((r) =>
+    `  ${r.id} · ${r.date ? fmtDate(r.date) : "date unknown"} · ${r.name} · ${r.distanceKm}km, +${r.elevationM}m (effort ${r.effortKm}km) · ${r.finishTime}${r.tempC != null ? ` at ${r.tempC}°C` : ""} → predicts ${fmt(r.predictedMinutes)} (${r.predictedMinutes} min)`
+  ).join("\n");
+  return `UPCOMING COURSE: ${c.name ?? "unnamed"} · ${prepared.sport} · ${c.distanceKm}km, +${c.elevationM}m (effort ${c.effortKm}km)${c.tempC != null ? ` · forecast ${c.tempC}°C (heat cost ${c.heatPct}%)` : ""}
+
+REFERENCE RACES (oldest first) and what each predicts for this course:
+${refs}
+
+Median of the predictions: ${fmt(prepared.medianMinutes)} (${prepared.medianMinutes} min)
+CHECK WINDOW for the estimate: ${fmt(prepared.window[0])} to ${fmt(prepared.window[1])} (${prepared.window[0]}–${prepared.window[1]} min)
+
+EVIDENCE
+${evidenceBlock(prepared.evidence)}
+
+Estimate the finish time and return the required JSON.`;
 }
 
 export function fallbackAnswer(intent, data, locale = "en") {

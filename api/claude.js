@@ -20,6 +20,10 @@ import { send, readJsonBody, bearerToken } from "./_lib/http.js";
 import { authenticate } from "./_lib/auth.js";
 import { checkRateLimit } from "./_lib/rateLimit.js";
 import { demoConfig, clientKey, checkDemoBudget, demoBodyProblem, DEMO_LIMITS } from "./_lib/demo.js";
+import { prepareEstimate } from "../src/evidence/prepare.js";
+import { checkEstimate } from "../src/evidence/checks.js";
+import { checkGrounding } from "../src/utils/grounding.js";
+import { fmtClock } from "../src/utils/clock.js";
 import { callClaude, callClaudeJson, ClaudeError, isClaudeConfigured } from "./_lib/anthropic.js";
 import {
   OOS_INTENTS,
@@ -154,24 +158,61 @@ export async function handleCoach({ question, races = [], contextRaceId = null, 
   };
 }
 
-async function handleEstimate({ course, sport, tempC, races = [], isCycling = false, profile = null, locale }) {
+/*
+  The finish-time estimate (spec, section 6; CLAUDE.md rule 1). The engine
+  prepares what Claude works from (every selected race and what it predicts
+  for this course), Claude decides, and the engine checks the answer: inside
+  ±10% of the median prediction, a goal range 2–7% either side, only known
+  races and sources, and a reasoning sentence whose numbers are all in the
+  data. A failed check returns the engine's estimate, flagged, so the
+  athlete sees evidence-based numbers either way.
+*/
+export async function handleEstimate({ course, sport, tempC, races = [], profile = null, locale }) {
   if (!course?.distanceKm) return { error: "No course supplied." };
-  if (!races.length) return { error: "Select at least one reference race." };
+  const prepared = prepareEstimate({ course, sport, tempC: Number.isFinite(tempC) ? tempC : null, races });
+  if (!prepared) return { error: "Select at least one reference race." };
 
+  const context = buildEstimateContext(prepared);
   const { data } = await callClaudeJson({
     system: buildEstimateSystem(profile, normalizeLocale(locale)),
-    messages: [{ role: "user", content: buildEstimateContext({ course, sport, tempC, races, isCycling }) }],
+    messages: [{ role: "user", content: context }],
     schema: ESTIMATE_SCHEMA,
     effort: "low",
     maxTokens: 4000,
   });
 
-  // The schema guarantees the shape but not that the number is sane; the caller
-  // falls back to the deterministic estimate when this rejects.
-  if (!(data.estimatedMinutes > 0)) {
-    throw new ClaudeError("The estimate came back unusable.", 502);
+  const rounded = {
+    ...data,
+    estimatedMinutes: Math.round(data.estimatedMinutes),
+    aggressiveMinutes: Math.round(data.aggressiveMinutes),
+    conservativeMinutes: Math.round(data.conservativeMinutes),
+  };
+  const check = checkEstimate(rounded, prepared);
+  // The reasoning is shown to the athlete, so its numbers must be grounded too.
+  const declared = [rounded.estimatedMinutes, rounded.aggressiveMinutes, rounded.conservativeMinutes];
+  const grounding = checkGrounding({
+    data: [context, ...declared.map((m) => fmtClock(m))],
+    answer: rounded.reasoning,
+    locale: normalizeLocale(locale),
+  });
+  const problems = [...check.problems, ...(grounding.ungrounded.length ? ["ungroundedReasoning"] : [])];
+
+  if (problems.length) {
+    console.warn("[api/claude] estimate failed checks:", problems.join(", "));
+    return { estimate: { checked: false, problems, engineMinutes: prepared.medianMinutes } };
   }
-  return { estimate: data };
+  return {
+    estimate: {
+      checked: true,
+      estimatedMinutes: rounded.estimatedMinutes,
+      aggressiveMinutes: rounded.aggressiveMinutes,
+      conservativeMinutes: rounded.conservativeMinutes,
+      reasoning: rounded.reasoning,
+      racesUsed: rounded.racesUsed,
+      sources: rounded.sources,
+      engineMinutes: prepared.medianMinutes,
+    },
+  };
 }
 
 /*

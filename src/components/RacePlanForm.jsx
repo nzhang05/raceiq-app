@@ -127,14 +127,22 @@ export default function RacePlanForm({ allRaces, onPlanGenerated, onCancel }) {
   const [rangeChoice, setRangeChoice] = useState(null); // null = the default for this course
   const rangeEnabled = rangeChoice ?? (gpxData ? rangeOnByDefault(sport, gpxData.distanceKm) : false);
   const [rangeTyped, setRangeTyped] = useState({ aggressive: null, conservative: null });
-  const suggestedRange = useMemo(
-    () => (gpxData && targetMinutes ? estimateGoalRange(gpxData, sport, targetMinutes, racesForPlan) : null),
-    [gpxData, sport, targetMinutes, racesForPlan]
-  );
+  // The checked AI estimate brings its own range; it applies while the target
+  // is still that estimate. Otherwise the engine's range around the target.
+  const aiEstimate = estimate.aiEstimate;
+  const suggestedRange = useMemo(() => {
+    if (!gpxData || !targetMinutes) return null;
+    const engine = estimateGoalRange(gpxData, sport, targetMinutes, racesForPlan);
+    if (aiEstimate && targetMinutes === aiEstimate.estimatedMinutes) {
+      return { aggressiveMinutes: aiEstimate.aggressiveMinutes, conservativeMinutes: aiEstimate.conservativeMinutes, source: "ai", raceCount: engine?.raceCount ?? null };
+    }
+    return engine;
+  }, [gpxData, sport, targetMinutes, racesForPlan, aiEstimate]);
   const rangeClock = (end) => rangeTyped[end] ?? (suggestedRange ? targetClockText(suggestedRange[`${end}Minutes`]) : "");
   const rangeCustom = rangeTyped.aggressive != null || rangeTyped.conservative != null;
   const rangeMinutes = (end) => (rangeTyped[end] != null ? targetMins(rangeTyped[end]) : suggestedRange?.[`${end}Minutes`]) || 0;
   const rangeNote = !suggestedRange ? "" : rangeCustom ? P("form.rangeCustom")
+    : suggestedRange.source === "ai" ? P("form.rangeFromAi")
     : suggestedRange.source === "races" ? P("form.rangeFromRaces", { count: suggestedRange.raceCount })
     : P("form.rangeDefault", { pct: isOffRoad(sport) ? 7 : 4, min: RANGE_MIN_RACES });
   const rangeForPlan = rangeEnabled && suggestedRange

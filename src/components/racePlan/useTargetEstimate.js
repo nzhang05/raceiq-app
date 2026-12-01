@@ -14,6 +14,8 @@ export default function useTargetEstimate({ gpxData, sport, tempC, selectedRaces
   const [derivedClock, setDerivedClock] = useState("");
   const [derivedNote, setDerivedNote] = useState("");
   const [estimateSource, setEstimateSource] = useState(null); // null | "ai" | "fallback" | "loading"
+  // The checked AI estimate's goal range and sources, or null.
+  const [aiEstimate, setAiEstimate] = useState(null);
 
   useEffect(() => {
     if (!gpxData) return;
@@ -21,22 +23,25 @@ export default function useTargetEstimate({ gpxData, sport, tempC, selectedRaces
     const weather = tempC !== "" ? { tempC: plannedTempC } : null;
     const racesForEstimate = selectedRaces.length > 0 ? selectedRaces : allRaces;
 
-    function applyDeterministic() {
+    function applyDeterministic(prefix = "") {
+      setAiEstimate(null);
       const result = estimateTargetTime(gpxData, sport, weather, racesForEstimate);
       const clock = targetClockText(parseClockToMinutes(result.clock));
       setDerivedClock(clock);
       if (!targetTouched?.current) setTargetClock(clock);
       const preds = result.predictions;
+      let note;
       if (selectedRaces.length === 0 || !preds.length) {
-        setDerivedNote(P("form.genericPaceNote", { pace: P(isCyclingSport(sport) ? "form.genericPaceRide" : "form.genericPaceRun") }));
+        note = P("form.genericPaceNote", { pace: P(isCyclingSport(sport) ? "form.genericPaceRide" : "form.genericPaceRun") });
       } else if (preds.length > 1) {
         // Every selected race counts: the estimate is the middle of their predictions.
         const sorted = preds.map((p) => p.minutes).sort((a, b) => a - b);
-        setDerivedNote(P("form.referencesNote", { count: preds.length, low: targetClockText(sorted[0]), high: targetClockText(sorted[sorted.length - 1]) }));
+        note = P("form.referencesNote", { count: preds.length, low: targetClockText(sorted[0]), high: targetClockText(sorted[sorted.length - 1]) });
       } else {
         const ref = preds[0].race;
-        setDerivedNote(P("form.referenceNote", { name: ref.name, finishTime: ref.finishTime, refKm: ref.distanceKm, courseKm: gpxData.distanceKm }));
+        note = P("form.referenceNote", { name: ref.name, finishTime: ref.finishTime, refKm: ref.distanceKm, courseKm: gpxData.distanceKm });
       }
+      setDerivedNote(prefix ? `${prefix} ${note}` : note);
       setEstimateSource("fallback");
     }
 
@@ -54,11 +59,15 @@ export default function useTargetEstimate({ gpxData, sport, tempC, selectedRaces
         isCycling: isCyclingSport(sport),
         profile,
       })
-        .then(({ estimatedMinutes, reasoning }) => {
-          const clock = targetClockText(estimatedMinutes);
+        .then((est) => {
+          // Claude's estimate is shown only when it passed the engine's checks
+          // (CLAUDE.md rule 1); otherwise the engine's, with a note.
+          if (!est?.checked) { applyDeterministic(P("form.aiCheckFailed")); return; }
+          const clock = targetClockText(est.estimatedMinutes);
           setDerivedClock(clock);
           if (!targetTouched?.current) setTargetClock(clock);
-          setDerivedNote(reasoning || "");
+          setDerivedNote(est.reasoning || "");
+          setAiEstimate(est);
           setEstimateSource("ai");
         })
         .catch(() => applyDeterministic());
@@ -67,5 +76,5 @@ export default function useTargetEstimate({ gpxData, sport, tempC, selectedRaces
     }
   }, [gpxData, sport, tempC, selectedRaces, user, profile]);
 
-  return { derivedClock, derivedNote, estimateSource };
+  return { derivedClock, derivedNote, estimateSource, aiEstimate };
 }

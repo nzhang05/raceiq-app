@@ -1,10 +1,12 @@
 import { useTranslation } from "react-i18next";
 import { T, FONT_DISPLAY, FONT_BODY, FONT_MONO } from "../../constants.js";
 import { Field, TextInput, FormSectionTitle } from "../ui.jsx";
+import WhyLink from "../WhyLink.jsx";
+import { evidenceFor } from "../../evidence/registry.js";
 
 /* Section 4 — the suggested finish time, the athlete's own target, and the
    optional goal range either side of it (#22). */
-export default function TargetSection({ derivedClock, derivedNote, estimateSource, targetClock, setTargetClock, onTargetBlur, onUseEstimate, range }) {
+export default function TargetSection({ derivedClock, derivedNote, estimateSource, aiEstimate, targetClock, setTargetClock, onTargetBlur, onUseEstimate, range }) {
   const { t } = useTranslation();
   const P = (key, opts) => t(key, { ns: "plan", ...opts });
 
@@ -29,6 +31,11 @@ export default function TargetSection({ derivedClock, derivedNote, estimateSourc
           }
           {derivedNote && estimateSource !== "loading" && (
             <div style={{ fontFamily: FONT_BODY, fontSize: 13, color: T.inkDim, marginTop: 6, lineHeight: 1.5 }}>{derivedNote}</div>
+          )}
+          {estimateSource !== "loading" && derivedClock && (
+            <div style={{ marginTop: 6 }}>
+              <WhyLink sources={aiEstimate?.sources?.length ? aiEstimate.sources : evidenceFor("target")} />
+            </div>
           )}
         </div>
       )}

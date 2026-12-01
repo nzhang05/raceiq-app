@@ -181,6 +181,13 @@ const FONT_IMPORT = (
     /* The season card (or the first-race card) rides up over the banner. */
     .home-lift { position: relative; margin-top: -56px; }
 
+    /* Kit builder (RacePlanView): the list and its totals stack on phones,
+       and the own-item form's amounts take two columns. */
+    @media (max-width: 640px) {
+      .kit-grid { grid-template-columns: 1fr !important; }
+      .kit-custom-grid { grid-template-columns: 1fr 1fr !important; }
+    }
+
     @media (max-width: 900px) {
       .race-card {
         grid-template-columns: 120px minmax(0, 1fr) 28px !important;
@@ -205,8 +212,6 @@ const FONT_IMPORT = (
        match classNames in App, RaceList, RaceDebrief, Compare and the forms. */
     @media (max-width: 640px) {
       .app-header-actions { gap: 8px !important; }
-      .kit-custom-grid { grid-template-columns: 1fr 1fr !important; }
-      .kit-grid { grid-template-columns: 1fr !important; }
       /* The sections move to the bottom tab bar. */
       .app-tabs { display: none !important; }
       .app-header-row { min-height: 56px !important; padding: 0 16px !important; }

@@ -94,7 +94,8 @@ export default {
     errorRangeOrder: "L'objectif ambitieux doit être plus rapide que l'objectif, et l'objectif prudent plus lent.",
     targetPlaceholder: "ex. 3:45:00",
 
-    fuelingIntro: "RaceIQ déduit vos cibles nutritionnelles de la nutrition réellement consignée dans les courses de référence ci-dessus{{defaultsPart}}. Remplacez n'importe quel champ par un débit qui vous réussit — laissez vide pour conserver la valeur déduite.",
+    fuelingIntro: "Rien n'est obligatoire ici. Chaque champ affiche la suggestion de RaceIQ, tirée de vos courses de référence{{defaultsPart}} : laissez-le vide pour la garder, ou saisissez un apport qui vous réussit.",
+    fuelSuggested: "Suggestion : {{value}}. {{source}}",
     fuelingIntroDefaults: " (valeurs de référence issues de la recherche, tant que vous n'avez pas d'historique)",
     carbs: "Glucides/h (g)",
     sodium: "Sodium/h (mg)",

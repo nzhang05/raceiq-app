@@ -268,6 +268,11 @@ const FONT_IMPORT = (
       .weather-lookup > button { flex: 1 1 100% !important; }
     }
 
+    /* "What I ate" (AddRaceForm): its two extra fields stack on phones. */
+    @media (max-width: 640px) {
+      .fuel-items-extra { grid-template-columns: 1fr !important; }
+    }
+
     @media (prefers-reduced-motion: reduce) {
       * { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
     }

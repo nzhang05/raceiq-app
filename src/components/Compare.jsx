@@ -218,8 +218,11 @@ export default function CompareView({ races, onBack, onOpenDebrief, onAskCoach }
             {hasDelta && <div style={{ ...headerCellStyle, padding: "10px 16px", color: T.inkDim }}>Δ</div>}
           </div>
           {fuelRows.map((row, ri) => {
-            const vals = sorted.map((r) => r.fueling[row.key]);
-            const delta = hasDelta ? vals[vals.length - 1] - vals[0] : 0;
+            // A race logged as "I don't remember" (or with a blank field) has no
+            // value: it shows "—" and leaves the delta out.
+            const vals = sorted.map((r) => r.fueling?.[row.key] ?? null);
+            const first = vals[0], last = vals[vals.length - 1];
+            const delta = hasDelta && first != null && last != null ? last - first : 0;
             const deltaColor = delta > 0 ? T.green : delta < 0 ? T.ember : T.inkDim;
             const isLast = ri === fuelRows.length - 1;
             return (
@@ -227,7 +230,7 @@ export default function CompareView({ races, onBack, onOpenDebrief, onAskCoach }
                 <div style={{ ...labelCellStyle, padding: "12px 16px" }}>{row.label}</div>
                 {sorted.map((r, i) => (
                   <div key={r.id} style={{ padding: "12px 16px", fontFamily: FONT_MONO, fontSize: 13, color: COMPARE_COLORS[i] }}>
-                    {r.fueling[row.key]} {row.unit}
+                    {r.fueling?.[row.key] != null ? `${r.fueling[row.key]} ${row.unit}` : "—"}
                   </div>
                 ))}
                 {hasDelta && (

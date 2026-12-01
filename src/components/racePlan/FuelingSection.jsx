@@ -4,6 +4,7 @@ import WhyLink from "../WhyLink.jsx";
 import { evidenceFor } from "../../evidence/registry.js";
 import { T, FONT_BODY } from "../../constants.js";
 import { fuelNoteText } from "../../i18n/render.js";
+import { sodiumText, fluidsText, caffeineText } from "../../utils/nutritionText.js";
 import { Field, TextInput, FormSectionTitle } from "../ui.jsx";
 
 /*
@@ -14,12 +15,21 @@ export default function FuelingSection({ derivedFueling, aiStatus = "idle", swea
   const { t } = useTranslation();
   const P = (key, opts) => t(key, { ns: "plan", ...opts });
 
+  // Under each field: RaceIQ's suggestion in words, then where it came from.
+  // The placeholder alone was easy to miss, and gone once the field had focus.
   function fuelHint(metric) {
     if (!derivedFueling) return P("form.fuelHint.needTarget");
     const src = derivedFueling.sources[metric];
-    if (src === "ai") return P("form.fuelHint.ai");
-    if (src === "history") return P("form.fuelHint.history", { count: derivedFueling.basedOnRaces });
-    return P("form.fuelHint.generic");
+    const source = src === "ai" ? P("form.fuelHint.ai")
+      : src === "history" ? P("form.fuelHint.history", { count: derivedFueling.basedOnRaces })
+      : P("form.fuelHint.generic");
+    const value = {
+      carbs: derivedFueling.carbsTargetNum != null ? `${derivedFueling.carbsTargetNum} g` : derivedFueling.carbsPerHr,
+      sodium: sodiumText(P, derivedFueling),
+      fluids: fluidsText(P, derivedFueling),
+      caffeine: caffeineText(P, derivedFueling),
+    }[metric];
+    return value ? P("form.fuelSuggested", { value, source }) : source;
   }
 
   return (

@@ -141,3 +141,28 @@ describe("sweat rate and sodium (baker2016, mccubbin2023, acsm2007)", async () =
     expect(sodiumText(P, { sodiumMgHr: 700, sodiumRangeMg: null })).toBe("700 mg");
   });
 });
+
+describe("logging a past race by what was eaten", () => {
+  it("turns counted items into hourly rates over the finish time", async () => {
+    const { ratesFromItems } = await import("../utils/fuelKit.js");
+    // 3 gels (75 g carbs, 150 mg Na) + 1 bottle (500 ml) + 300 ml at aid stations, in 2 hours.
+    expect(ratesFromItems({ gel: 3, bottle: 1 }, "300", 120)).toEqual({ carbsPerHr: 38, sodiumPerHr: 75, fluidsPerHr: 400, count: 4 });
+  });
+
+  it("has no rates until the finish time is known", async () => {
+    const { ratesFromItems } = await import("../utils/fuelKit.js");
+    expect(ratesFromItems({ gel: 3 }, "", NaN)).toBeNull();
+  });
+});
+
+describe("races without logged fuel", () => {
+  it("doesn't count a race saved as \"I don't remember\", or with every field blank, as fuel history", async () => {
+    const { hasLoggedFuel, personalizeFueling, fuelingBenchmarks } = await import("../utils/fueling.js");
+    const unknown = { id: "u", finishTime: "3:00:00", fueling: { inputMode: "unknown" } };
+    const blank = { id: "b", finishTime: "3:00:00", fueling: { inputMode: "overall", carbsPerHr: null, sodiumPerHr: null, fluidsPerHr: null, caffeine: null } };
+    const logged = { id: "l", finishTime: "3:00:00", fueling: { inputMode: "overall", carbsPerHr: 0, sodiumPerHr: null, fluidsPerHr: null, caffeine: null } };
+    expect([unknown, blank, logged].map(hasLoggedFuel)).toEqual([false, false, true]);
+    const plan = personalizeFueling({ benchmark: fuelingBenchmarks("3:00:00"), history: [unknown, blank], targetMinutes: 180 });
+    expect(plan.basedOnRaces).toBe(0);
+  });
+});

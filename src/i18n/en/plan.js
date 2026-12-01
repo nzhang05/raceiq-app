@@ -94,7 +94,8 @@ export default {
     errorRangeOrder: "The aggressive goal must be faster than the target, and the conservative goal slower.",
     targetPlaceholder: "e.g. 3:45:00",
 
-    fuelingIntro: "RaceIQ derives your nutrition targets from the fueling you actually logged in the reference races above{{defaultsPart}}. Override any field with a rate you know works for you — leave blank to keep the derived value.",
+    fuelingIntro: "You don't need to fill these in. Each field shows RaceIQ's suggestion, from your reference races{{defaultsPart}}: leave it blank to use it, or type a rate you know works for you.",
+    fuelSuggested: "Suggested: {{value}}. {{source}}",
     fuelingIntroDefaults: " (research defaults until you have race history)",
     carbs: "Carbs/hr (g)",
     sodium: "Sodium/hr (mg)",

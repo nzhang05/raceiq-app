@@ -71,3 +71,23 @@ export function tallyDropBags(stations) {
 
   return { bags, totals };
 }
+
+/*
+  Hourly rates from what an athlete remembers eating and drinking in a race
+  ("3 gels, a bar, 2 bottles"), for those who don't know their g/h (UI
+  feedback, 1 December 2026). `extraFluidMl` is drink taken at aid stations,
+  as a total. Over the elapsed finish time, so the rates match what the rest
+  of RaceIQ compares them with. Null when the finish time isn't known yet.
+*/
+export function ratesFromItems(quantities, extraFluidMl, finishMinutes) {
+  if (!(finishMinutes > 0)) return null;
+  const { totals } = tallyKit(quantities ?? {});
+  const hours = finishMinutes / 60;
+  const fluid = totals.fluidsMl + (Number(extraFluidMl) > 0 ? Number(extraFluidMl) : 0);
+  return {
+    carbsPerHr: Math.round(totals.carbsG / hours),
+    sodiumPerHr: Math.round(totals.sodiumMg / hours),
+    fluidsPerHr: Math.round(fluid / hours),
+    count: totals.count,
+  };
+}

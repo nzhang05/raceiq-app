@@ -2,7 +2,7 @@ import { effortKm, predictFromRace, MAX_BAND } from "../utils/racePlan.js";
 import { heatPenalty } from "../utils/weather.js";
 import { parseClockToMinutes } from "../utils/time.js";
 import { REGISTRY } from "./registry.js";
-import { fuelingBenchmarks, personalizeFueling, MAX_PROVEN_CARBS, FLUID_RANGE_ML, CAFFEINE_MAX_MG_PER_KG } from "../utils/fueling.js";
+import { fuelingBenchmarks, personalizeFueling, hasLoggedFuel, MAX_PROVEN_CARBS, FLUID_RANGE_ML, CAFFEINE_MAX_MG_PER_KG } from "../utils/fueling.js";
 import { fmtClock } from "../utils/clock.js";
 
 /*
@@ -82,7 +82,7 @@ export function prepareNutrition({ targetMinutes, tempC, races, bodyMassKg = nul
   if (!(targetMinutes > 0)) return null;
   const band = fuelingBenchmarks(fmtClock(targetMinutes));
   const history = (races ?? [])
-    .filter((r) => r?.fueling && parseClockToMinutes(r.finishTime) > 0)
+    .filter((r) => hasLoggedFuel(r) && parseClockToMinutes(r.finishTime) > 0)
     .map((r) => {
       const b = fuelingBenchmarks(r.finishTime);
       const f = r.fueling;

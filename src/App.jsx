@@ -205,6 +205,8 @@ const FONT_IMPORT = (
        match classNames in App, RaceList, RaceDebrief, Compare and the forms. */
     @media (max-width: 640px) {
       .app-header-actions { gap: 8px !important; }
+      .kit-custom-grid { grid-template-columns: 1fr 1fr !important; }
+      .kit-grid { grid-template-columns: 1fr !important; }
       /* The sections move to the bottom tab bar. */
       .app-tabs { display: none !important; }
       .app-header-row { min-height: 56px !important; padding: 0 16px !important; }
@@ -445,6 +447,14 @@ export default function RaceIQApp() {
     setUnsavedPlanId(null);
     savePlan(saved).then((ok) => { if (!ok) setUnsavedPlanId(saved.id); });
     go(paths.planView(saved.id));
+  }
+
+  // The kit builder's contents are saved with the plan.
+  function handleKitChange(planId, kit) {
+    const current = plans.find((p) => p.id === planId);
+    if (!current) return;
+    setPlans((prev) => prev.map((p) => (p.id === planId ? { ...p, kit } : p)));
+    savePlan({ ...current, kit });
   }
 
   function handleDeletePlan(id) {
@@ -715,7 +725,9 @@ export default function RaceIQApp() {
         )}
         {view === "plan-view" && activePlan && (
           <RacePlanView
+            key={activePlan.id}
             plan={activePlan}
+            onKitChange={(kit) => handleKitChange(activePlan.id, kit)}
             allRaces={allRaces}
             onBack={() => go(paths.plans())}
             onLogRace={() => go(paths.add(activePlan.id))}

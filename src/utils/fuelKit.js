@@ -15,20 +15,42 @@ export const FUEL_ITEMS = [
   { key: "salt",   label: "Salt / electrolyte tab",  carbs: 0,  sodiumMg: 250, fluidMl: 0 },
 ];
 
-// Sum the selected quantities into carb/sodium/fluid totals plus a flat item list.
-export function tallyKit(quantities) {
+/*
+  Sum the selected quantities into carb/sodium/fluid totals plus a flat item
+  list. `custom` is the athlete's own items, added in the kit builder:
+  [{ id, name, carbs, sodiumMg, fluidMl, qty }] (UI feedback, 1 December
+  2026). They tally like the catalogue's and carry `custom: true` and their
+  own name, since there's no translation for them.
+*/
+export function tallyKit(quantities, custom = []) {
   const totals = { carbsG: 0, sodiumMg: 0, fluidsMl: 0, count: 0 };
   const items = [];
-  for (const item of FUEL_ITEMS) {
-    const qty = quantities[item.key] || 0;
-    if (qty <= 0) continue;
+  const add = (item, qty) => {
     totals.carbsG += item.carbs * qty;
     totals.sodiumMg += item.sodiumMg * qty;
     totals.fluidsMl += item.fluidMl * qty;
     totals.count += qty;
     items.push({ ...item, qty });
+  };
+  for (const item of FUEL_ITEMS) {
+    const qty = quantities?.[item.key] || 0;
+    if (qty > 0) add(item, qty);
+  }
+  for (const c of custom ?? []) {
+    const qty = c.qty || 0;
+    if (qty > 0) add({ key: c.id, name: c.name, custom: true, carbs: num(c.carbs), sodiumMg: num(c.sodiumMg), fluidMl: num(c.fluidMl) }, qty);
   }
   return { totals, items };
+}
+const num = (v) => (Number(v) > 0 ? Number(v) : 0);
+
+// A custom item from the kit builder's form, or null when it has no name or
+// nothing in it worth counting.
+export function makeCustomItem({ name, carbs, sodiumMg, fluidMl }, id) {
+  const clean = String(name ?? "").trim().slice(0, 40);
+  if (!clean) return null;
+  const item = { id, name: clean, carbs: num(carbs), sodiumMg: num(sodiumMg), fluidMl: num(fluidMl), qty: 1 };
+  return item.carbs || item.sodiumMg || item.fluidMl ? item : null;
 }
 
 // Look up an item definition by key. Drop bags store bare `{ gel: 4 }` maps, so

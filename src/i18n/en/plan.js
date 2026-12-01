@@ -75,6 +75,8 @@ export default {
     rangeFromRaces: "From the spread of your {{count}} races in this sport, around your target.",
     rangeDefault: "Default range of ±{{pct}}%. Add {{min}} or more races in this sport to base it on your own results.",
     rangeCustom: "Your own range.",
+    aiCheckFailed: "The AI estimate didn't pass RaceIQ's checks, so this is RaceIQ's own.",
+    rangeFromAi: "From the AI estimate, checked against your races.",
     rangeReset: "Use the suggested range",
     errorRangeOrder: "The aggressive goal must be faster than the target, and the conservative goal slower.",
     targetPlaceholder: "e.g. 3:45:00",
@@ -184,6 +186,7 @@ export default {
       fromRaces: "Range from the spread of your {{count}} races in this sport.",
       default: "Default range: add more races in this sport to base it on your own results.",
       custom: "Your own range.",
+      ai: "Range from the AI estimate, checked against your races.",
       scheduleNote: "Arrival windows run from your aggressive plan to your conservative one.",
     },
     summary: {

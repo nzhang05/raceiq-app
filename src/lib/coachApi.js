@@ -108,8 +108,11 @@ function withoutGeometry(course) {
   return rest;
 }
 
-// Returns { estimatedMinutes, reasoning }. Callers fall back to the
-// deterministic estimate in racePlan.js when this rejects.
+// Returns { checked: true, estimatedMinutes, aggressiveMinutes,
+// conservativeMinutes, reasoning, racesUsed, sources } when Claude's estimate
+// passed the engine's checks, or { checked: false, problems } when it didn't.
+// Callers use the deterministic estimate in racePlan.js on a failed check or
+// when this rejects.
 export async function estimateFinishTime({ course, sport, tempC, races, isCycling, profile }) {
   const { estimate } = await post({ task: "estimate", course: withoutGeometry(course), sport, tempC, races, isCycling, profile });
   return estimate;

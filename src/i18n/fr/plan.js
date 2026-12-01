@@ -75,6 +75,8 @@ export default {
     rangeFromRaces: "D'après l'écart entre vos {{count}} courses de ce sport, autour de votre objectif.",
     rangeDefault: "Fourchette par défaut de ±{{pct}} %. Ajoutez au moins {{min}} courses de ce sport pour l'appuyer sur vos propres résultats.",
     rangeCustom: "Votre propre fourchette.",
+    aiCheckFailed: "L'estimation de l'IA n'a pas passé les vérifications de RaceIQ : voici celle de RaceIQ.",
+    rangeFromAi: "D'après l'estimation de l'IA, vérifiée sur vos courses.",
     rangeReset: "Utiliser la fourchette suggérée",
     errorRangeOrder: "L'objectif ambitieux doit être plus rapide que l'objectif, et l'objectif prudent plus lent.",
     targetPlaceholder: "ex. 3:45:00",
@@ -184,6 +186,7 @@ export default {
       fromRaces: "Fourchette d'après l'écart entre vos {{count}} courses de ce sport.",
       default: "Fourchette par défaut : ajoutez des courses de ce sport pour l'appuyer sur vos propres résultats.",
       custom: "Votre propre fourchette.",
+      ai: "Fourchette d'après l'estimation de l'IA, vérifiée sur vos courses.",
       scheduleNote: "Les fenêtres d'arrivée vont de votre plan ambitieux à votre plan prudent.",
     },
     summary: {

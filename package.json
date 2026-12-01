@@ -14,6 +14,7 @@
     "record:demo": "node --env-file=.env.local scripts/record-demo.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
+    "eval:prediction": "node --env-file-if-exists=.env.local scripts/eval-prediction.mjs",
     "eval:grounding": "node --env-file=.env.local scripts/eval-grounding.mjs"
   },
   "dependencies": {

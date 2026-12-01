@@ -30,6 +30,7 @@ npm run dev            # local mode       npm run dev:demo   # demo mode
 npm test               # Vitest: engine, GPX, grounding, form, demo
 npm run build          # i18n check + bundle (build:demo for the demo bundle)
 npm run eval:grounding # live-model grounding eval (needs a key)
+npm run eval:prediction # backtest finish-time predictions (--live for the AI, --races for your own export)
 npm run record:demo    # re-record demo AI answers (needs a key)
 ```
 

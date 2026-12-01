@@ -109,7 +109,7 @@ export default function RacePlanView({ plan: savedPlan, allRaces, onBack, onLogR
   const [activeSegment, setActiveSegment] = useState(null);
   // Linked scrubbing (docs/design-interactive-plan.md, section 2): the km
   // under the pointer, shared by the map, the profile and the pacing table.
-  // The readout follows the plan on screen, what-if included.
+  // The readout follows the plan on screen.
   const [scrubKm, setScrubKm] = useState(null);
   const readout = useMemo(() => (scrubKm != null ? pointReadout(plan, scrubKm) : null), [plan, scrubKm]);
 

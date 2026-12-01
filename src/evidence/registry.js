@@ -172,10 +172,6 @@ export const REGISTRY = {
     citation: "RaceIQ rule: stops are flagged at 3 minutes or more and 5% or more of the race.",
     url: null, kind: "heuristic", claims: { min_sec: 180, min_pct: 5 },
   },
-  "raceiq-sodium-formula": {
-    citation: "RaceIQ rule: 500 mg/h plus 50 mg per °C above 15 °C, or your own logged rate.",
-    url: null, kind: "heuristic", claims: { base_mg: 500, per_c_mg: 50 },
-  },
 };
 
 const PACING = ["smyth2018", "smyth2021", "raceiq-fade-thresholds"];
@@ -225,7 +221,8 @@ export const RULE_EVIDENCE = {
 export const PLAN_EVIDENCE = {
   target: ["riegel1981", "vickers2016", "minetti2002", "itra", "mantzios2022"],
   carbs: [...CARBS, "viribay2020"],
-  sodium: ["raceiq-sodium-formula", "baker2016", "mccubbin2023"],
+  sodium: ["baker2016", "mccubbin2023"],
+  sweatRate: ["acsm2007", "baker2016"],
   fluids: ["hewbutler2015", "tiller2019", "acsm2007"],
   caffeine: ["guest2021"],
   fuelingContext: ["jeukendrup2014", "gssi2024"],

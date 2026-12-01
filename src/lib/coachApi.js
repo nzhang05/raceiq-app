@@ -121,8 +121,8 @@ export async function estimateFinishTime({ course, sport, tempC, races, isCyclin
 // A nutrition plan from Claude: { checked: true, carbsPerHr, fluidsMlPerHr,
 // caffeineMgPerKg, reasons, sources } when it passed the engine's checks, or
 // { checked: false, problems }. Callers keep the engine's plan otherwise.
-export async function suggestNutrition({ targetMinutes, tempC, races, profile }) {
-  const { nutrition } = await post({ task: "nutrition", targetMinutes, tempC, races, profile });
+export async function suggestNutrition({ targetMinutes, tempC, races, profile, sweatRateMlHr = null }) {
+  const { nutrition } = await post({ task: "nutrition", targetMinutes, tempC, races, profile, sweatRateMlHr });
   return nutrition;
 }
 

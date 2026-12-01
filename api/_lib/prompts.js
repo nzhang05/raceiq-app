@@ -779,6 +779,7 @@ export function buildNutritionContext(prepared) {
   return `UPCOMING RACE: expected ${prepared.targetMinutes} min (${fmtClock(prepared.targetMinutes)})${prepared.tempC != null ? `, forecast ${prepared.tempC}°C` : ""}
 Duration band: ${prepared.band.carbsLabel === "none" ? "no carbohydrate needed" : prepared.band.carbsLabel}
 Body mass: ${prepared.bodyMassKg != null ? `${prepared.bodyMassKg} kg` : "not on file (caffeine stays in mg/kg)"}
+Sweat rate: ${prepared.sweatRateMlHr != null ? `${prepared.sweatRateMlHr} ml/h, measured (never plan more fluid than this)` : "not measured"}
 
 THIS ATHLETE'S LOGGED FUELING:
 ${h}
@@ -787,7 +788,7 @@ RACEIQ'S ENGINE PLAN (the fallback): ${e.carbsPerHr} g/h carbs; fluids ${e.fluid
 
 BOUNDS:
   carbs ${b.carbs[0]}–${b.carbs[1]} g/h
-  fluids null (to thirst), or ${b.fluids[0]}–${b.fluids[1]} ml/h${b.ownFluidsMl != null ? `, or within 10% of their own ${b.ownFluidsMl} ml/h` : ""}
+  fluids null (to thirst), or ${b.fluids[0]}–${b.fluids[1]} ml/h${b.ownFluidsMl != null ? `, or within 10% of their own ${b.ownFluidsMl} ml/h` : ""}${b.sweatMl != null ? `, and never above the ${b.sweatMl} ml/h sweat rate` : ""}
   caffeine ${b.caffeineMgPerKg[0]}–${b.caffeineMgPerKg[1]} mg/kg, or null
 
 EVIDENCE

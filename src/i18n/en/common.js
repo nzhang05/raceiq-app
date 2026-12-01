@@ -643,7 +643,6 @@ export default {
       "raceiq-heat-thresholds": "RaceIQ flags heat when the race reached 24 °C, warmed by 3 °C or more, and you faded.",
       "raceiq-climb-threshold": "RaceIQ calls climbs matched when your grade-adjusted pace on them is within 8% of your flats.",
       "raceiq-stop-threshold": "RaceIQ flags stops of 3 minutes or more that add up to 5% or more of the race.",
-      "raceiq-sodium-formula": "RaceIQ suggests 500 mg/h plus 50 mg per °C above 15 °C, or your own logged rate.",
     },
   },
 };

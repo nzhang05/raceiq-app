@@ -233,6 +233,8 @@ export function buildRacePlan(gpxData, sport, weather, targetMinutes, allRaces, 
     bodyMassKg = null,
     // A checked AI nutrition plan (handleNutrition), or null.
     aiNutrition = null,
+    // Optional, from a weigh-in: the plan never drinks more than this.
+    sweatRateMlHr = null,
     // { aggressiveMinutes, conservativeMinutes, source, raceCount } from
     // estimateGoalRange (or the athlete's own times): each end gets a full plan.
     range = null,
@@ -298,6 +300,7 @@ export function buildRacePlan(gpxData, sport, weather, targetMinutes, allRaces, 
     manual: manualFueling,
     bodyMassKg,
     ai: aiNutrition,
+    sweatRateMlHr,
   });
 
   // Aid-station carry plan — how much to carry between refill points (null when

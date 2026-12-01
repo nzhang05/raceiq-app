@@ -13,7 +13,7 @@ import { withRangeWindows } from "../utils/schedule.js";
 import { fmtMinSec } from "../utils/clock.js";
 import FuelItemPicker from "./FuelItemPicker.jsx";
 import WhyLink from "./WhyLink.jsx";
-import { fluidsText, caffeineText } from "../utils/nutritionText.js";
+import { fluidsText, caffeineText, sodiumText } from "../utils/nutritionText.js";
 import { evidenceFor } from "../evidence/registry.js";
 import { useNarrative } from "../hooks/useNarrative.js";
 
@@ -416,7 +416,7 @@ export default function RacePlanView({ plan: savedPlan, allRaces, onBack, onLogR
           <div style={{ background: T.bg2, border: `1px solid ${T.line}`, borderRadius: 4, padding: "18px 20px" }}>
             {[
               { label: t("view.nutrition.carbsPerHr", { ns: "plan" }), value: nutrition.carbsPerHr, source: nutrition.sources?.carbs, why: "carbs" },
-              { label: t("view.nutrition.sodiumPerHr", { ns: "plan" }), value: `${nutrition.sodiumMgHr} mg`, source: nutrition.sources?.sodium, why: "sodium" },
+              { label: t("view.nutrition.sodiumPerHr", { ns: "plan" }), value: sodiumText(P, nutrition), source: nutrition.sources?.sodium, why: "sodium" },
               { label: t("view.nutrition.fluidsPerHr", { ns: "plan" }), value: fluidsText(P, nutrition), source: nutrition.sources?.fluids, why: "fluids" },
               ...(caffeineText(P, nutrition) ? [{ label: t("view.nutrition.caffeine", { ns: "plan" }), value: caffeineText(P, nutrition), source: nutrition.sources?.caffeine, why: "caffeine" }] : []),
             ].map(({ label, value, source, why }) => (

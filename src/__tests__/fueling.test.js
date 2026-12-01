@@ -32,7 +32,7 @@ describe("personalizeFueling — precedence: manual > history > research", () =>
   it("falls back to evidence-based defaults with no history", () => {
     const p = personalizeFueling({ benchmark, history: [], targetMinutes: 180, tempC: 25 });
     expect(p.sources).toEqual({ sodium: "generic", fluids: "generic", carbs: "generic", caffeine: "generic" });
-    expect(p.sodiumMgHr).toBe(500 + 10 * 50); // still the labelled heuristic until phase 2
+    expect(p.sodiumMgHr).toBeNull();          // a 3-hour race: sodium to taste (mccubbin2023)
     expect(p.fluidsMlHr).toBe(600);           // middle of 450–750, shown as "to thirst"
     expect(p.fluidsRangeMl).toEqual([450, 750]);
     expect(p.notes.map((n) => n.key)).toContain("fuelNote.drinkToThirst");
@@ -100,5 +100,44 @@ describe("fluids and caffeine as the plan shows them", async () => {
     expect(caffeineText(P, { caffeineMg: null, caffeineMgPerKg: 3 })).toBe('view.nutrition.caffeinePerKg {"mgkg":3}');
     expect(caffeineText(P, { caffeineMg: 210, caffeineMgPerKg: 3 })).toBe('view.nutrition.caffeineBoth {"mg":210,"mgkg":3}');
     expect(caffeineText(P, { caffeineMg: null, caffeineMgPerKg: null })).toBeNull();
+  });
+});
+
+describe("sweat rate and sodium (baker2016, mccubbin2023, acsm2007)", async () => {
+  const { personalizeFueling, fuelingBenchmarks, SWEAT_NA_MG_PER_L } = await import("../utils/fueling.js");
+  const { sodiumText } = await import("../utils/nutritionText.js");
+  const ultra = fuelingBenchmarks("8:00:00");
+
+  it("uses typical sweat sodium of about 830 mg/L, 420–1,630 across athletes", () => {
+    expect(SWEAT_NA_MG_PER_L).toEqual({ typical: 826, low: 419, high: 1628 });
+  });
+
+  it("matches ultra sodium to the fluid plan, with its range across sweat types", () => {
+    const p = personalizeFueling({ benchmark: ultra, history: [], targetMinutes: 480 });
+    expect(p.fluidsMlHr).toBe(600);
+    expect(p.sodiumMgHr).toBe(Math.round(0.6 * 826));
+    expect(p.sodiumRangeMg).toEqual([Math.round(0.6 * 419), Math.round(0.6 * 1628)]);
+  });
+
+  it("never plans more fluid than a measured sweat rate, and says so", () => {
+    const p = personalizeFueling({ benchmark: ultra, history: [], targetMinutes: 480, sweatRateMlHr: 450 });
+    expect(p.fluidsMlHr).toBe(450);
+    expect(p.sweatRateMlHr).toBe(450);
+    expect(p.sodiumMgHr).toBe(Math.round(0.45 * 826)); // follows the capped fluids
+    expect(p.notes.map((n) => n.key)).toContain("fuelNote.fluidsCappedAtSweat");
+  });
+
+  it("keeps the athlete's own logged sodium, as logged", () => {
+    const history = [{ finishTime: "7:00:00", tempC: 10, fueling: { carbsPerHr: 60, sodiumPerHr: 700, fluidsPerHr: 500 } }];
+    const p = personalizeFueling({ benchmark: ultra, history, targetMinutes: 480, tempC: 28 });
+    expect(p.sodiumMgHr).toBe(700);
+    expect(p.sodiumRangeMg).toBeNull();
+  });
+
+  it("reads as to taste, a range for ultras, or the athlete's number", () => {
+    const P = (k, v) => `${k}${v ? " " + JSON.stringify(v) : ""}`;
+    expect(sodiumText(P, { sodiumMgHr: null })).toBe("view.nutrition.sodiumToTaste");
+    expect(sodiumText(P, { sodiumMgHr: 496, sodiumRangeMg: [251, 977] })).toBe('view.nutrition.sodiumRange {"mg":496,"low":251,"high":977}');
+    expect(sodiumText(P, { sodiumMgHr: 700, sodiumRangeMg: null })).toBe("700 mg");
   });
 });

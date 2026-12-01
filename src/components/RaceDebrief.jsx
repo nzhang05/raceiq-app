@@ -133,7 +133,7 @@ export default function RaceDebrief({ race, allRaces, plan, plans = [], onLinkPl
                 title={title}
                 body={body}
                 evidence={evidence}
-                footer={<WhyLink sources={evidenceFor(f.key)} />}
+                footer={<WhyLink sources={f.sources?.length ? f.sources : evidenceFor(f.key)} />}
               />
             );
           })}
@@ -264,7 +264,7 @@ export default function RaceDebrief({ race, allRaces, plan, plans = [], onLinkPl
           <div>
             {shownRecs.map((r, i) => {
               const { action, why, evidence } = recText(t, r);
-              return <Recommendation key={i} index={i + 1} action={action} why={why} evidence={evidence} footer={<WhyLink sources={evidenceFor(r.key)} />} />;
+              return <Recommendation key={i} index={i + 1} action={action} why={why} evidence={evidence} footer={<WhyLink sources={r.sources?.length ? r.sources : evidenceFor(r.key)} />} />;
             })}
           </div>
         </div>

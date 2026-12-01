@@ -51,3 +51,20 @@ export function checkNutrition(out, prepared) {
   if (!cited.length || cited.some((id) => !sourceIds.has(id))) problems.push("unknownSource");
   return { ok: problems.length === 0, problems };
 }
+
+// Sources Claude cited on a finding, recommendation or coach answer: keep the
+// ids it was given (its EVIDENCE block), drop anything else.
+export function filterSources(ids, allowed) {
+  const ok = new Set(allowed);
+  const list = Array.isArray(ids) ? ids : [];
+  return { kept: [...new Set(list.filter((id) => ok.has(id)))], dropped: list.filter((id) => !ok.has(id)) };
+}
+
+// The coach answers in prose and names its sources on a last line,
+// "Sources: id1, id2". Returns the answer without that line, and the ids.
+export function splitCoachSources(text) {
+  const m = String(text ?? "").match(/\n?\s*Sources?:\s*([^\n]*)\s*$/i);
+  if (!m) return { answer: String(text ?? "").trim(), ids: [] };
+  const ids = m[1].split(/[,\s]+/).map((s) => s.replace(/[[\]().]/g, "").trim()).filter(Boolean);
+  return { answer: String(text).slice(0, m.index).trim(), ids };
+}

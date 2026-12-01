@@ -22,8 +22,9 @@ export const rideDebrief = {
 };
 rideDebrief.bad = structuredClone(rideDebrief.good);
 rideDebrief.bad.findings[0].body = "Over km 40–80 you took 38g/hr, 21g/hr under the 60–90g/hr range, and pace slipped to 2:30/km.";
-rideDebrief.bad.recommendations[1].why = "Raising fluids by 17% would have offset most of the heat.";
-rideDebrief.planted = ["21g/hr", "2:30", "17%"];
+// 27%: not in the data, nor in the EVIDENCE block (which has a real 17%).
+rideDebrief.bad.recommendations[1].why = "Raising fluids by 27% would have offset most of the heat.";
+rideDebrief.planted = ["21g/hr", "2:30", "27%"];
 
 export const ultraCoachFr = {
   question: "Pourquoi ai-je ralenti en fin de course ?",

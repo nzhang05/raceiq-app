@@ -620,7 +620,7 @@ export default function RacePlanView({ plan: savedPlan, allRaces, onBack, onLogR
         )}
         {shownRecs.map((rec, i) => {
           const { action, why, evidence } = recText(t, rec, "plan");
-          return <Recommendation key={i} index={i + 1} action={action} why={why} evidence={evidence} footer={<WhyLink sources={evidenceFor(rec.key)} />} />;
+          return <Recommendation key={i} index={i + 1} action={action} why={why} evidence={evidence} footer={<WhyLink sources={rec.sources?.length ? rec.sources : evidenceFor(rec.key)} />} />;
         })}
       </div>
 

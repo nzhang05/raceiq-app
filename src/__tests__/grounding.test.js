@@ -267,6 +267,18 @@ describe("what the check does not catch", () => {
     const narrative = await runDebrief(sectionedRide, races, misattributed);
     expect(checkGrounding({ data: dataSent(), answer: narrative }).ok).toBe(true);
   });
+
+  // The EVIDENCE block (phase 3) puts study numbers in the data, so a race
+  // claim that happens to reuse one also passes: 17 is the share of women who
+  // hit the wall in Smyth 2021, not anything about this ride. Sources and the
+  // rubric-graded coach eval are what catch this kind of misuse.
+  it("a study's number reused as a race statistic still passes", async () => {
+    const races = [...FIXTURE_RACES].sort((a, b) => new Date(b.date) - new Date(a.date));
+    const borrowed = structuredClone(rideDebrief.good);
+    borrowed.recommendations[1].why = "Raising fluids by 17% would have offset most of the heat.";
+    const narrative = await runDebrief(sectionedRide, races, borrowed);
+    expect(checkGrounding({ data: dataSent(), answer: narrative }).ok).toBe(true);
+  });
 });
 
 // ---------------------------------------------------------------------------

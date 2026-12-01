@@ -10,7 +10,7 @@
 
 import { fmtMinSec, fmtClock } from "../../src/utils/clock.js";
 import { comparePlanToRace } from "../../src/utils/planVsRace.js";
-import { REGISTRY } from "../../src/evidence/registry.js";
+import { REGISTRY, PROMPT_EVIDENCE } from "../../src/evidence/registry.js";
 import { fmtDate, parseClockToMinutes } from "../../src/utils/time.js";
 import { fmtPace } from "../../src/utils/pace.js";
 import { analyzeSplits } from "../../src/utils/ratings.js";
@@ -41,7 +41,8 @@ const GROUNDING_RULES = `RULES:
 2. Name which race every substantive claim comes from.
 3. Pain, injury, or medical symptoms: decline clearly and point to a sports medicine professional.
 4. Requests for a training plan or weekly program: decline — you analyse races, you don't write plans.
-5. If the data is insufficient, say so plainly. Never infer a trend from one data point.`;
+5. If the data is insufficient, say so plainly. Never infer a trend from one data point.
+6. The EVIDENCE block lists the studies and guidelines RaceIQ works from. State a guideline, threshold or mechanism only when an entry supports it, and cite its id. Never cite a study that isn't listed.`;
 
 // ---------------------------------------------------------------------------
 // Athlete profile — collected in ProfileForm and previously unused by analysis.
@@ -190,9 +191,10 @@ export function buildCoachSystem(races, profile, locale = "en") {
 ATHLETE: ${name ?? "(no name on file)"} · ${races.length} races logged (${sports}) · ${range}
 ${profileBlock(profile)}
 ${GROUNDING_RULES}
-6. Be conversational and precise. ${name ? `Address ${name} by first name.` : "Address the athlete as \"you\"; there is no name on file."} Avoid bullet lists unless summarising 3+ races.
-7. Aim for 2–4 sentences on simple questions, up to 3 focused paragraphs for trend or fit analysis.
-8. If the question references a debrief the athlete has already seen, refer to it ("the same pattern the debrief flagged") rather than restating it verbatim.
+7. Be conversational and precise. ${name ? `Address ${name} by first name.` : "Address the athlete as \"you\"; there is no name on file."} Avoid bullet lists unless summarising 3+ races.
+8. Aim for 2–4 sentences on simple questions, up to 3 focused paragraphs for trend or fit analysis.
+9. If you relied on EVIDENCE entries, end the answer with one last line: "Sources: " followed by their ids, comma-separated. Leave the line out when you didn't.
+10. If the question references a debrief the athlete has already seen, refer to it ("the same pattern the debrief flagged") rather than restating it verbatim.
 
 RACE INDEX (oldest first):
 ${sorted.map((r) => `  ${r.id} · ${fmtDate(r.date)} · ${r.name} · ${r.sport} · ${r.distanceKm}km`).join("\n") || "  (none)"}${languageDirective(locale)}`;
@@ -304,6 +306,7 @@ export function buildCoachContext(intent, data, question, contextRaceId) {
     }
   }
 
+  ctx += `\nEVIDENCE (cite by id on a last "Sources:" line, only if you used it)\n${evidenceBlock(PROMPT_EVIDENCE.coach)}\n`;
   return ctx;
 }
 
@@ -321,6 +324,12 @@ export function buildCoachContext(intent, data, question, contextRaceId) {
 // Groundedness is enforced by requiring every finding to cite the specific
 // data points it rests on, not by forbidding new findings.
 // ---------------------------------------------------------------------------
+const SOURCES_FIELD = {
+  type: "array",
+  description: "Ids of the EVIDENCE entries this relies on; empty when it rests on the athlete's data alone.",
+  items: { type: "string" },
+};
+
 export const NARRATIVE_SCHEMA = {
   type: "object",
   properties: {
@@ -350,8 +359,9 @@ export const NARRATIVE_SCHEMA = {
             description: "The one or two most important data points this rests on, quoted from the DATA block — e.g. 'km 22–32: 5:12→5:48/km', 'carbs 31g/hr vs 60–90 target', 'Ridgeline 2025 fade 11% at 26°C'. Each must be checkable against the supplied data.",
             items: { type: "string" },
           },
+          sources: SOURCES_FIELD,
         },
-        required: ["kind", "title", "body", "evidence"],
+        required: ["kind", "title", "body", "evidence", "sources"],
         additionalProperties: false,
       },
     },
@@ -367,8 +377,9 @@ export const NARRATIVE_SCHEMA = {
             description: "Data points supporting this recommendation, same rules as findings.",
             items: { type: "string" },
           },
+          sources: SOURCES_FIELD,
         },
-        required: ["action", "why", "evidence"],
+        required: ["action", "why", "evidence", "sources"],
         additionalProperties: false,
       },
     },
@@ -395,6 +406,7 @@ WHAT TO LOOK FOR — this is not a checklist to work through, it is a reminder o
 HARD CONSTRAINTS:
 - Every number you write must be present in the DATA block or in DERIVED METRICS. Do not compute new percentages, averages, or paces yourself, and do not re-round the ones supplied.
 - Every finding and recommendation must carry evidence entries quoting the specific data points behind it. If you cannot cite it, do not claim it.
+- Each finding and recommendation lists in "sources" the EVIDENCE ids it relies on. A guideline, threshold or mechanism needs one; a plain observation from the athlete's data needs none.
 - Correlation within a single race is not proof of cause. Say "tracks with" or "coincides with" unless the pattern repeats across races or the mechanism is unambiguous.
 - Absence of data is not evidence. RaceIQ holds no training, sleep, or HR data — never infer fitness, fatigue, or overtraining. If the most likely explanation is something you cannot see, say so plainly rather than blaming what you can see.
 - Return exactly three findings, ordered by impact on the result, most consequential first. They are displayed side by side, so the first is the one that mattered most.
@@ -589,6 +601,7 @@ export function buildDebriefContext(race, debrief, history = [], plan = null) {
 
   ctx += `\nTHIS ATHLETE'S OTHER RACES (for cross-race patterns — cite by name and date)\n${historyBlock(race, history)}`;
   ctx += `\nRULE-ENGINE OUTPUT (a floor, not a ceiling — it only recognises six patterns; keep what holds, discard what the fuller picture contradicts, and go beyond it)\n${engineBlock(debrief)}`;
+  ctx += `\nEVIDENCE (cite by id in "sources")\n${evidenceBlock(PROMPT_EVIDENCE.debrief)}\n`;
   ctx += `\nAnalyse this race and return the required JSON.\n`;
   return ctx;
 }
@@ -639,6 +652,7 @@ export function buildPlanContext(plan, history = []) {
     .map((r) => { const x = recText(EN, r, "plan"); return `  [rec] ${x.action}: ${x.why}`; })
     .join("\n") || "  (none)";
 
+  ctx += `\n\nEVIDENCE (cite by id in "sources")\n${evidenceBlock(PROMPT_EVIDENCE.plan)}`;
   ctx += `\n\nThis race has not happened yet, so there is nothing to diagnose: return an empty "findings" array. The headline names the single thing most likely to decide this race for this athlete. The recommendations are what they should do about it — specific to this course, this forecast, and this athlete's demonstrated pattern of limiters, not generic race advice.\n`;
   return ctx;
 }

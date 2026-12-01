@@ -2487,6 +2487,16 @@ exports[`RacePlanForm > builds the plan from everything on the form > plan 1`] =
     "verdict": "limiter",
     "wind": 9,
   },
+  "referenceRaces": [
+    {
+      "date": "2026-02-08",
+      "distanceKm": 50,
+      "elevationM": 1640,
+      "finishTime": "5:48:12",
+      "id": "<id>",
+      "name": "Tunkhannock Trail 50K",
+    },
+  ],
   "schedule": {
     "cutoffRisk": false,
     "finishClock": "14:12",

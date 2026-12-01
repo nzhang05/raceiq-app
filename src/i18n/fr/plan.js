@@ -63,7 +63,8 @@ export default {
     genericPaceNote: "Aucune course sélectionnée — allure générique de {{pace}} utilisée.",
     genericPaceRun: "5:00/km",
     genericPaceRide: "25 km/h",
-    referenceNote: "D'après votre meilleur résultat sélectionné : {{name}} ({{finishTime}} sur {{refKm, number}} km), rapporté à {{courseKm, number}} km.",
+    referenceNote: "D'après votre course sélectionnée, {{name}} ({{finishTime}} sur {{refKm, number}} km), rapportée à {{courseKm, number}} km en tenant compte des montées, des descentes et de la température.",
+    referencesNote: "Le milieu de ce que prédisent vos {{count}} courses sélectionnées pour ce parcours ({{low}} à {{high}}), en tenant compte des montées, des descentes et de la température.",
     targetLabel: "Votre objectif (H:MM:SS)",
     targetHint: "Tapez 4:30, 4:30:00 ou 4h30. Votre objectif reste tel quel.",
     useEstimate: "Utiliser le temps suggéré ({{clock}})",
@@ -190,6 +191,7 @@ export default {
       courseProfile: "Profil du parcours",
       conditions: "Conditions est.",
       basedOn: "Basé sur",
+      basedOnCount: "{{count}} courses",
       movingSub: "{{moving}} en mouvement · {{stopped, number}} min à l'arrêt",
     },
     profile: {
@@ -201,6 +203,7 @@ export default {
     windSub: "{{wind, number}} km/h de vent",
     genericPace: "Allure générique",
     referenceSub: "{{finishTime}} / {{distanceKm, number}} km",
+    referencesSub: "Milieu de leurs prédictions",
     course: {
       title: "Parcours",
       showElevation: "Afficher le profil",
@@ -439,6 +442,7 @@ export default {
       conditionsValue: "{{tempC, number}} °C{{windPart}}",
       windPart: ", {{wind, number}} km/h de vent",
       basedOnValue: "{{name}} ({{finishTime}} / {{distanceKm, number}} km)",
+      basedOnCountValue: "{{count}} courses (milieu de leurs prédictions)",
       genericPace: "Allure générique",
     },
     summaryHeading: "Résumé",

@@ -1,5 +1,5 @@
 import { heatPenalty, simulateHistoricalWeather, isNetworkBlockedError } from "./weather.js";
-import { runningCostMultiplier, cyclingCostMultiplier } from "./pace.js";
+import { runningCostMultiplier, cyclingCostMultiplier, hasElevationData } from "./pace.js";
 import { fuelingBenchmarks, personalizeFueling } from "./fueling.js";
 import { buildCarryPlan, buildPacingSections, buildRoutePoints, sanitizeAidStations, totalStopMinutes, DEFAULT_POINT_LABELS } from "./aidStations.js";
 import { buildSchedule } from "./schedule.js";
@@ -48,28 +48,103 @@ function referencePool(sport, allRaces) {
   return allRaces.filter((r) => r.sport === sport && r.finishTime && r.distanceKm > 0 && parseClockToMinutes(r.finishTime) > 0);
 }
 
-// What one reference race says this course would take, before heat: Riegel's
-// exponent for runs (linear for rides), plus a minute per 100 m of extra climb.
-function predictFromRace(gpxData, sport, ref) {
-  const refMin = parseClockToMinutes(ref.finishTime);
-  const refDist = ref.distanceKm;
-  let est = isCyclingSport(sport)
-    ? (refMin / refDist) * gpxData.distanceKm
-    : refMin * Math.pow(gpxData.distanceKm / refDist, 1.06);
-  const elevDiff = (gpxData.elevationM || 0) / gpxData.distanceKm - (ref.elevationM || 0) / refDist;
-  // +1 min per 100m of total additional elevation gain (standard trail running adjustment)
-  if (elevDiff > 0) est += (elevDiff / 100) * gpxData.distanceKm;
-  return est;
+/*
+  Effort distance: how far a course "really" is once climbing and descending
+  are counted (spec, section 6.1).
+
+  With per-split elevation, each split's length is weighted by the energy
+  cost of its grade, the same curve grade-adjusted pace uses (Minetti 2002,
+  anchored to Strava's model: runningCostMultiplier). The first split is
+  measured from the start at flat cost, since its starting elevation isn't
+  known. Without elevation detail, it falls back to ITRA's km-effort: one
+  extra km per 100 m of climbing. A reference race and the course are always
+  measured the same way, so the ratio between them is fair: if either lacks
+  per-split elevation, or their splits are spaced very differently, both use
+  km-effort.
+*/
+export function effortKm(entity, sport, method = null) {
+  const splits = entity.splits ?? [];
+  const distanceKm = entity.distanceKm || 0;
+  const canGrade = splits.length > 1 && hasElevationData(splits);
+  if ((method ?? (canGrade ? "grade" : "kmEffort")) === "grade" && canGrade) {
+    const cost = isCyclingSport(sport) ? cyclingCostMultiplier : runningCostMultiplier;
+    let km = splits[0].km > 0 ? splits[0].km : 0;
+    for (let i = 1; i < splits.length; i++) {
+      const seg = splits[i].km - splits[i - 1].km;
+      if (!(seg > 0)) continue;
+      const rise = (Number(splits[i].elevM) || 0) - (Number(splits[i - 1].elevM) || 0);
+      km += seg * cost((rise / (seg * 1000)) * 100);
+    }
+    // Splits may stop short of the official distance; count the rest as flat.
+    const covered = splits[splits.length - 1].km;
+    if (distanceKm > covered) km += distanceKm - covered;
+    return { km, method: "grade" };
+  }
+  return { km: distanceKm + (entity.elevationM || 0) / 100, method: "kmEffort" };
 }
 
+// The same method for both, so their ratio is like for like. Grade cost needs
+// elevation on both and similar split spacing: over a long split, ups and
+// downs cancel out and climbing is undercounted, so an 8 km-split race can't
+// be compared by grade with a 1 km-split course.
+function splitSpacing(x) {
+  const s = x.splits;
+  return (s[s.length - 1].km - (s[0].km > 0 ? 0 : s[0].km)) / (s[0].km > 0 ? s.length : s.length - 1);
+}
+function sharedMethod(a, b) {
+  const g = (x) => (x.splits?.length ?? 0) > 1 && hasElevationData(x.splits);
+  if (!g(a) || !g(b)) return "kmEffort";
+  const ratio = splitSpacing(a) / splitSpacing(b);
+  return ratio <= 1.5 && ratio >= 1 / 1.5 ? "grade" : "kmEffort";
+}
+
+/*
+  What one reference race says this course would take (spec, section 6.1).
+  Its time is first brought back to ideal conditions (removing the heat
+  penalty of its own temperature), then scaled by effort distance with
+  Riegel's exponent (1.06 for runs; linear for rides), then the forecast's
+  heat penalty is applied. Riegel is calibrated up to the half marathon and
+  runs fast beyond it (Vickers 2016); the phase 2 backtest will measure how
+  far off this is for each athlete.
+*/
+export function predictFromRace(gpxData, sport, ref, plannedTempC = null) {
+  const refMin = parseClockToMinutes(ref.finishTime);
+  const method = sharedMethod(ref, gpxData);
+  const refEffort = effortKm(ref, sport, method).km;
+  const courseEffort = effortKm(gpxData, sport, method).km;
+  if (!(refMin > 0) || !(refEffort > 0) || !(courseEffort > 0)) return null;
+  const ideal = refMin / (1 + heatPenalty(ref.tempC));
+  const exponent = isCyclingSport(sport) ? 1 : 1.06;
+  const scaled = ideal * Math.pow(courseEffort / refEffort, exponent);
+  return scaled * (1 + (plannedTempC != null ? heatPenalty(plannedTempC) : 0));
+}
+
+function median(xs) {
+  const s = [...xs].sort((a, b) => a - b);
+  const m = Math.floor(s.length / 2);
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+}
+
+/*
+  The engine's estimate: the median of what every selected same-sport race
+  predicts (spec, section 6). The median, rather than the best race, so one
+  great or terrible day doesn't decide it. With no same-sport race, a generic
+  pace over the effort distance. Returns each race's prediction too, for the
+  note in the form and, in phase 2, for Claude and the check.
+*/
 export function estimateTargetTime(gpxData, sport, plannedWeather, allRaces) {
-  const pool = referencePool(sport, allRaces);
-  // The headline uses one race: the athlete's best by percentile.
-  const ref = pool.length ? [...pool].sort((a, b) => b.percentile - a.percentile)[0] : null;
-  const base = ref ? predictFromRace(gpxData, sport, ref) : (isCyclingSport(sport) ? 60 / 25 : 5.0) * gpxData.distanceKm;
-  const penalty = plannedWeather?.tempC != null ? heatPenalty(plannedWeather.tempC) : 0;
-  const minutes = Math.round(base * (1 + penalty));
-  return { minutes, clock: minutesToClock(minutes), referenceRace: ref };
+  const tempC = plannedWeather?.tempC ?? null;
+  const predictions = referencePool(sport, allRaces)
+    .map((race) => ({ race, minutes: predictFromRace(gpxData, sport, race, tempC) }))
+    .filter((p) => Number.isFinite(p.minutes));
+  let minutes;
+  if (predictions.length) {
+    minutes = Math.round(median(predictions.map((p) => p.minutes)));
+  } else {
+    const genericPace = isCyclingSport(sport) ? 60 / 25 : 5.0;
+    minutes = Math.round(genericPace * effortKm(gpxData, sport).km * (1 + (tempC != null ? heatPenalty(tempC) : 0)));
+  }
+  return { minutes, clock: minutesToClock(minutes), predictions, method: predictions.length ? "median" : "generic" };
 }
 
 /*
@@ -91,6 +166,8 @@ export function estimateTargetTime(gpxData, sport, plannedWeather, allRaces) {
 export const RANGE_MIN_RACES = 3;
 const DEFAULT_BAND = { road: 0.04, offRoad: 0.07 };
 const MIN_BAND = 0.02;
+// The widest range an athlete is shown (owner's decision; spec, section 6.3).
+export const MAX_BAND = 0.07;
 
 export const isOffRoad = (sport) => sport === "Trail Running" || sport === "Gravel Cycling";
 
@@ -106,13 +183,13 @@ function quantile(sorted, q) {
 export function estimateGoalRange(gpxData, sport, targetMinutes, allRaces) {
   if (!gpxData?.distanceKm || !(targetMinutes > 0)) return null;
   const pool = referencePool(sport, allRaces);
+  // Heat scales every prediction by the same factor, so it drops out of the ratios.
+  const preds = pool.map((r) => predictFromRace(gpxData, sport, r)).filter(Number.isFinite).sort((a, b) => a - b);
   let fast, slow, source;
-  if (pool.length >= RANGE_MIN_RACES) {
-    // Heat scales every prediction by the same factor, so it drops out of the ratios.
-    const preds = pool.map((r) => predictFromRace(gpxData, sport, r)).sort((a, b) => a - b);
-    const median = quantile(preds, 0.5);
-    fast = quantile(preds, 0.25) / median;
-    slow = quantile(preds, 0.75) / median;
+  if (preds.length >= RANGE_MIN_RACES) {
+    const mid = quantile(preds, 0.5);
+    fast = quantile(preds, 0.25) / mid;
+    slow = quantile(preds, 0.75) / mid;
     source = "races";
   } else {
     const band = isOffRoad(sport) ? DEFAULT_BAND.offRoad : DEFAULT_BAND.road;
@@ -120,13 +197,13 @@ export function estimateGoalRange(gpxData, sport, targetMinutes, allRaces) {
     slow = 1 + band;
     source = "default";
   }
-  fast = Math.min(fast, 1 - MIN_BAND);
-  slow = Math.max(slow, 1 + MIN_BAND);
+  fast = Math.max(1 - MAX_BAND, Math.min(fast, 1 - MIN_BAND));
+  slow = Math.min(1 + MAX_BAND, Math.max(slow, 1 + MIN_BAND));
   return {
     aggressiveMinutes: Math.round(targetMinutes * fast),
     conservativeMinutes: Math.round(targetMinutes * slow),
     source,
-    raceCount: pool.length,
+    raceCount: preds.length,
   };
 }
 
@@ -258,6 +335,9 @@ export function buildRacePlan(gpxData, sport, weather, targetMinutes, allRaces, 
 
   const sameSportRaces = allRaces.filter((r) => r.sport === sport && r.finishTime);
   const referenceRace = sameSportRaces.sort((a, b) => b.percentile - a.percentile)[0] ?? null;
+  // Every race the estimate drew on (the median of their predictions), for the
+  // "Based on" card and the coach.
+  const referenceRaces = referencePool(sport, allRaces).map(({ id, name, finishTime, distanceKm, elevationM, date }) => ({ id, name, finishTime, distanceKm, elevationM, date }));
 
   // Each end of the goal range is the same plan solved for a different target.
   // Only what changes with the target is kept, so the course isn't stored three times.
@@ -307,6 +387,7 @@ export function buildRacePlan(gpxData, sport, weather, targetMinutes, allRaces, 
     carryPlan,
     recommendations: recs,
     referenceRace,
+    referenceRaces,
     weather,
     range: goalRange,
   };

@@ -164,17 +164,9 @@ export const REGISTRY = {
     citation: "RaceIQ rule: heat is flagged when the race reached 24 °C, warmed by 3 °C or more, and faded.",
     url: null, kind: "heuristic", claims: { hot_c: 24, rise_c: 3 },
   },
-  "raceiq-heat-penalty": {
-    citation: "RaceIQ rule: 2% slower per °C above 20 °C.",
-    url: null, kind: "heuristic", claims: { onset_c: 20, pct_per_c: 2 },
-  },
   "raceiq-climb-threshold": {
     citation: "RaceIQ rule: climbs are matched when grade-adjusted pace on them is within 8% of the flats.",
     url: null, kind: "heuristic", claims: { matched_pct: 8 },
-  },
-  "raceiq-climb-minute": {
-    citation: "RaceIQ rule: one minute per 100 m of climbing beyond the reference race.",
-    url: null, kind: "heuristic", claims: { min_per_100m: 1 },
   },
   "raceiq-stop-threshold": {
     citation: "RaceIQ rule: stops are flagged at 3 minutes or more and 5% or more of the race.",
@@ -207,7 +199,7 @@ export const RULE_EVIDENCE = {
   "heat.cool": HEAT,
   "rec.heatPlan": ["mantzios2022", "ely2007"],
   "rec.heatStart": ["mantzios2022", "ely2007"],
-  "rec.preCool": ["mantzios2022", "raceiq-heat-penalty"],
+  "rec.preCool": ["mantzios2022", "ely2007"],
 
   "fuel.light": CARBS,
   "fuel.matched": CARBS,
@@ -235,7 +227,7 @@ export const RULE_EVIDENCE = {
 };
 
 export const PLAN_EVIDENCE = {
-  target: ["riegel1981", "vickers2016", "raceiq-climb-minute", "raceiq-heat-penalty"],
+  target: ["riegel1981", "vickers2016", "minetti2002", "itra", "mantzios2022"],
   carbs: CARBS,
   sodium: ["raceiq-sodium-formula", "baker2016", "mccubbin2023"],
   fluids: ["raceiq-fluid-formula", "acsm2007", "hewbutler2015"],

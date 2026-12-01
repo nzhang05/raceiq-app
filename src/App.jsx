@@ -205,7 +205,6 @@ const FONT_IMPORT = (
        match classNames in App, RaceList, RaceDebrief, Compare and the forms. */
     @media (max-width: 640px) {
       .app-header-actions { gap: 8px !important; }
-      .fuel-items-extra { grid-template-columns: 1fr !important; }
       /* The sections move to the bottom tab bar. */
       .app-tabs { display: none !important; }
       .app-header-row { min-height: 56px !important; padding: 0 16px !important; }
@@ -266,6 +265,11 @@ const FONT_IMPORT = (
       .compare-row { min-width: 500px; }
       .weather-lookup { flex-wrap: wrap; }
       .weather-lookup > button { flex: 1 1 100% !important; }
+    }
+
+    /* "What I ate" (AddRaceForm): its two extra fields stack on phones. */
+    @media (max-width: 640px) {
+      .fuel-items-extra { grid-template-columns: 1fr !important; }
     }
 
     @media (prefers-reduced-motion: reduce) {

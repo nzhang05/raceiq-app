@@ -8,13 +8,14 @@ describe("demoConfig", () => {
     expect(demoConfig({ VITE_DEMO_MODE: "true" }).enabled).toBe(true);
   });
 
-  it("allows live calls only when both budgets are positive", () => {
+  it("allows live calls when the global budget is positive; the per-visitor cap is optional", () => {
     const on = { VITE_DEMO_MODE: "true" };
     expect(demoConfig(on).live).toBe(false);
     expect(demoConfig({ ...on, DEMO_AI_PER_CLIENT_PER_DAY: "5" }).live).toBe(false);
-    expect(demoConfig({ ...on, DEMO_AI_PER_CLIENT_PER_DAY: "5", DEMO_AI_GLOBAL_PER_DAY: "-1" }).live).toBe(false);
+    expect(demoConfig({ ...on, DEMO_AI_GLOBAL_PER_DAY: "-1" }).live).toBe(false);
+    expect(demoConfig({ ...on, DEMO_AI_GLOBAL_PER_DAY: "30" }).live).toBe(true);
     expect(demoConfig({ ...on, DEMO_AI_PER_CLIENT_PER_DAY: "5", DEMO_AI_GLOBAL_PER_DAY: "100" }).live).toBe(true);
-    expect(demoConfig({ DEMO_AI_PER_CLIENT_PER_DAY: "5", DEMO_AI_GLOBAL_PER_DAY: "100" }).live).toBe(false);
+    expect(demoConfig({ DEMO_AI_GLOBAL_PER_DAY: "100" }).live).toBe(false);
   });
 });
 
@@ -43,9 +44,15 @@ describe("demo budget", () => {
     expect(check("c", cfg, Date.parse("2026-11-26T00:00:01Z")).ok).toBe(true);
   });
 
-  it("refuses everything when a budget is zero", () => {
-    expect(createDemoBudget()("a", { perClient: 0, global: 10 }, t0).ok).toBe(false);
+  it("refuses everything when the global budget is zero", () => {
     expect(createDemoBudget()("a", { perClient: 10, global: 0 }, t0).ok).toBe(false);
+  });
+
+  it("has no per-visitor cap when perClient is 0; the global cap still holds", () => {
+    const check = createDemoBudget();
+    const cfg = { perClient: 0, global: 3 };
+    expect([1, 2, 3].map((i) => check("a", cfg, t0 + i).ok)).toEqual([true, true, true]);
+    expect(check("a", cfg, t0 + 4)).toMatchObject({ ok: false, reason: "global" });
   });
 });
 

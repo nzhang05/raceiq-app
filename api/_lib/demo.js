@@ -6,12 +6,16 @@
   on. Instead an unauthenticated request is allowed only when the operator has
   explicitly granted a budget, and only within it:
 
-    DEMO_AI_PER_CLIENT_PER_DAY   live calls one visitor may make per rolling 24h
     DEMO_AI_GLOBAL_PER_DAY       live calls the whole deployment may make per UTC day
+    DEMO_AI_PER_CLIENT_PER_DAY   optional: live calls one visitor may make per
+                                 rolling 24h; unset or 0 means no per-visitor cap
 
-  Both default to 0, which means the demo never spends a token: the AI surfaces
-  replay recorded responses for the sample athlete (src/demo/recordings) and
-  anything else falls back to the deterministic engine.
+  The global budget defaults to 0, which means the demo never spends a token:
+  the AI surfaces replay recorded responses for the sample athlete
+  (src/demo/recordings) and anything else falls back to the deterministic
+  engine. Visitors are limited by how many races they can add (the browser's
+  VITE_DEMO_MAX_RACES, src/lib/demo.js) rather than per call (owner's
+  decision; docs/spec-evidence-based-coaching.md, section 11).
 
   The counters are in memory, so like rateLimit.js they are per serverless
   instance — a cold start resets them and parallel instances each keep their
@@ -42,7 +46,7 @@ export function demoConfig(env = process.env) {
   const enabled = env.VITE_DEMO_MODE === "true";
   const perClient = nonNegativeInt(env.DEMO_AI_PER_CLIENT_PER_DAY);
   const global = nonNegativeInt(env.DEMO_AI_GLOBAL_PER_DAY);
-  return { enabled, perClient, global, live: enabled && perClient > 0 && global > 0 };
+  return { enabled, perClient, global, live: enabled && global > 0 };
 }
 
 // The visitor's address, hashed: it is only ever a counter key, so there is no
@@ -76,8 +80,10 @@ export function createDemoBudget() {
       return { ok: false, reason: "global", retryAfter: Math.ceil((nextUtcMidnight - now) / 1000) };
     }
 
+    if (!(global > 0)) return { ok: false, reason: "global", retryAfter: 0 };
+
     const recent = (perClientHits.get(key) || []).filter((t) => now - t < DAY_MS);
-    if (recent.length >= perClient) {
+    if (perClient > 0 && recent.length >= perClient) {
       perClientHits.set(key, recent);
       return { ok: false, reason: "client", retryAfter: Math.ceil((DAY_MS - (now - recent[0])) / 1000) };
     }
@@ -91,7 +97,7 @@ export function createDemoBudget() {
         if (!times.some((t) => now - t < DAY_MS)) perClientHits.delete(k);
       }
     }
-    return { ok: true, remaining: perClient - recent.length };
+    return { ok: true, remaining: perClient > 0 ? perClient - recent.length : null };
   };
 }
 

@@ -39,3 +39,13 @@ describe("demo replay", () => {
     expect(replayCoach({ suggestion: null, races: sample, locale: "en" })).toBeNull();
   });
 });
+
+describe("demo race limit", async () => {
+  const { demoRaceLimitReached, DEMO_MAX_RACES } = await import("../lib/demo.js");
+  it("lets a demo visitor add up to the limit (3 by default), and never limits anyone else", () => {
+    expect(DEMO_MAX_RACES).toBe(3);
+    expect(demoRaceLimitReached(2, true, 3)).toBe(false);
+    expect(demoRaceLimitReached(3, true, 3)).toBe(true);
+    expect(demoRaceLimitReached(50, false, 3)).toBe(false);
+  });
+});

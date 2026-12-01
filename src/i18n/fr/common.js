@@ -48,6 +48,10 @@ export default {
     banner: "Vous explorez les courses d'un athlète exemple. Ce que vous ajoutez reste dans ce navigateur.",
     reset: "Réinitialiser la démo",
     resetConfirm: "Supprimer ce que vous avez ajouté et revenir à l'athlète exemple ?",
+    raceLimitTitle: "La limite de courses de la démo",
+    raceLimitBody_one: "La démo vous permet d'ajouter {{count}} course. Supprimez-la pour en ajouter une autre, ou réinitialisez la démo.",
+    raceLimitBody_other: "La démo vous permet d'ajouter {{count}} courses. Supprimez-en une pour en ajouter une autre, ou réinitialisez la démo.",
+    raceLimitBack: "Retour aux courses",
   },
 
   actions: {

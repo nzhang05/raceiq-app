@@ -16,6 +16,14 @@
 */
 export const isDemo = import.meta.env.VITE_DEMO_MODE === "true";
 
+// How many races of their own a demo visitor can add (owner's decision: the
+// demo limits visitors by races, not by AI calls). VITE_DEMO_MAX_RACES
+// overrides it.
+export const DEMO_MAX_RACES = Number(import.meta.env.VITE_DEMO_MAX_RACES) > 0 ? Number(import.meta.env.VITE_DEMO_MAX_RACES) : 3;
+
+// True when a demo visitor has added as many races as the demo allows.
+export const demoRaceLimitReached = (customRaceCount, demo = isDemo, max = DEMO_MAX_RACES) => demo && customRaceCount >= max;
+
 // Everything RaceIQ keeps in localStorage is namespaced "raceiq:". A demo reset
 // clears it so the visitor is back to the untouched sample athlete.
 export function resetDemoData() {

@@ -203,6 +203,18 @@ export default {
       hint: "Faites glisser pour voir comment l'allure, les heures de passage et la nutrition changent avec votre temps final.",
       rebuild: "Reconstruisez ce plan pour essayer d'autres temps : il a été enregistré avant que RaceIQ conserve ce qu'il faut pour cela.",
     },
+    scrub: {
+      hint: "Pointez la carte ou le profil (ou touchez et faites glisser) pour voir où vous en serez.",
+      where: "Point",
+      elapsed: "Temps écoulé",
+      clock: "Heure",
+      clockDay_one: "{{clock}} le lendemain",
+      clockDay_other: "{{clock}} (+{{count}} jours)",
+      carbs: "Glucides pris",
+      next: "Prochain ravito",
+      nextValue: "{{name}} dans {{km, number}} km",
+      nextFinish: "Arrivée",
+    },
     range: {
       label: "Afficher le plan",
       aggressive: "Ambitieux",

@@ -23,6 +23,12 @@ export default function ElevationProfile({
   onRemove,
   colorByGradient = false,
   readOnly = false,
+  // Linked scrubbing on the plan page (docs/design-interactive-plan.md): the
+  // km under the pointer is owned by the page and shared with the map. With
+  // `onScrub`, hover, touch-drag and the arrow keys move it.
+  scrubKm = null,
+  onScrub = null,
+  scrubLabel = "",
 }) {
   const { t } = useTranslation();
   const [svgRef, W] = useChartWidth(640);
@@ -36,6 +42,9 @@ export default function ElevationProfile({
 
   const [dragId, setDragId] = useState(null);
   const [hoverKm, setHoverKm] = useState(null);
+  const linked = typeof onScrub === "function";
+  const cursorKm = linked ? scrubKm : hoverKm;
+  const setCursor = (km) => (linked ? onScrub(km) : setHoverKm(km));
 
   // Elevation points, anchored to km 0 and the finish so the band spans the plot.
   const points = useMemo(() => {
@@ -133,9 +142,9 @@ export default function ElevationProfile({
         <span style={{ color: T.green }}>+{elevationM} m</span>
         <span style={{ color: T.inkDim }}>{t("elevation.altRange", { min: Math.round(minElev), max: Math.round(maxElev) })}</span>
         <span style={{ marginLeft: "auto", color: T.inkDim, fontSize: 11 }}>
-          {hoverKm != null
-            ? t("elevation.hoverReadout", { km: hoverKm, elev: Math.round(elevAtKm(hoverKm)), grade: gradeAtKm(hoverKm) })
-            : t(readOnly ? "elevation.hintReadOnly" : "elevation.hint")}
+          {cursorKm != null
+            ? t("elevation.hoverReadout", { km: cursorKm, elev: Math.round(elevAtKm(cursorKm)), grade: gradeAtKm(cursorKm) })
+            : t(linked ? "elevation.hintScrub" : readOnly ? "elevation.hintReadOnly" : "elevation.hint")}
         </span>
       </div>
 
@@ -144,9 +153,33 @@ export default function ElevationProfile({
         viewBox={`0 0 ${W} ${H}`}
         width="100%"
         height={H}
-        style={{ display: "block", cursor: readOnly ? "default" : "crosshair" }}
-        onMouseMove={(e) => setHoverKm(kmFromClientX(e.clientX))}
-        onMouseLeave={() => setHoverKm(null)}
+        // Linked: a focusable slider over the course, so the keyboard and
+        // screen readers can scrub too (←/→ one km, Shift for five, Home/End).
+        {...(linked ? {
+          tabIndex: 0,
+          role: "slider",
+          "aria-label": t("elevation.scrubLabel"),
+          "aria-valuemin": 0,
+          "aria-valuemax": distanceKm,
+          "aria-valuenow": cursorKm ?? 0,
+          "aria-valuetext": cursorKm != null ? scrubLabel : t("elevation.hintScrub"),
+          onKeyDown: (e) => {
+            const stepKm = e.shiftKey ? 5 : 1;
+            const at = cursorKm ?? 0;
+            const next = { ArrowRight: at + stepKm, ArrowUp: at + stepKm, ArrowLeft: at - stepKm, ArrowDown: at - stepKm, Home: 0, End: distanceKm }[e.key];
+            if (e.key === "Escape") { onScrub(null); return; }
+            if (next == null) return;
+            e.preventDefault();
+            onScrub(Math.max(0, Math.min(distanceKm, Math.round(next * 10) / 10)));
+          },
+          // Touch: a horizontal drag scrubs; vertical swipes still scroll the page.
+          onPointerDown: (e) => { if (e.pointerType !== "mouse") onScrub(kmFromClientX(e.clientX)); },
+          onPointerMove: (e) => { if (e.pointerType !== "mouse" && e.buttons) onScrub(kmFromClientX(e.clientX)); },
+        } : {})}
+        className={linked ? "profile-scrub" : undefined}
+        style={{ display: "block", cursor: readOnly ? "default" : "crosshair", touchAction: linked ? "pan-y" : undefined, outlineOffset: -2 }}
+        onMouseMove={(e) => setCursor(kmFromClientX(e.clientX))}
+        onMouseLeave={() => setCursor(null)}
       >
         <defs>
           <linearGradient id="elev-band" x1="0" y1="0" x2="0" y2="1">
@@ -180,9 +213,12 @@ export default function ElevationProfile({
           />
         )}
 
-        {/* Hover guide */}
-        {hoverKm != null && dragId == null && (
-          <line x1={x(hoverKm)} y1={padT} x2={x(hoverKm)} y2={padT + plotH} stroke={T.paper} strokeOpacity="0.14" strokeWidth="1" style={{ pointerEvents: "none" }} />
+        {/* Hover guide; linked, a firmer line and a dot on the profile */}
+        {cursorKm != null && dragId == null && (
+          <g style={{ pointerEvents: "none" }}>
+            <line x1={x(cursorKm)} y1={padT} x2={x(cursorKm)} y2={padT + plotH} stroke={T.paper} strokeOpacity={linked ? 0.45 : 0.14} strokeWidth="1" />
+            {linked && <circle cx={x(cursorKm)} cy={y(elevAtKm(cursorKm))} r="4.5" fill={T.paper} stroke={T.surface} strokeWidth="2" />}
+          </g>
         )}
 
         {/* Segment labels */}

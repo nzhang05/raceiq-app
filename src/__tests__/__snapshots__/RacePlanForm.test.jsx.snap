@@ -2372,8 +2372,6 @@ exports[`RacePlanForm > builds the plan from everything on the form > plan 1`] =
     "name": "Tunkhannock Trail 50K",
     "percentile": 95.2,
     "placement": 11,
-    "rating": 1910,
-    "ratingDelta": 64,
     "routeSketch": [
       [
         20,

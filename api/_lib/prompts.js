@@ -211,7 +211,6 @@ export function buildCoachContext(intent, data, question, contextRaceId) {
       ctx += `Race: ${race.name} (${fmtDate(race.date)})\n`;
       ctx += `Sport: ${race.sport} · ${race.distanceKm}km · +${race.elevationM}m · ${race.surface}\n`;
       ctx += `Finish: ${race.finishTime} (${durationMin} min) · Place: ${race.placement}/${race.field} (${race.percentile}th percentile)\n`;
-      ctx += `RaceIQ Score: ${race.rating} (${race.ratingDelta >= 0 ? "+" : ""}${race.ratingDelta})\n`;
       ctx += `Conditions: ${race.tempC}°C, ${race.humidity}% humidity, ${race.wind}km/h wind${hot ? " — HEAT STRESS (≥24°C)" : ""}\n`;
       ctx += `Pace: first split ${firstPace} → last split ${lastPace} (${drift > 0 ? "+" : ""}${drift}% drift${race.usesGap ? ", grade-adjusted" : ""})\n`;
       if (turnKm) ctx += `Largest pace drop: at km ${turnKm}\n`;
@@ -243,8 +242,8 @@ export function buildCoachContext(intent, data, question, contextRaceId) {
 
     case "trend": {
       const {
-        filtered, insufficient, ratingTrend, percentileTrend,
-        strengthCount, limiterCount, firstRating, lastRating, firstPct, lastPct,
+        filtered, insufficient, percentileTrend,
+        strengthCount, limiterCount, firstPct, lastPct,
       } = data;
       if (insufficient) {
         ctx += `DATA: Only ${filtered.length} race(s) match — at least 2 are needed for a trend. Tell the athlete clearly.\n`;
@@ -252,10 +251,9 @@ export function buildCoachContext(intent, data, question, contextRaceId) {
       }
       ctx += `TREND DATA (${filtered.length} races, oldest→newest):\n`;
       for (const r of filtered) {
-        ctx += `  ${fmtDate(r.date)} · ${r.name}: ${r.percentile}th pct, RaceIQ ${r.rating} [${r.verdict}], ${r.tempC}°C, ${r.distanceKm}km, ${r.surface}\n`;
+        ctx += `  ${fmtDate(r.date)} · ${r.name}: ${r.percentile}th pct [${r.verdict}], ${r.tempC}°C, ${r.distanceKm}km, ${r.surface}\n`;
       }
       ctx += `\nSUMMARY:\n`;
-      ctx += `RaceIQ Score: ${firstRating} → ${lastRating} (${ratingTrend >= 0 ? "+" : ""}${ratingTrend})\n`;
       ctx += `Percentile: ${firstPct}th → ${lastPct}th (${percentileTrend >= 0 ? "+" : ""}${percentileTrend} pts)\n`;
       ctx += `Verdicts: ${strengthCount} strength / ${limiterCount} limiter / ${filtered.length - strengthCount - limiterCount} mixed\n`;
       ctx += `\nIMPORTANT: Account for course and weather variation. Don't equate faster raw times with improved fitness if conditions or course difficulty differ.\n`;

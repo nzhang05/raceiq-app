@@ -314,7 +314,7 @@ function FirstRaceEmptyState({ onAddRace, onPlanRace }) {
 const SORTS = {
   newest: (a, b) => new Date(b.date) - new Date(a.date),
   oldest: (a, b) => new Date(a.date) - new Date(b.date),
-  best: (a, b) => (b.rating ?? 0) - (a.rating ?? 0),
+  best: (a, b) => (b.percentile ?? 0) - (a.percentile ?? 0),
 };
 
 export default function RaceList({ races, onOpen, onAddRace, onPlanRace, onDelete, selectedIds, onToggleSelect, onCompare, onClearSelection }) {

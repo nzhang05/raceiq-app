@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { analyzeSplits, deriveVerdict, derivePercentile, deriveRating, enrichRace } from "../utils/ratings.js";
+import { analyzeSplits, deriveVerdict, derivePercentile, enrichRace } from "../utils/ratings.js";
 import { buildDebrief, toThreeFindings, gatherTrendData } from "../utils/analysis.js";
 import { SEED_RACES } from "../constants.js";
 import { splitsFromPaces } from "./helpers.js";
@@ -76,25 +76,25 @@ describe("sample athlete", () => {
   });
 });
 
-describe("percentile and rating", () => {
+describe("percentile", () => {
   it("derives percentile from placement and field size", () => {
     expect(derivePercentile(1, 100)).toBe(100);
     expect(derivePercentile(51, 100)).toBe(50);
     expect(derivePercentile(null, 100)).toBeNull();
   });
 
-  it("clamps the rating to 1000–3000 and caps the distance bonus at 100 km", () => {
-    expect(deriveRating(0, 0)).toBe(1000);
-    expect(deriveRating(100, 500)).toBe(deriveRating(100, 100));
-    expect(deriveRating(null, 10)).toBe(1500);
-  });
-
-  it("enrichRace fills verdict, rating and GAP from raw input", () => {
+  it("enrichRace fills verdict and GAP from raw input", () => {
     const r = enrichRace({ ...race(), placement: 10, field: 200, splits: splitsFromPaces([6, 6.5], (i) => ({ elevM: i * 50 })), sport: "Trail Running" });
     expect(r.usesGap).toBe(true);
     expect(r.splits[1].gapPace).toBeLessThan(6.5);
     expect(r.percentile).toBe(95.5);
     expect(["strength", "mixed", "limiter"]).toContain(r.verdict);
+  });
+
+  it("enrichRace drops the score races saved before its removal still carry", () => {
+    const r = enrichRace({ ...race(), placement: 10, field: 200, rating: 1842, ratingDelta: -38 });
+    expect(r).not.toHaveProperty("rating");
+    expect(r).not.toHaveProperty("ratingDelta");
   });
 });
 
@@ -163,8 +163,9 @@ describe("gatherTrendData", () => {
   it("needs two races for a trend and reports first-to-last change", () => {
     expect(gatherTrendData([SEED_RACES[0]], null).insufficient).toBe(true);
     const t = gatherTrendData(SEED_RACES, null);
-    expect(t.firstRating).toBe(1830); // Lakefront, the oldest
-    expect(t.lastRating).toBe(1842);  // Brandywine, the newest
-    expect(t.ratingTrend).toBe(12);
+    expect(t.firstPct).toBe(98.6); // Lakefront, the oldest
+    expect(t.lastPct).toBe(92.3);  // Brandywine, the newest
+    expect(t.percentileTrend).toBe(-6.3);
+    expect(t).not.toHaveProperty("ratingTrend");
   });
 });

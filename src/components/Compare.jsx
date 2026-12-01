@@ -90,7 +90,6 @@ export default function CompareView({ races, onBack, onOpenDebrief, onAskCoach }
       { label: t("compare.row.finishTime"), values: sorted.map((r) => r.finishTime), delta: hasDelta ? timeDeltaDisplay(first.finishTime, last.finishTime) : null },
       { label: t("compare.row.percentile"), values: sorted.map((r) => t("compare.percentileShort", { pct: r.percentile })), delta: hasDelta ? numDelta(first.percentile, last.percentile, true) : null },
       { label: t("compare.row.placement"), values: sorted.map((r) => `${r.placement}/${r.field}`), delta: null },
-      { label: t("compare.row.score"), values: sorted.map((r) => r.rating), delta: hasDelta ? numDelta(first.rating, last.rating, true) : null },
       { label: t("compare.row.tempHumidity"), values: sorted.map((r) => `${r.tempC}°C / ${r.humidity}%`), delta: null },
       { label: t("compare.row.verdict"), values: sorted.map((r) => t(`verdict.${verdictKey(r.verdict)}`)), valueColors: sorted.map((r) => verdictColor(r.verdict)), delta: null },
     ];

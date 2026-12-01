@@ -2,7 +2,8 @@ import { useMemo } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { T, R, FONT_DISPLAY, FONT_BODY, FONT_MONO } from "../constants.js";
 import { fmtDate } from "../utils/time.js";
-import { fmtSigned } from "../i18n/format.js";
+import { fmtPace } from "../utils/pace.js";
+import { isCyclingSport } from "../constants.js";
 import { parseClockToMinutes } from "../utils/time.js";
 import { verdictKey } from "../utils/ratings.js";
 import { verdictColor } from "../lib/verdictColor.js";
@@ -62,6 +63,17 @@ export default function RaceDebrief({ race, allRaces, plan, plans = [], onLinkPl
   // Older stored races (and some imports) carry no fueling object at all; the
   // log then shows "—" per field instead of the page failing to render.
   const fueling = race.fueling ?? {};
+
+  // Average pace (speed for rides) over the whole race, stops included.
+  const totalMin = parseClockToMinutes(race.finishTime);
+  const ride = isCyclingSport(race.sport);
+  const avgStat = {
+    label: t(ride ? "debrief.stat.avgSpeed" : "debrief.stat.avgPace"),
+    value: totalMin > 0 && race.distanceKm > 0
+      ? (ride ? t("debrief.stat.speedValue", { kmh: race.distanceKm / (totalMin / 60) }) : fmtPace(totalMin / race.distanceKm))
+      : "—",
+    sub: null, accent: T.paper, hero: false,
+  };
 
   return (
     <div>
@@ -127,12 +139,12 @@ export default function RaceDebrief({ race, allRaces, plan, plans = [], onLinkPl
 
       {/* Key figures. One strip with dividers rather than four bordered boxes:
           with the takeaway cards above, a second row of cards read as noise and
-          left the RaceIQ score with nothing to stand out against. */}
+          left the headline figure with nothing to stand out against. */}
       <div className="stat-strip" style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", border: `1px solid ${T.line}`, background: T.surface, borderRadius: R.lg, overflow: "hidden", marginBottom: 56 }}>
         {[
-          { label: t("debrief.stat.finishTime"), value: race.finishTime, sub: null, accent: T.paper, hero: false },
+          { label: t("debrief.stat.finishTime"), value: race.finishTime, sub: null, accent: T.brass, hero: true },
           { label: t("debrief.stat.placement"), value: `${race.placement}/${race.field}`, sub: t("debrief.percentile", { pct: race.percentile }), accent: T.paper, hero: false },
-          { label: t("debrief.stat.score"), value: race.rating, sub: fmtSigned(race.ratingDelta), accent: T.brass, hero: true },
+          avgStat,
           { label: t("debrief.stat.conditions"), value: `${race.tempC}°C`, sub: t("debrief.humidity", { pct: race.humidity }), accent: T.paper, hero: false },
         ].map(({ label, value, sub, accent, hero }, i) => (
           <div key={label} className="stat-enter" style={{ animationDelay: `${i * 70}ms`, background: hero ? T.sageTint : "transparent", borderLeft: i ? `1px solid ${T.line}` : "none", padding: "18px 20px" }}>
@@ -232,13 +244,6 @@ export default function RaceDebrief({ race, allRaces, plan, plans = [], onLinkPl
                     values={{ durationMin, carbsLabel: bench.carbsLabel }}
                     components={[em, em]}
                   />
-                  {bench.peerAvg != null && (
-                    <Trans
-                      i18nKey="debrief.fuelingContext.peerAvg"
-                      values={{ sport: t(`sport.${race.sport}`).toLowerCase(), peerAvg: bench.peerAvg }}
-                      components={[em, em]}
-                    />
-                  )}
                   . {t(bench.rationaleKey, { ns: "plan" })}
                 </div>
               );

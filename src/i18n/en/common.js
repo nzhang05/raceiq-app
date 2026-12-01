@@ -236,7 +236,7 @@ export default {
     eyebrowEdit: "Edit race",
     titleAdd: "Enter race data",
     titleEdit: "Edit race data",
-    intro: "Add what you have. RaceIQ derives your percentile, score, and verdict from these numbers, and writes the debrief from your splits and conditions.",
+    intro: "Add what you have. RaceIQ derives your percentile and verdict from these numbers, and writes the debrief from your splits and conditions.",
 
     fromPlan: "Logging the race you planned as {{name}}. Name, sport, date and distance come from the plan, and the race will be linked to it when you save.",
     import: {
@@ -342,7 +342,9 @@ export default {
     stat: {
       finishTime: "Finish time",
       placement: "Placement",
-      score: "RaceIQ score",
+      avgPace: "Average pace",
+      avgSpeed: "Average speed",
+      speedValue: "{{kmh, number(maximumFractionDigits: 1)}} km/h",
       conditions: "Conditions",
     },
     percentile: "{{pct, number(maximumFractionDigits: 1)}}th percentile",
@@ -439,7 +441,6 @@ export default {
       // sentence requires.
       notRequired: "At this duration ({{durationMin, number}} min), exogenous carbohydrate is <1>not required</1> — glycogen stores are sufficient. Water is the main priority.",
       target: "For {{durationMin, number}}-minute efforts, the evidence-backed carbohydrate target is <1>{{carbsLabel}}</1>",
-      peerAvg: " (athletes at your level in {{sport}} average <1>{{peerAvg, number}}g/hr</1>)",
     },
     recommendations: {
       title: "Recommendations for next time",
@@ -462,7 +463,6 @@ export default {
       finishTime: "Finish time",
       percentile: "Percentile",
       placement: "Placement",
-      score: "RaceIQ score",
       tempHumidity: "Temp / humidity",
       verdict: "Verdict",
       temp: "Temp",

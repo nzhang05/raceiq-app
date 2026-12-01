@@ -5,6 +5,7 @@ import { fmtDate, fmtTimeOfDay } from "../utils/time.js";
 import { useAuth } from "../context/AuthContext.jsx";
 import { askCoach, CoachApiError } from "../lib/coachApi.js";
 import { isDemo } from "../lib/demo.js";
+import WhyLink from "./WhyLink.jsx";
 import { inputStyle } from "./ui.jsx";
 
 /*
@@ -47,6 +48,9 @@ function CoachMessage({ msg }) {
       <div style={{ maxWidth: "82%", padding: "14px 18px", borderRadius: 4, fontFamily: FONT_BODY, fontSize: 15, lineHeight: 1.65, color: isCoach ? T.ink : T.bg, background: isCoach ? T.bg2 : T.brass, border: isCoach ? `1px solid ${T.line}` : "none", whiteSpace: "pre-wrap" }}>
         {msg.content}
       </div>
+      {isCoach && msg.evidence?.length > 0 && (
+        <div style={{ marginTop: 8 }}><WhyLink sources={msg.evidence} /></div>
+      )}
       {isCoach && msg.sources?.length > 0 && !OOS_INTENTS.has(msg.intentCategory) && (
         <div style={{ marginTop: 8, display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
           <span style={{ fontFamily: FONT_MONO, fontSize: 12.5, color: T.inkDim, letterSpacing: 0.1 }}>{t("basedOn")}</span>
@@ -129,6 +133,8 @@ export default function CoachView({ races, contextRace, onBack }) {
         content: res.answer,
         timestamp: new Date().toISOString(),
         sources,
+        // Studies the coach said it relied on, already checked by the API.
+        evidence: res.evidence || [],
         intentCategory: res.intent,
         recorded: Boolean(res.recorded),
       }]);

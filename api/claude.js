@@ -21,7 +21,8 @@ import { authenticate } from "./_lib/auth.js";
 import { checkRateLimit } from "./_lib/rateLimit.js";
 import { demoConfig, clientKey, checkDemoBudget, demoBodyProblem, DEMO_LIMITS } from "./_lib/demo.js";
 import { prepareEstimate, prepareNutrition } from "../src/evidence/prepare.js";
-import { checkEstimate, checkNutrition } from "../src/evidence/checks.js";
+import { checkEstimate, checkNutrition, filterSources, splitCoachSources } from "../src/evidence/checks.js";
+import { PROMPT_EVIDENCE } from "../src/evidence/registry.js";
 import { checkGrounding } from "../src/utils/grounding.js";
 import { fmtClock } from "../src/utils/clock.js";
 import { callClaude, callClaudeJson, ClaudeError, isClaudeConfigured } from "./_lib/anthropic.js";
@@ -154,10 +155,16 @@ export async function handleCoach({ question, races = [], contextRaceId = null, 
     effort: "low", // conversational answers; the analysis is already computed
   });
 
+  // The coach names the EVIDENCE it used on a last "Sources:" line; it's
+  // removed from the answer and only ids it was given are kept.
+  const { answer, ids } = splitCoachSources(text);
+  const { kept, dropped } = filterSources(ids, PROMPT_EVIDENCE.coach);
+  if (dropped.length) console.warn("[api/claude] coach cited unknown sources:", dropped.join(", "));
   return {
-    answer: text,
+    answer,
     intent: intent.category,
     sourceRaceIds: sourceRaceIds(intent, data),
+    evidence: kept,
     usage,
   };
 }
@@ -254,6 +261,15 @@ export async function handleNarrative(body, kind) {
     maxTokens: 16000,
   });
 
+  // Keep only sources Claude was given (its EVIDENCE block); log the rest.
+  const allowed = PROMPT_EVIDENCE[kind === "plan" ? "plan" : "debrief"];
+  const dropped = [];
+  for (const item of [...(data.findings ?? []), ...(data.recommendations ?? [])]) {
+    const r = filterSources(item.sources, allowed);
+    item.sources = r.kept;
+    dropped.push(...r.dropped);
+  }
+  if (dropped.length) console.warn("[api/claude] narrative cited unknown sources:", dropped.join(", "));
   return { narrative: data, usage };
 }
 

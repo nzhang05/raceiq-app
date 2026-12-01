@@ -234,3 +234,15 @@ export function evidenceFor(key) {
 }
 
 export const isHeuristic = (id) => REGISTRY[id]?.kind === "heuristic";
+
+/*
+  The EVIDENCE block each AI surface receives (spec, section 8). Claude may
+  state a guideline, threshold or mechanism only when one of these supports
+  it, and cites it by id; the API drops any id it wasn't given.
+*/
+export const PROMPT_EVIDENCE = {
+  debrief: ["jeukendrup2014", "tiller2019", "hewbutler2015", "baker2016", "mantzios2022", "ely2007", "smyth2018", "smyth2021", "minetti2002", "genitrini2022"],
+  plan: ["jeukendrup2014", "tiller2019", "viribay2020", "hewbutler2015", "acsm2007", "guest2021", "mantzios2022", "smyth2018", "minetti2002", "itra"],
+  coach: ["jeukendrup2014", "tiller2019", "miall2018", "hewbutler2015", "guest2021", "mantzios2022", "ely2007", "smyth2018", "smyth2021", "minetti2002", "vickers2016", "blythe2016"],
+};
+

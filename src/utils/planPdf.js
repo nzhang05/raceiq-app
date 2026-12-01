@@ -61,7 +61,7 @@ export function buildPlanHtml(plan, kit, t, lang = "en") {
           <td>${esc(P(`segment.${s.label}`))}</td>
         </tr>`).join("");
 
-  const srcTag = (s) => (s === "manual" ? P("source.manualTag") : s === "history" ? P("source.historyTag") : "");
+  const srcTag = (s) => (s === "manual" ? P("source.manualTag") : s === "history" ? P("source.historyTag") : s === "ai" ? P("source.aiTag") : "");
   const nutritionRows = [
     [P("pdf.carbsPerHr"), nutrition.carbsPerHr, nutrition.sources?.carbs],
     [P("pdf.sodiumPerHr"), `${nutrition.sodiumMgHr} mg`, nutrition.sources?.sodium],

@@ -1269,6 +1269,8 @@ exports[`RacePlanForm > builds the plan from everything on the form > plan 1`] =
   "movingClock": "7:18:00",
   "movingMinutes": 438,
   "nutrition": {
+    "aiReasons": null,
+    "aiSources": null,
     "basedOnRaces": 1,
     "caffeineMg": 150,
     "caffeineMgPerKg": null,
@@ -1557,6 +1559,8 @@ exports[`RacePlanForm > builds the plan from everything on the form > plan 1`] =
       "movingClock": "6:47:00",
       "movingMinutes": 407,
       "nutrition": {
+        "aiReasons": null,
+        "aiSources": null,
         "basedOnRaces": 1,
         "caffeineMg": 150,
         "caffeineMgPerKg": null,
@@ -2020,6 +2024,8 @@ exports[`RacePlanForm > builds the plan from everything on the form > plan 1`] =
       "movingClock": "7:50:00",
       "movingMinutes": 470,
       "nutrition": {
+        "aiReasons": null,
+        "aiSources": null,
         "basedOnRaces": 1,
         "caffeineMg": 150,
         "caffeineMgPerKg": null,

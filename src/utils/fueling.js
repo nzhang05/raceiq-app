@@ -73,7 +73,11 @@ function mean(nums) {
 //   3. the research benchmark / heat formula (backstop)
 // Carbs are special: history *informs* but the research range still bounds the target,
 // since carb need scales with duration and a short race can't vouch for a long one.
-export function personalizeFueling({ benchmark, history = [], targetMinutes, tempC = 18, manual = {}, bodyMassKg = null }) {
+// `ai` is a nutrition plan Claude produced that passed the engine's checks
+// (src/evidence/checks.js): { carbsPerHr, fluidsMlPerHr, caffeineMgPerKg,
+// reasons, sources }. It ranks below the athlete's own input and above their
+// averaged history, and its reasons and sources travel with the plan.
+export function personalizeFueling({ benchmark, history = [], targetMinutes, tempC = 18, manual = {}, bodyMassKg = null, ai = null }) {
   const withFuel = history.filter((r) => r && r.fueling);
   const sources = {};
   const notes = [];
@@ -103,6 +107,14 @@ export function personalizeFueling({ benchmark, history = [], targetMinutes, tem
   if (manualFluids != null) {
     fluidsMlHr = Math.round(manualFluids);
     sources.fluids = "manual";
+  } else if (ai && ai.fluidsMlPerHr != null) {
+    fluidsMlHr = ai.fluidsMlPerHr;
+    sources.fluids = "ai";
+  } else if (ai) {
+    // Claude chose "drink to thirst": the plan shows that, and the carry maths
+    // use the athlete's own rate or the middle of the range.
+    fluidsMlHr = histFluids != null ? Math.round(histFluids) : FLUID_PLANNING_ML;
+    sources.fluids = "generic";
   } else if (histFluids != null) {
     // What the athlete actually drank. No temperature slope: there's no
     // evidence for one, and drinking to a formula is what causes hyponatremia.
@@ -127,6 +139,9 @@ export function personalizeFueling({ benchmark, history = [], targetMinutes, tem
     if (benchmark.needsCarbs && manualCarbs < benchmark.carbsLow) {
       notes.push({ key: "fuelNote.manualBelowRange", values: { target: carbsTargetNum, low: benchmark.carbsLow, high: benchmark.carbsHigh } });
     }
+  } else if (ai && Number.isFinite(ai.carbsPerHr)) {
+    carbsTargetNum = ai.carbsPerHr;
+    sources.carbs = "ai";
   } else if (!benchmark.needsCarbs) {
     carbsTargetNum = Math.round((benchmark.carbsLow + benchmark.carbsHigh) / 2);
     sources.carbs = "generic";
@@ -172,6 +187,10 @@ export function personalizeFueling({ benchmark, history = [], targetMinutes, tem
     caffeineMg = Math.round(manualCaffeine);
     caffeineMgPerKg = perKg(caffeineMg);
     sources.caffeine = "manual";
+  } else if (ai) {
+    caffeineMgPerKg = ai.caffeineMgPerKg ?? null;
+    caffeineMg = caffeineMgPerKg != null && kg > 0 ? Math.round(caffeineMgPerKg * kg) : null;
+    sources.caffeine = "ai";
   } else if (histCaffeine != null) {
     caffeineMg = Math.round(histCaffeine);
     caffeineMgPerKg = perKg(caffeineMg);
@@ -197,6 +216,9 @@ export function personalizeFueling({ benchmark, history = [], targetMinutes, tem
     caffeineMg,
     caffeineMgPerKg,
     fluidsRangeMl: FLUID_RANGE_ML,
+    // Claude's one-line reasons and sources per item, when its plan was used.
+    aiReasons: ai?.reasons ?? null,
+    aiSources: ai?.sources ?? null,
     rationaleKey: benchmark.rationaleKey,
     carbsLabel: benchmark.carbsLabel,
     sources,

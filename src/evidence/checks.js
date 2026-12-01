@@ -32,3 +32,21 @@ export function checkEstimate(out, prepared, allowedSources) {
 
   return { ok: problems.length === 0, problems };
 }
+
+// The nutrition plan, against what the engine prepared (prepareNutrition).
+// fluidsMlPerHr may be null, meaning "drink to thirst" with no number.
+export function checkNutrition(out, prepared) {
+  const problems = [];
+  const { carbs, fluids, ownFluidsMl, caffeineMgPerKg } = prepared.bounds;
+  if (!within(out?.carbsPerHr, carbs[0], carbs[1])) problems.push("carbsOutsideBounds");
+  const fl = out?.fluidsMlPerHr;
+  if (fl != null) {
+    const own = ownFluidsMl != null && Math.abs(fl - ownFluidsMl) <= ownFluidsMl * 0.1;
+    if (!within(fl, fluids[0], fluids[1]) && !own) problems.push("fluidsOutsideBounds");
+  }
+  if (out?.caffeineMgPerKg != null && !within(out.caffeineMgPerKg, caffeineMgPerKg[0], caffeineMgPerKg[1])) problems.push("caffeineOutsideBounds");
+  const sourceIds = new Set(prepared.evidence);
+  const cited = Object.values(out?.sources ?? {}).flat();
+  if (!cited.length || cited.some((id) => !sourceIds.has(id))) problems.push("unknownSource");
+  return { ok: problems.length === 0, problems };
+}

@@ -20,8 +20,8 @@ import { send, readJsonBody, bearerToken } from "./_lib/http.js";
 import { authenticate } from "./_lib/auth.js";
 import { checkRateLimit } from "./_lib/rateLimit.js";
 import { demoConfig, clientKey, checkDemoBudget, demoBodyProblem, DEMO_LIMITS } from "./_lib/demo.js";
-import { prepareEstimate } from "../src/evidence/prepare.js";
-import { checkEstimate } from "../src/evidence/checks.js";
+import { prepareEstimate, prepareNutrition } from "../src/evidence/prepare.js";
+import { checkEstimate, checkNutrition } from "../src/evidence/checks.js";
 import { checkGrounding } from "../src/utils/grounding.js";
 import { fmtClock } from "../src/utils/clock.js";
 import { callClaude, callClaudeJson, ClaudeError, isClaudeConfigured } from "./_lib/anthropic.js";
@@ -29,6 +29,9 @@ import {
   OOS_INTENTS,
   NARRATIVE_SCHEMA,
   ESTIMATE_SCHEMA,
+  NUTRITION_SCHEMA,
+  buildNutritionSystem,
+  buildNutritionContext,
   buildEstimateSystem,
   buildEstimateContext,
   classifyIntent,
@@ -113,6 +116,7 @@ export default async function handler(req, res) {
       case "debrief": return send(res, 200, await handleNarrative(body, "debrief"));
       case "plan": return send(res, 200, await handleNarrative(body, "plan"));
       case "estimate": return send(res, 200, await handleEstimate(body));
+      case "nutrition": return send(res, 200, await handleNutrition(body));
       default: return fail(res, 400, "errors.unknownTask", { task: String(body.task) });
     }
   } catch (err) {
@@ -252,3 +256,47 @@ export async function handleNarrative(body, kind) {
 
   return { narrative: data, usage };
 }
+
+/*
+  The nutrition plan (spec, section 7; CLAUDE.md rule 1): the engine prepares
+  the athlete's logged fueling, the duration band and the bounds; Claude sets
+  carbohydrate, fluids and caffeine; the engine checks them and the grounding
+  of each reason. A failed check returns { checked: false, problems }, and the
+  form keeps the engine's plan.
+*/
+export async function handleNutrition({ targetMinutes, tempC, races = [], profile = null, locale }) {
+  const prepared = prepareNutrition({
+    targetMinutes: Number(targetMinutes),
+    tempC: Number.isFinite(tempC) ? tempC : null,
+    races,
+    bodyMassKg: Number(profile?.weight_kg) || null,
+  });
+  if (!prepared) return { error: "No target time supplied." };
+
+  const context = buildNutritionContext(prepared);
+  const { data } = await callClaudeJson({
+    system: buildNutritionSystem(profile, normalizeLocale(locale)),
+    messages: [{ role: "user", content: context }],
+    schema: NUTRITION_SCHEMA,
+    effort: "low",
+    maxTokens: 4000,
+  });
+
+  const plan = {
+    carbsPerHr: Math.round(data.carbsPerHr),
+    fluidsMlPerHr: data.fluidsMlPerHr == null ? null : Math.round(data.fluidsMlPerHr),
+    caffeineMgPerKg: data.caffeineMgPerKg == null ? null : Math.round(data.caffeineMgPerKg * 10) / 10,
+    reasons: data.reasons,
+    sources: data.sources,
+  };
+  const check = checkNutrition(plan, prepared);
+  const declared = [plan.carbsPerHr, plan.fluidsMlPerHr, plan.caffeineMgPerKg].filter((n) => n != null);
+  const grounding = checkGrounding({ data: [context], answer: plan.reasons, locale: normalizeLocale(locale), allow: declared });
+  const problems = [...check.problems, ...(grounding.ungrounded.length ? ["ungroundedReasoning"] : [])];
+  if (problems.length) {
+    console.warn("[api/claude] nutrition failed checks:", problems.join(", "));
+    return { nutrition: { checked: false, problems } };
+  }
+  return { nutrition: { checked: true, ...plan } };
+}
+

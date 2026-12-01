@@ -118,6 +118,14 @@ export async function estimateFinishTime({ course, sport, tempC, races, isCyclin
   return estimate;
 }
 
+// A nutrition plan from Claude: { checked: true, carbsPerHr, fluidsMlPerHr,
+// caffeineMgPerKg, reasons, sources } when it passed the engine's checks, or
+// { checked: false, problems }. Callers keep the engine's plan otherwise.
+export async function suggestNutrition({ targetMinutes, tempC, races, profile }) {
+  const { nutrition } = await post({ task: "nutrition", targetMinutes, tempC, races, profile });
+  return nutrition;
+}
+
 // True when the signed-in state allows a Claude-backed call at all — lets a
 // caller skip the round trip and go straight to its deterministic path. A demo
 // visitor may have a live budget, so the demo always tries.

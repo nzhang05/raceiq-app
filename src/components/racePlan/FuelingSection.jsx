@@ -7,13 +7,14 @@ import { Field, TextInput, FormSectionTitle } from "../ui.jsx";
   Section 5 — optional fueling overrides. A blank field means "use what RaceIQ
   derives", which is shown as the placeholder along with where it came from.
 */
-export default function FuelingSection({ derivedFueling, fuelCarbs, setFuelCarbs, fuelSodium, setFuelSodium, fuelFluids, setFuelFluids, fuelCaffeine, setFuelCaffeine }) {
+export default function FuelingSection({ derivedFueling, aiStatus = "idle", fuelCarbs, setFuelCarbs, fuelSodium, setFuelSodium, fuelFluids, setFuelFluids, fuelCaffeine, setFuelCaffeine }) {
   const { t } = useTranslation();
   const P = (key, opts) => t(key, { ns: "plan", ...opts });
 
   function fuelHint(metric) {
     if (!derivedFueling) return P("form.fuelHint.needTarget");
     const src = derivedFueling.sources[metric];
+    if (src === "ai") return P("form.fuelHint.ai");
     if (src === "history") return P("form.fuelHint.history", { count: derivedFueling.basedOnRaces });
     return P("form.fuelHint.generic");
   }
@@ -43,6 +44,12 @@ export default function FuelingSection({ derivedFueling, fuelCarbs, setFuelCarbs
         </Field>
       </div>
 
+      {aiStatus === "loading" && (
+        <div style={{ marginTop: 10, fontFamily: FONT_BODY, fontSize: 12.5, color: T.inkDim }}>{P("form.aiNutritionLoading")}</div>
+      )}
+      {aiStatus === "failed" && (
+        <div style={{ marginTop: 10, fontFamily: FONT_BODY, fontSize: 12.5, color: T.inkDim }}>{P("form.aiNutritionFailed")}</div>
+      )}
       {derivedFueling?.notes?.length > 0 && (
         <div style={{ marginTop: 10, display: "flex", flexDirection: "column", gap: 6 }}>
           {derivedFueling.notes.map((note, i) => (

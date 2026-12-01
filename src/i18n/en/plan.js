@@ -76,6 +76,8 @@ export default {
     rangeDefault: "Default range of ±{{pct}}%. Add {{min}} or more races in this sport to base it on your own results.",
     rangeCustom: "Your own range.",
     aiCheckFailed: "The AI estimate didn't pass RaceIQ's checks, so this is RaceIQ's own.",
+    aiNutritionLoading: "The AI is working out your nutrition plan…",
+    aiNutritionFailed: "The AI's nutrition plan didn't pass RaceIQ's checks, so these are RaceIQ's own.",
     rangeFromAi: "From the AI estimate, checked against your races.",
     rangeReset: "Use the suggested range",
     errorRangeOrder: "The aggressive goal must be faster than the target, and the conservative goal slower.",
@@ -92,6 +94,7 @@ export default {
       history_one: "Your average across {{count}} reference race.",
       history_other: "Your average across {{count}} reference races.",
       generic: "Research default — no history to draw from.",
+      ai: "Suggested by the AI from your races, checked by RaceIQ.",
     },
 
     aidIntro: "Mark where you can refill. RaceIQ works out how much food and fluid to carry on each leg between stations. Leave empty to skip.",
@@ -326,9 +329,11 @@ export default {
   source: {
     manual: "YOU",
     history: "HISTORY",
+    ai: "AI",
     generic: "DEFAULT",
     manualTag: " (your input)",
     historyTag: " (from your history)",
+    aiTag: " (AI, checked by RaceIQ)",
   },
 
   fuelItem: {

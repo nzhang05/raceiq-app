@@ -14,6 +14,7 @@ import { stationsFromParsed, describeWaypointImport } from "./racePlan/stations.
 import useReferenceRaces from "./racePlan/useReferenceRaces.js";
 import useAidStations from "./racePlan/useAidStations.js";
 import useTargetEstimate from "./racePlan/useTargetEstimate.js";
+import useNutritionSuggestion from "./racePlan/useNutritionSuggestion.js";
 import CourseSection from "./racePlan/CourseSection.jsx";
 import ReferenceRacesSection from "./racePlan/ReferenceRacesSection.jsx";
 import ConditionsSection from "./racePlan/ConditionsSection.jsx";
@@ -71,6 +72,12 @@ export default function RacePlanForm({ allRaces, onPlanGenerated, onCancel }) {
   const [fuelFluids, setFuelFluids] = useState("");
   const [fuelCaffeine, setFuelCaffeine] = useState("");
 
+  // Claude's nutrition plan for this target, once it settles; only a plan that
+  // passed the engine's checks comes back (CLAUDE.md rule 1).
+  const nutritionAi = useNutritionSuggestion({
+    targetMinutes: targetMins(targetClock) || 0, tempC, selectedRaces, user, profile,
+  });
+
   // What RaceIQ would use with no manual input — drives the placeholders and the
   // per-field provenance hints below.
   const derivedFueling = useMemo(() => {
@@ -78,8 +85,8 @@ export default function RacePlanForm({ allRaces, onPlanGenerated, onCancel }) {
     if (!mins) return null;
     const benchmark = fuelingBenchmarks(minutesToClock(mins));
     const t = tempC !== "" ? parseFloat(tempC) : 18;
-    return personalizeFueling({ benchmark, history: selectedRaces, targetMinutes: mins, tempC: t, manual: {}, bodyMassKg: profile?.weight_kg ?? null });
-  }, [targetClock, tempC, selectedRaces, estimateMinutes, profile]);
+    return personalizeFueling({ benchmark, history: selectedRaces, targetMinutes: mins, tempC: t, manual: {}, bodyMassKg: profile?.weight_kg ?? null, ai: nutritionAi.ai });
+  }, [targetClock, tempC, selectedRaces, estimateMinutes, profile, nutritionAi.ai]);
 
   // Carry capacity and start time. Without a start time there are no
   // wall-clock ETAs, so the whole schedule/crew-sheet layer stays switched off.
@@ -158,7 +165,8 @@ export default function RacePlanForm({ allRaces, onPlanGenerated, onCancel }) {
     // matters for ultras, so a start time counts only when ultra options show.
     startTimeOfDay: showUltra && startTime ? startTime : null,
     bodyMassKg: profile?.weight_kg ?? null,
-  }), [aidStations, carryCapacityMl, manualFueling, pointLabels, startTime, showUltra, profile]);
+    aiNutrition: nutritionAi.ai,
+  }), [aidStations, carryCapacityMl, manualFueling, pointLabels, startTime, showUltra, profile, nutritionAi.ai]);
 
   /*
     A throwaway plan built from what's on screen, purely to power the drop-bag
@@ -281,6 +289,7 @@ export default function RacePlanForm({ allRaces, onPlanGenerated, onCancel }) {
 
       <FuelingSection
         derivedFueling={derivedFueling}
+        aiStatus={nutritionAi.status}
         fuelCarbs={fuelCarbs} setFuelCarbs={setFuelCarbs}
         fuelSodium={fuelSodium} setFuelSodium={setFuelSodium}
         fuelFluids={fuelFluids} setFuelFluids={setFuelFluids}

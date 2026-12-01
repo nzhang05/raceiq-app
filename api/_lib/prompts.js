@@ -716,6 +716,86 @@ ${evidenceBlock(prepared.evidence)}
 Estimate the finish time and return the required JSON.`;
 }
 
+// ---------------------------------------------------------------------------
+// Nutrition plan for an upcoming race (spec, section 7). Claude decides the
+// carbohydrate, fluid and caffeine targets for this athlete and race; the
+// engine prepared the bounds and checks the answer (src/evidence/checks.js).
+// ---------------------------------------------------------------------------
+const reasonsShape = {
+  type: "object",
+  properties: { carbs: { type: "string" }, fluids: { type: "string" }, caffeine: { type: "string" } },
+  required: ["carbs", "fluids", "caffeine"],
+  additionalProperties: false,
+};
+const sourcesShape = {
+  type: "object",
+  properties: {
+    carbs: { type: "array", items: { type: "string" } },
+    fluids: { type: "array", items: { type: "string" } },
+    caffeine: { type: "array", items: { type: "string" } },
+  },
+  required: ["carbs", "fluids", "caffeine"],
+  additionalProperties: false,
+};
+export const NUTRITION_SCHEMA = {
+  type: "object",
+  properties: {
+    carbsPerHr: { type: "number", description: "Carbohydrate target in g per hour." },
+    fluidsMlPerHr: { anyOf: [{ type: "number" }, { type: "null" }], description: "A planning fluid rate in ml per hour, or null to say: drink to thirst." },
+    caffeineMgPerKg: { anyOf: [{ type: "number" }, { type: "null" }], description: "Caffeine in mg per kg of body mass for the race, or null for none." },
+    reasons: { ...reasonsShape, description: "One sentence per item, shown to the athlete." },
+    sources: { ...sourcesShape, description: "EVIDENCE ids behind each item." },
+  },
+  required: ["carbsPerHr", "fluidsMlPerHr", "caffeineMgPerKg", "reasons", "sources"],
+  additionalProperties: false,
+};
+
+export function buildNutritionSystem(profile, locale = "en") {
+  return `You are RaceIQ's sports nutrition analyst. You set the carbohydrate, fluid and caffeine targets for one athlete's upcoming race, from their own logged fueling and the evidence provided.
+
+RULES:
+1. Stay inside the BOUNDS given in the data. An answer outside them is discarded.
+2. Lean on what this athlete has actually managed: a rate they sustained in a race that met its band is better evidence for them than the population default. Go above the published ceiling only to a rate they have already taken, and only within the bounds.
+3. Fluids: the advice is to drink to thirst. Give a planning rate only when it helps (long races, carrying bottles); otherwise return null. Never plan more than they sweat.
+4. Caffeine is in mg per kg of body mass. Prefer what they have used before; don't raise it above their logged use without saying to try it in training first.
+5. Each reason is one sentence for the athlete. Every number in it must appear in the data. Cite the EVIDENCE ids each item relies on; use only ids from the data.
+6. No hedging, no motivational language.
+${profileBlock(profile)}
+Return the plan in the required JSON shape.${languageDirective(locale)}`;
+}
+
+export function buildNutritionContext(prepared) {
+  const h = prepared.history.map((r) => {
+    const bits = [
+      r.carbsPerHr != null ? `${r.carbsPerHr} g/h carbs` : "carbs not logged",
+      r.fluidsPerHr != null ? `${r.fluidsPerHr} ml/h fluids` : null,
+      r.caffeineMg != null ? `${r.caffeineMg} mg caffeine` : null,
+    ].filter(Boolean).join(", ");
+    const met = r.metBand == null ? "" : r.metBand ? ` (met its ${r.band} band)` : ` (under its ${r.band} band)`;
+    return `  ${r.id} · ${r.date ? fmtDate(r.date) : "date unknown"} · ${r.name} · ${r.sport} · ${r.minutes} min${r.tempC != null ? ` at ${r.tempC}°C` : ""}: ${bits}${met}`;
+  }).join("\n") || "  (no logged fueling)";
+  const b = prepared.bounds;
+  const e = prepared.engine;
+  return `UPCOMING RACE: expected ${prepared.targetMinutes} min (${fmtClock(prepared.targetMinutes)})${prepared.tempC != null ? `, forecast ${prepared.tempC}°C` : ""}
+Duration band: ${prepared.band.carbsLabel === "none" ? "no carbohydrate needed" : prepared.band.carbsLabel}
+Body mass: ${prepared.bodyMassKg != null ? `${prepared.bodyMassKg} kg` : "not on file (caffeine stays in mg/kg)"}
+
+THIS ATHLETE'S LOGGED FUELING:
+${h}
+
+RACEIQ'S ENGINE PLAN (the fallback): ${e.carbsPerHr} g/h carbs; fluids ${e.fluidsSource === "generic" ? "to thirst" : `${e.fluidsMlHr} ml/h`}; caffeine ${e.caffeineMgPerKg != null ? `${e.caffeineMgPerKg} mg/kg` : "none"}
+
+BOUNDS:
+  carbs ${b.carbs[0]}–${b.carbs[1]} g/h
+  fluids null (to thirst), or ${b.fluids[0]}–${b.fluids[1]} ml/h${b.ownFluidsMl != null ? `, or within 10% of their own ${b.ownFluidsMl} ml/h` : ""}
+  caffeine ${b.caffeineMgPerKg[0]}–${b.caffeineMgPerKg[1]} mg/kg, or null
+
+EVIDENCE
+${evidenceBlock(prepared.evidence)}
+
+Set the targets and return the required JSON.`;
+}
+
 export function fallbackAnswer(intent, data, locale = "en") {
   const t = tFor(locale);
   switch (intent.category) {

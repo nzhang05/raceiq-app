@@ -2,6 +2,7 @@ import { useState, useMemo } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { T, R, FONT_DISPLAY, FONT_BODY, FONT_MONO } from "../constants.js";
 import { Recommendation } from "./ui.jsx";
+import i18n from "../i18n/index.js";
 import { recText, legNoteText, fuelNoteText } from "../i18n/render.js";
 import CourseMap from "./CourseMap.jsx";
 import ElevationProfile from "./ElevationProfile.jsx";
@@ -37,7 +38,7 @@ function fmtDuration(min) {
 
 // Tiny provenance chip on each nutrition row: where the number came from.
 function SourceTag({ source }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const colors = { manual: T.green, ai: T.brass, history: T.brass, generic: T.inkDim };
   const color = colors[source];
   if (!color) return null;
@@ -71,7 +72,7 @@ function KitProgress({ label, value, target, unit }) {
 const RANGE_ENDS = ["conservative", "predicted", "aggressive"];
 
 export default function RacePlanView({ plan: savedPlan, allRaces, onBack, onLogRace, onAskCoach }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const P = (key, opts) => t(key, { ns: "plan", ...opts });
   // Goal range (#22): the plan is solved for each end, and the selector
   // switches everything that depends on the target. Plans saved before the

@@ -12,11 +12,16 @@ import { fmtClock } from "../utils/clock.js";
 
   For each selected same-sport race: its numbers, its effort distance, and
   what it alone predicts for this course. For the course: its effort
-  distance and the forecast's heat cost. The check window is ±10% around the
+  distance and the forecast's heat cost. The check window is ±15% around the
   median prediction; the range shown is at most ±7% around the estimate.
+
+  The window was ±10% until the owner saw an AI estimate rejected that was
+  closer to their real time than the engine's (1 December 2026). It's a
+  guardrail against an answer that's badly off, not a judge of which
+  estimate is better: the backtest (npm run eval:prediction) is that.
 */
 
-export const ESTIMATE_CHECK_BAND = 0.10;
+export const ESTIMATE_CHECK_BAND = 0.15;
 export const RANGE_MIN_BAND = 0.02;
 export { MAX_BAND as RANGE_MAX_BAND };
 

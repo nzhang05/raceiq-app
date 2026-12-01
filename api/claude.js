@@ -173,7 +173,7 @@ export async function handleCoach({ question, races = [], contextRaceId = null, 
   The finish-time estimate (spec, section 6; CLAUDE.md rule 1). The engine
   prepares what Claude works from (every selected race and what it predicts
   for this course), Claude decides, and the engine checks the answer: inside
-  ±10% of the median prediction, a goal range 2–7% either side, only known
+  ±15% of the median prediction, a goal range 2–7% either side, only known
   races and sources, and a reasoning sentence whose numbers are all in the
   data. A failed check returns the engine's estimate, flagged, so the
   athlete sees evidence-based numbers either way.

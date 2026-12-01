@@ -47,12 +47,12 @@ const good = () => {
 };
 
 describe("prepareEstimate", () => {
-  it("prepares every selected race's prediction, oldest first, and the ±10% window around their median", () => {
+  it("prepares every selected race's prediction, oldest first, and the ±15% window around their median", () => {
     expect(prepared.references.map((r) => r.id)).toEqual(["a", "b", "c"]);
     for (const r of prepared.references) expect(r.predictedMinutes).toBeGreaterThan(0);
     // b is this course's twin: it predicts its own time.
     expect(prepared.references.find((r) => r.id === "b").predictedMinutes).toBe(252);
-    expect(prepared.window).toEqual([Math.round(prepared.medianMinutes * 0.9), Math.round(prepared.medianMinutes * 1.1)]);
+    expect(prepared.window).toEqual([Math.round(prepared.medianMinutes * 0.85), Math.round(prepared.medianMinutes * 1.15)]);
   });
 
   it("ignores other sports, and has nothing to prepare without a same-sport race", () => {
@@ -63,6 +63,16 @@ describe("prepareEstimate", () => {
 
 describe("checkEstimate", () => {
   it("passes a good answer", () => expect(checkEstimate(good(), prepared)).toEqual({ ok: true, problems: [] }));
+
+  it("lets through an estimate 12% from the median, and stops one 18% away", () => {
+    const at = (pct) => {
+      const est = Math.round(prepared.medianMinutes * (1 + pct));
+      return { ...good(), estimatedMinutes: est, aggressiveMinutes: Math.round(est * 0.95), conservativeMinutes: Math.round(est * 1.05) };
+    };
+    expect(checkEstimate(at(0.12), prepared).problems).not.toContain("estimateOutsideWindow");
+    expect(checkEstimate(at(-0.12), prepared).problems).not.toContain("estimateOutsideWindow");
+    expect(checkEstimate(at(0.18), prepared).problems).toContain("estimateOutsideWindow");
+  });
   it.each([
     ["an estimate outside the window", { estimatedMinutes: 999 }, "estimateOutsideWindow"],
     ["an aggressive goal 10% off", (g) => ({ aggressiveMinutes: Math.round(g.estimatedMinutes * 0.9) }), "aggressiveOutsideBand"],

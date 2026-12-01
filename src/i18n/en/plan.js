@@ -192,6 +192,18 @@ export default {
   view: {
     eyebrow: "Race plan",
     backToPlans: "← Back to your plans",
+    scrub: {
+      hint: "Point at the map or the profile (or tap and drag it) to see where you'll be.",
+      where: "Point",
+      elapsed: "Elapsed",
+      clock: "Time of day",
+      clockDay_one: "{{clock}} next day",
+      clockDay_other: "{{clock}} (+{{count}} days)",
+      carbs: "Carbs so far",
+      next: "Next aid",
+      nextValue: "{{name}} in {{km, number}} km",
+      nextFinish: "Finish",
+    },
     range: {
       label: "Show the plan for",
       aggressive: "Aggressive",

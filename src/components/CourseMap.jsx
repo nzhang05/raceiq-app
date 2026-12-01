@@ -4,6 +4,7 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { T, FONT_MONO, FONT_BODY, R } from "../constants.js";
 import { buildSegments } from "../utils/courseColors.js";
+import { pointOnPath, nearestOnPath } from "../utils/scrub.js";
 
 // Cut the course path between two km marks, interpolating the exact boundary
 // points so neighbouring segments meet rather than leaving a gap at each aid
@@ -55,12 +56,19 @@ function pinIcon(label, background, color) {
   over arbitrary tile content, since we can't control what's underneath the way
   we can on a chart's flat surface.
 */
-export default function CourseMap({ path, distanceKm, stations, height = 320, activeSegment = null }) {
+// How close (in screen pixels) the pointer must be to the route to scrub it.
+const SCRUB_PX = 24;
+
+export default function CourseMap({ path, distanceKm, stations, height = 320, activeSegment = null, scrubKm = null, onScrub = null }) {
   const { t } = useTranslation();
   const containerRef = useRef(null);
   const mapRef = useRef(null);
   const layerRef = useRef(null);
   const [tilesFailed, setTilesFailed] = useState(false);
+  const scrubMarkerRef = useRef(null);
+  // The latest path and callback, for the map's own event handlers.
+  const scrubRef = useRef({ path, onScrub });
+  scrubRef.current = { path, onScrub };
 
   const segments = useMemo(() => buildSegments(distanceKm, stations), [distanceKm, stations]);
   const hasPath = Array.isArray(path) && path.length >= 2;
@@ -81,12 +89,44 @@ export default function CourseMap({ path, distanceKm, stations, height = 320, ac
       .addTo(map);
     layerRef.current = L.layerGroup().addTo(map);
     mapRef.current = map;
+
+    // Linked scrubbing: the pointer near the route moves the shared km (and
+    // with it the profile's cursor); away from it, or off the map, clears it.
+    map.on("mousemove", (e) => {
+      const { path: p, onScrub: cb } = scrubRef.current;
+      if (!cb) return;
+      const hit = nearestOnPath(p, e.latlng.lat, e.latlng.lng);
+      if (!hit) return;
+      const at = pointOnPath(p, hit.km);
+      const px = map.latLngToContainerPoint([at.lat, at.lon]).distanceTo(e.containerPoint);
+      cb(px <= SCRUB_PX ? hit.km : null);
+    });
+    map.on("mouseout", () => scrubRef.current.onScrub?.(null));
     return () => {
       map.remove();
       mapRef.current = null;
       layerRef.current = null;
+      scrubMarkerRef.current = null;
     };
   }, [hasPath]);
+
+  // The scrub marker: a dot on the route at the shared km.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    const at = scrubKm != null ? pointOnPath(path, scrubKm) : null;
+    if (!at) {
+      scrubMarkerRef.current?.remove();
+      scrubMarkerRef.current = null;
+      return;
+    }
+    if (!scrubMarkerRef.current) {
+      scrubMarkerRef.current = L.circleMarker([at.lat, at.lon], { radius: 7, color: T.surface, weight: 3, fillColor: T.paper, fillOpacity: 1, interactive: false }).addTo(map);
+    } else {
+      scrubMarkerRef.current.setLatLng([at.lat, at.lon]);
+    }
+    scrubMarkerRef.current.bringToFront();
+  }, [scrubKm, path]);
 
   // Redraw route + markers whenever the segments change — in the plan form this
   // runs live as the athlete drags an aid station on the elevation profile.

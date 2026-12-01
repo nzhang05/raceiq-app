@@ -605,6 +605,8 @@ export default {
     hoverReadout: "km {{km, number(maximumFractionDigits: 1)}} · {{elev, number}} m · {{grade, number(signDisplay: exceptZero; minimumFractionDigits: 1; maximumFractionDigits: 1)}}%",
     hint: "click to place · drag to move · double-click to remove",
     hintReadOnly: "hover for elevation and gradient",
+    hintScrub: "hover or drag along the course",
+    scrubLabel: "Position on the course",
   },
 
   fuelSections: {

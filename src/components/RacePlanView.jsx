@@ -12,6 +12,8 @@ import { printCrewSheet } from "../utils/crewPdf.js";
 import { withRangeWindows } from "../utils/schedule.js";
 import { fmtMinSec } from "../utils/clock.js";
 import FuelItemPicker from "./FuelItemPicker.jsx";
+import WhyLink from "./WhyLink.jsx";
+import { evidenceFor } from "../evidence/registry.js";
 import { useNarrative } from "../hooks/useNarrative.js";
 
 function fmtPace(minPerKm) {
@@ -134,6 +136,7 @@ export default function RacePlanView({ plan: savedPlan, allRaces, onBack, onLogR
       sub: stopMinutes > 0 ? t("view.summary.movingSub", { ns: "plan", moving: movingClock, stopped: Math.round(stopMinutes) }) : undefined,
       sub2: rangeText ?? undefined,
       accent: T.brass,
+      why: "target",
     },
     { label: t("view.summary.courseProfile", { ns: "plan" }), value: profileLabel, sub: t("view.elevGain", { ns: "plan", elevationM: course.elevationM ?? 0 }), accent: T.paper },
     { label: t("view.summary.conditions", { ns: "plan" }), value: weather?.tempC != null ? `${weather.tempC}°C` : "—", sub: weather?.wind != null ? t("view.windSub", { ns: "plan", wind: weather.wind }) : undefined, accent: T.paper },
@@ -157,12 +160,13 @@ export default function RacePlanView({ plan: savedPlan, allRaces, onBack, onLogR
 
       {/* Summary cards */}
       <div className="plan-stats" style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 12, marginBottom: 32 }}>
-        {summaryCards.map(({ label, value, sub, sub2, accent }) => (
+        {summaryCards.map(({ label, value, sub, sub2, accent, why }) => (
           <div key={label} style={{ background: T.bg2, border: `1px solid ${T.line}`, borderRadius: 4, padding: "16px 18px" }}>
             <div style={{ fontFamily: FONT_MONO, fontSize: 12.5, letterSpacing: 0.1, color: T.inkDim, marginBottom: 8 }}>{label.toUpperCase()}</div>
             <div style={{ fontFamily: FONT_DISPLAY, fontSize: 22, fontWeight: 600, color: accent, lineHeight: 1.1 }}>{value}</div>
             {sub && <div style={{ fontFamily: FONT_MONO, fontSize: 12.5, color: T.inkDim, marginTop: 4 }}>{sub}</div>}
             {sub2 && <div style={{ fontFamily: FONT_MONO, fontSize: 12.5, color: T.ink, marginTop: 4 }}>{sub2}</div>}
+            {why && <div style={{ marginTop: 6 }}><WhyLink sources={evidenceFor(why)} /></div>}
           </div>
         ))}
       </div>
@@ -407,13 +411,16 @@ export default function RacePlanView({ plan: savedPlan, allRaces, onBack, onLogR
         <div className="fueling-grid" style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 16 }}>
           <div style={{ background: T.bg2, border: `1px solid ${T.line}`, borderRadius: 4, padding: "18px 20px" }}>
             {[
-              { label: t("view.nutrition.carbsPerHr", { ns: "plan" }), value: nutrition.carbsPerHr, source: nutrition.sources?.carbs },
-              { label: t("view.nutrition.sodiumPerHr", { ns: "plan" }), value: `${nutrition.sodiumMgHr} mg`, source: nutrition.sources?.sodium },
-              { label: t("view.nutrition.fluidsPerHr", { ns: "plan" }), value: `${nutrition.fluidsMlHr} ml`, source: nutrition.sources?.fluids },
-              ...(nutrition.caffeineMg ? [{ label: t("view.nutrition.caffeine", { ns: "plan" }), value: `${nutrition.caffeineMg} mg`, source: nutrition.sources?.caffeine }] : []),
-            ].map(({ label, value, source }) => (
+              { label: t("view.nutrition.carbsPerHr", { ns: "plan" }), value: nutrition.carbsPerHr, source: nutrition.sources?.carbs, why: "carbs" },
+              { label: t("view.nutrition.sodiumPerHr", { ns: "plan" }), value: `${nutrition.sodiumMgHr} mg`, source: nutrition.sources?.sodium, why: "sodium" },
+              { label: t("view.nutrition.fluidsPerHr", { ns: "plan" }), value: `${nutrition.fluidsMlHr} ml`, source: nutrition.sources?.fluids, why: "fluids" },
+              ...(nutrition.caffeineMg ? [{ label: t("view.nutrition.caffeine", { ns: "plan" }), value: `${nutrition.caffeineMg} mg`, source: nutrition.sources?.caffeine, why: "caffeine" }] : []),
+            ].map(({ label, value, source, why }) => (
               <div key={label} style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", padding: "8px 0", borderBottom: `1px solid ${T.line}33` }}>
-                <span style={{ fontFamily: FONT_MONO, fontSize: 12.5, letterSpacing: 0.1, color: T.inkDim }}>{label.toUpperCase()}</span>
+                <span style={{ fontFamily: FONT_MONO, fontSize: 12.5, letterSpacing: 0.1, color: T.inkDim, display: "flex", alignItems: "baseline", gap: 8, flexWrap: "wrap" }}>
+                  {label.toUpperCase()}
+                  <WhyLink sources={evidenceFor(why)} />
+                </span>
                 <span style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
                   <SourceTag source={source} />
                   <span style={{ fontFamily: FONT_DISPLAY, fontSize: 18, fontWeight: 600, color: T.paper }}>{value}</span>
@@ -606,7 +613,7 @@ export default function RacePlanView({ plan: savedPlan, allRaces, onBack, onLogR
         )}
         {shownRecs.map((rec, i) => {
           const { action, why, evidence } = recText(t, rec, "plan");
-          return <Recommendation key={i} index={i + 1} action={action} why={why} evidence={evidence} />;
+          return <Recommendation key={i} index={i + 1} action={action} why={why} evidence={evidence} footer={<WhyLink sources={evidenceFor(rec.key)} />} />;
         })}
       </div>
 

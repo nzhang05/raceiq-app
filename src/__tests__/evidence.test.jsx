@@ -100,3 +100,17 @@ describe("WhyLink", () => {
     expect(screen.getByRole("dialog").textContent).toContain(fr.evidence.summary.guest2021);
   });
 });
+
+describe("InfoTip", () => {
+  it("opens its help on focus and on click, labelled for screen readers, and closes on Escape", async () => {
+    const { default: InfoTip } = await import("../components/InfoTip.jsx");
+    render(<InfoTip text="Fluid you can hold between stations." label="More about Carry capacity" />);
+    const button = screen.getByRole("button", { name: "More about Carry capacity" });
+    fireEvent.focus(button);
+    expect(screen.getByRole("tooltip").textContent).toBe("Fluid you can hold between stations.");
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("tooltip")).toBeNull();
+    fireEvent.click(button);
+    expect(screen.getByRole("tooltip")).toBeTruthy();
+  });
+});

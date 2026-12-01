@@ -1,7 +1,8 @@
 import { useState, useMemo } from "react";
 import { Trans, useTranslation } from "react-i18next";
-import { T, FONT_DISPLAY, FONT_BODY, FONT_MONO } from "../constants.js";
+import { T, R, FONT_DISPLAY, FONT_BODY, FONT_MONO } from "../constants.js";
 import { Recommendation } from "./ui.jsx";
+import i18n from "../i18n/index.js";
 import { recText, legNoteText, fuelNoteText } from "../i18n/render.js";
 import CourseMap from "./CourseMap.jsx";
 import ElevationProfile from "./ElevationProfile.jsx";
@@ -407,13 +408,15 @@ export default function RacePlanView({ plan: savedPlan, allRaces, onBack, onLogR
         )}
       </div>
 
-      {/* Nutrition Plan */}
-      <div style={{ marginBottom: 36 }}>
-        <div style={{ fontFamily: FONT_DISPLAY, fontSize: 20, fontWeight: 600, color: T.paper, marginBottom: 14, paddingBottom: 10, borderBottom: `1px solid ${T.line}` }}>
+      {/* Nutrition Plan: an amber panel, so the numbers an athlete acts on
+          most stand out from the sections around it. */}
+      <section className="nutrition-panel" style={{ marginBottom: 36, background: T.fuelTint, border: `1px solid ${T.fuelLine}`, borderRadius: R.md, padding: "20px 22px" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 10, fontFamily: FONT_DISPLAY, fontSize: 20, fontWeight: 600, color: T.paper, marginBottom: 14, paddingBottom: 10, borderBottom: `1px solid ${T.fuelLine}` }}>
+          <span aria-hidden="true" style={{ width: 4, height: 18, borderRadius: 2, background: T.fuel, flexShrink: 0 }} />
           {t("view.nutrition.title", { ns: "plan" })}
         </div>
         <div className="fueling-grid" style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 16 }}>
-          <div style={{ background: T.bg2, border: `1px solid ${T.line}`, borderRadius: 4, padding: "18px 20px" }}>
+          <div style={{ background: T.surface, border: `1px solid ${T.fuelLine}`, borderRadius: R.sm, padding: "18px 20px" }}>
             {[
               { label: t("view.nutrition.carbsPerHr", { ns: "plan" }), value: nutrition.carbsPerHr, source: nutrition.sources?.carbs, why: "carbs" },
               { label: t("view.nutrition.sodiumPerHr", { ns: "plan" }), value: sodiumText(P, nutrition), source: nutrition.sources?.sodium, why: "sodium" },
@@ -436,8 +439,15 @@ export default function RacePlanView({ plan: savedPlan, allRaces, onBack, onLogR
             ))}
           </div>
           <div style={{ fontFamily: FONT_BODY, fontSize: 14.5, color: T.ink, lineHeight: 1.6 }}>
-            <div style={{ fontFamily: FONT_MONO, fontSize: 12.5, letterSpacing: 0.1, color: T.inkDim, marginBottom: 8 }}>{t("view.nutrition.rationale", { ns: "plan" })}</div>
-            {t(nutrition.rationaleKey, { ns: "plan" })}
+            {/* Plans saved before the carb bands changed (phase 1) carry
+                rationale keys that no longer exist; today's sentence would
+                contradict their saved numbers, so they show none. */}
+            {i18n.exists(nutrition.rationaleKey, { ns: "plan" }) && (
+              <>
+                <div style={{ fontFamily: FONT_MONO, fontSize: 12.5, letterSpacing: 0.1, color: T.inkDim, marginBottom: 8 }}>{t("view.nutrition.rationale", { ns: "plan" })}</div>
+                {t(nutrition.rationaleKey, { ns: "plan" })}
+              </>
+            )}
             {nutrition.basedOnRaces > 0 && (
               <div style={{ fontFamily: FONT_MONO, fontSize: 12.5, color: T.brass, marginTop: 12 }}>
                 {t("view.nutrition.personalised", { ns: "plan", count: nutrition.basedOnRaces })}
@@ -448,7 +458,7 @@ export default function RacePlanView({ plan: savedPlan, allRaces, onBack, onLogR
             ))}
           </div>
         </div>
-      </div>
+      </section>
 
       {/* Fuel & Carry Plan */}
       {carryPlan?.legs?.length > 0 && (

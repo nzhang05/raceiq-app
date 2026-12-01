@@ -28,7 +28,7 @@ export default function CourseSection({ sport, setSport, raceDate, setRaceDate, 
           <TextInput type="date" value={raceDate} onChange={(e) => setRaceDate(e.target.value)} />
         </Field>
         {showStartTime && (
-          <Field label={P("form.startTime")} hint={P("form.startTimeHint")}>
+          <Field label={P("form.startTime")} info={P("form.startTimeHint")}>
             <TextInput type="time" step={300} value={startTime} onChange={(e) => setStartTime(e.target.value)} />
             <div role="group" aria-label={P("form.startTimeQuick")} style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }}>
               {QUICK_STARTS.map((hm) => (

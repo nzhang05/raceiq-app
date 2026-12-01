@@ -77,8 +77,8 @@ selected races + course + forecast + profile
 
 | Output | Check (source) |
 |---|---|
-| `estimatedMinutes` | Within ±7% of the per-race predictions the engine prepared (section 6.3). Outside it → engine fallback. |
-| `rangeMinutes { aggressive, conservative }` | Straddles the estimate; at least ±2%. |
+| `estimatedMinutes` | Within ±10% of the median per-race prediction the engine prepared (section 6.3). Outside it → engine fallback. |
+| `rangeMinutes { aggressive, conservative }` | Straddles the estimate, each end between 2% and 7% from it. The range athletes see is never wider than ±7%. |
 | `carbsPerHr` | Within the duration band (Jeukendrup 2014; Tiller 2019 for ultras). Above 90 g/h only if the athlete has logged that rate in a race. |
 | `fluidsMlPerHr` | Within 450–750 ml/h for long races (Tiller 2019), and never above a measured sweat rate (ACSM 2007; Hew-Butler 2015). |
 | `sodiumMgPerHr` (ultra only) | Within the range implied by sweat sodium norms (Baker 2016), or "to taste" for shorter races (McCubbin 2023). |
@@ -131,11 +131,12 @@ For **the evidence:** distance scaling and its limits (Vickers & Vertosick 2016;
 
 - **Weighs the races against each other:** which are most comparable to this course (terrain, length, conditions), which are recent, whether there's a trend, and whether one is an outlier (a bad day, or a race with long stops).
 - **Returns** `estimatedMinutes`, `rangeMinutes`, a one-sentence reason, the races it leaned on, and its sources.
-- **With one race,** says the estimate rests on a single result, and widens the range.
+- **With one race,** says the estimate rests on a single result, and widens the range, up to the ±7% cap.
 
 ### 6.3 Checks
 
-- The estimate must fall within 7% below the fastest per-race prediction and 7% above the slowest. With one race, that's ±7% around its prediction. Owner's decision: start at ±7%, tighten if the backtest supports it, and don't widen without a reason from the backtest.
+- The estimate must fall within ±10% of the median per-race prediction (with one race, its prediction). Using the median keeps the check equally strict whether the athlete picks one race or five. Owner's decision: ±10%, tightened if the backtest supports it.
+- The goal range must straddle the estimate, with each end 2–7% from it. ±7% is the most an athlete is ever shown (owner's decision).
 - The range must straddle the estimate.
 - Any race Claude says it leaned on must be one of the selected races.
 
@@ -221,7 +222,8 @@ The duration bands are as tabulated in GSSI's 2024 summary of Jeukendrup 2014.
   - the carb ceiling;
   - caffeine in mg/kg;
   - thirst-led fluids with the 450–750 ml/h range;
-  - all selected reference races used, not only the best one.
+  - all selected reference races used, not only the best one;
+  - the goal range capped at ±7%.
 
 ### Phase 2: AI-generated estimate and nutrition (1–2 weeks)
 
@@ -252,7 +254,8 @@ Each phase gets its own design doc and PRs, and sample data is re-derived as the
 - **Air temperature,** not WBGT.
 
 - **When a check fails,** show the engine's numbers with a note.
-- **The estimate check is ±7%** around the per-race predictions.
+- **The estimate check is ±10%** around the median per-race prediction. This is a guardrail, not shown to athletes.
+- **The goal range athletes see is at most ±7%** around the estimate. That applies to the AI range and to the engine's own range (`estimateGoalRange`), which today can exceed 7% when an athlete's races disagree. Phase 1 caps it.
 - **The demo limits visitors by races added, not AI calls.** A demo visitor can add a small number of races of their own (proposed: 3). The AI calls those races and their plans trigger don't count per visitor. The deployment-wide daily cap and the API key's monthly spend limit stay as the hard stop. This changes the per-visitor call budget set in #46 (`DEMO_AI_PER_CLIENT_PER_DAY`), so phase 2 updates `api/_lib/demo.js` and `docs/deploy.md` with it.
 
 ### Still open

@@ -229,6 +229,8 @@ export function buildRacePlan(gpxData, sport, weather, targetMinutes, allRaces, 
     manualFueling = {},
     pointLabels = DEFAULT_POINT_LABELS,
     startTimeOfDay = null,
+    // Optional, from the profile: turns caffeine's mg/kg into a total.
+    bodyMassKg = null,
     // { aggressiveMinutes, conservativeMinutes, source, raceCount } from
     // estimateGoalRange (or the athlete's own times): each end gets a full plan.
     range = null,
@@ -292,6 +294,7 @@ export function buildRacePlan(gpxData, sport, weather, targetMinutes, allRaces, 
     targetMinutes,
     tempC,
     manual: manualFueling,
+    bodyMassKg,
   });
 
   // Aid-station carry plan — how much to carry between refill points (null when

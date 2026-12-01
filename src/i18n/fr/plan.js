@@ -230,6 +230,9 @@ export default {
       sodiumPerHr: "Sodium/h",
       fluidsPerHr: "Liquides/h",
       caffeine: "Caféine",
+      fluidsThirst: "Selon la soif ({{low, number}}–{{high, number}} ml)",
+      caffeinePerKg: "{{mgkg, number}} mg par kg",
+      caffeineBoth: "{{mg, number}} mg ({{mgkg, number}} mg/kg)",
       rationale: "Justification",
       personalised_one: "Personnalisé à partir de {{count}} de vos courses.",
       personalised_other: "Personnalisé à partir de {{count}} de vos courses.",
@@ -391,14 +394,20 @@ export default {
   },
 
   fuelRationale: {
-    under45: "Les efforts de moins de 45 minutes ne nécessitent aucun apport glucidique — les réserves de glycogène suffisent largement. L'eau est appropriée.",
-    under75: "Pour des efforts de 45 à 75 minutes, l'apport glucidique exogène n'apporte qu'un bénéfice marginal. De petites quantités (0–30 g/h) peuvent aider au confort digestif mais ne sont pas nécessaires.",
-    under150: "Pour des efforts de 75 à 150 minutes, 30 à 60 g/h de glucides soutiennent la performance. Une source unique (glucose) fonctionne bien à ce débit.",
-    under240: "Au-delà de 2 h 30 d'effort, la fourchette validée par la recherche est de 60 à 90 g/h. Des glucides à transporteurs multiples (glucose + fructose, ratio 2:1) permettent une absorption plus élevée.",
-    over240: "Au-delà de 4 h d'effort, 80 à 120 g/h sont atteignables avec un intestin entraîné et un mélange glucose:fructose. Le remplacement du sodium devient également important à cette durée.",
+    under30: "Les efforts de moins de 30 minutes ne demandent pas de glucides : vos réserves de glycogène suffisent.",
+    under75: "Pour des efforts de 30 à 75 minutes, de petites quantités de glucides, ou un simple rinçage de bouche avec une boisson sucrée, peuvent aider. Jusqu'à 30 g/h, en option.",
+    under120: "Pour des efforts de 1 à 2 heures, jusqu'à 30 g/h de glucides aident ; environ 20 g/h suffisent déjà pour un bénéfice.",
+    under150: "Pour des efforts de 2 h à 2 h 30, jusqu'à 60 g/h de glucides soutiennent la performance. Une seule source, comme le glucose, convient à ce rythme.",
+    under360: "Au-delà de 2 h 30, jusqu'à 90 g/h est la plage validée par la recherche. Au-dessus de 60 g/h, il faut un mélange glucose-fructose (environ 2:1) pour l'absorber.",
+    over360: "En ultra, l'ISSN suggère 30 à 50 g/h en pratique, à partir d'aliments variés, avec des options salées au fil de la course ; les athlètes entraînés peuvent aller jusqu'à 90 g/h.",
   },
 
+
   fuelNote: {
+    provenAboveCeiling: "Vous avez déjà pris environ {{proven, number}} g/h en course, au-delà des {{high, number}} g/h de la plupart des études : le plan reprend votre rythme. Au-dessus de {{high, number}} g/h, les données se limitent aux athlètes à l'intestin entraîné.",
+    fluidsAboveRange: "Vos {{rate, number}} ml/h prévus dépassent le haut de la plage habituelle ({{high, number}} ml/h). Buvez selon votre soif plutôt que selon le plan.",
+    drinkToThirst: "Buvez quand vous avez soif, en général {{low, number}} à {{high, number}} ml/h sur les longues courses. Boire au-delà de la soif peut provoquer une hyponatrémie.",
+    caffeineHigh: "Cela fait environ {{mgkg, number}} mg par kg de masse corporelle, au-delà des {{max, number}} mg/kg où les études montrent plus d'effets secondaires sans bénéfice supplémentaire.",
     manualBelowRange: "Votre cible de {{target, number}} g/h de glucides se situe sous la fourchette de {{low, number}}–{{high, number}} g/h recommandée pour cette durée — parfait si c'est ce que votre intestin tolère, mais il reste de la marge.",
     provenHigh: "Vous avez déjà absorbé ~{{proven, number}} g/h sans difficulté : le plan vise donc le haut de la fourchette de {{low, number}}–{{high, number}} g/h.",
     historyLow: "Votre historique tourne autour de {{typical, number}} g/h — sous la fourchette de {{low, number}}–{{high, number}} g/h qu'appelle cette durée. Le plan vise le bas de la fourchette ; habituez progressivement votre intestin.",

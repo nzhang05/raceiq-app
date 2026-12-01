@@ -178,6 +178,13 @@ const FONT_IMPORT = (
       font-family: ${FONT_BODY}; font-size: 12px;
     }
 
+    /* The course profile is a keyboard slider on the plan page: show its
+       focus ring for the keyboard, not after a tap or click. */
+    .profile-scrub:focus:not(:focus-visible) { outline: none; }
+    /* Leaflet's controls sit at z-index 1000; keep them inside the map so
+       they don't draw over the sticky header when the page scrolls. */
+    .leaflet-container { isolation: isolate; }
+
     /* The season card (or the first-race card) rides up over the banner. */
     .home-lift { position: relative; margin-top: -56px; }
 

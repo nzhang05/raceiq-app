@@ -601,6 +601,8 @@ export default {
     hoverReadout: "km {{km, number(maximumFractionDigits: 1)}} · {{elev, number}} m · {{grade, number(signDisplay: exceptZero; minimumFractionDigits: 1; maximumFractionDigits: 1)}} %",
     hint: "cliquer pour placer · glisser pour déplacer · double-clic pour retirer",
     hintReadOnly: "survolez pour l'altitude et la pente",
+    hintScrub: "survolez ou faites glisser le long du parcours",
+    scrubLabel: "Position sur le parcours",
   },
 
   fuelSections: {

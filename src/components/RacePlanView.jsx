@@ -5,6 +5,8 @@ import { Recommendation } from "./ui.jsx";
 import i18n from "../i18n/index.js";
 import { recText, legNoteText, fuelNoteText } from "../i18n/render.js";
 import CourseMap from "./CourseMap.jsx";
+import CourseReadout, { readoutText } from "./CourseReadout.jsx";
+import { pointReadout } from "../utils/scrub.js";
 import ElevationProfile from "./ElevationProfile.jsx";
 import { buildSegments } from "../utils/courseColors.js";
 import { tallyKit, tallyDropBags } from "../utils/fuelKit.js";
@@ -105,6 +107,11 @@ export default function RacePlanView({ plan: savedPlan, allRaces, onBack, onLogR
   );
   const [showProfile, setShowProfile] = useState(true);
   const [activeSegment, setActiveSegment] = useState(null);
+  // Linked scrubbing (docs/design-interactive-plan.md, section 2): the km
+  // under the pointer, shared by the map, the profile and the pacing table.
+  // The readout follows the plan on screen.
+  const [scrubKm, setScrubKm] = useState(null);
+  const readout = useMemo(() => (scrubKm != null ? pointReadout(plan, scrubKm) : null), [plan, scrubKm]);
 
   // The kit is saved with the plan (plan.kit), the athlete's own items
   // included; it used to reset on every reload.
@@ -255,7 +262,10 @@ export default function RacePlanView({ plan: savedPlan, allRaces, onBack, onLogR
               stations={course.stations ?? []}
               height={340}
               activeSegment={activeSegment}
+              scrubKm={scrubKm}
+              onScrub={setScrubKm}
             />
+            <CourseReadout readout={readout} />
             {showProfile && (
               <ElevationProfile
                 splits={course.splits ?? []}
@@ -264,6 +274,9 @@ export default function RacePlanView({ plan: savedPlan, allRaces, onBack, onLogR
                 stations={course.stations ?? []}
                 colorByGradient
                 readOnly
+                scrubKm={scrubKm}
+                onScrub={setScrubKm}
+                scrubLabel={readoutText(P, readout, i18n.language)}
               />
             )}
           </div>
@@ -373,7 +386,7 @@ export default function RacePlanView({ plan: savedPlan, allRaces, onBack, onLogR
                 key={i}
                 onMouseEnter={() => setActiveSegment(i)}
                 onMouseLeave={() => setActiveSegment(null)}
-                style={{ display: "grid", gridTemplateColumns: "1.5fr 0.7fr 0.7fr 1.1fr 0.7fr", gap: 8, padding: "11px 0", borderBottom: `1px solid ${T.line}22`, alignItems: "baseline", background: activeSegment === i ? T.surfaceHi : "transparent" }}
+                style={{ display: "grid", gridTemplateColumns: "1.5fr 0.7fr 0.7fr 1.1fr 0.7fr", gap: 8, padding: "11px 0", borderBottom: `1px solid ${T.line}22`, alignItems: "baseline", background: activeSegment === i || (scrubKm != null && scrubKm > sec.fromKm && scrubKm <= sec.toKm) ? T.surfaceHi : "transparent" }}
               >
                 <div style={{ display: "flex", gap: 9 }}>
                   {/* Same colour this segment wears on the map above. */}
@@ -405,7 +418,7 @@ export default function RacePlanView({ plan: savedPlan, allRaces, onBack, onLogR
               <div>{t("view.pacing.colKm", { ns: "plan" })}</div><div>{t("view.pacing.colElev", { ns: "plan" })}</div><div>{t("view.pacing.colGrade", { ns: "plan" })}</div><div>{t("view.pacing.colTargetPace", { ns: "plan" })}</div><div>{t("view.pacing.colSegment", { ns: "plan" })}</div>
             </div>
             {pacing.map((split, i) => (
-              <div key={i} style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1.2fr 0.8fr", gap: 8, padding: "10px 0", borderBottom: `1px solid ${T.line}22`, alignItems: "center" }}>
+              <div key={i} style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1.2fr 0.8fr", gap: 8, padding: "10px 0", borderBottom: `1px solid ${T.line}22`, alignItems: "center", background: scrubKm != null && scrubKm > (pacing[i - 1]?.km ?? 0) && scrubKm <= split.km ? T.surfaceHi : "transparent" }}>
                 <div style={{ fontFamily: FONT_MONO, fontSize: 13, color: T.paper }}>{split.km}</div>
                 <div style={{ fontFamily: FONT_MONO, fontSize: 13, color: T.ink }}>{split.elevM != null ? split.elevM : "—"}</div>
                 <div style={{ fontFamily: FONT_MONO, fontSize: 13, color: split.gradePct > 4 ? T.brass : split.gradePct < -4 ? T.green : T.ink }}>

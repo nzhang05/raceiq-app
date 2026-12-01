@@ -1,10 +1,12 @@
-import { useState, useMemo, useEffect, useRef } from "react";
+import { useState, useMemo, useEffect, useRef, useDeferredValue } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { T, R, FONT_DISPLAY, FONT_BODY, FONT_MONO } from "../constants.js";
 import { Recommendation } from "./ui.jsx";
 import i18n from "../i18n/index.js";
 import { recText, legNoteText, fuelNoteText } from "../i18n/render.js";
 import CourseMap from "./CourseMap.jsx";
+import WhatIfSlider from "./WhatIfSlider.jsx";
+import { canWhatIf, solveWhatIf, keepWhatIf } from "../utils/whatIf.js";
 import ElevationProfile from "./ElevationProfile.jsx";
 import { buildSegments } from "../utils/courseColors.js";
 import { tallyKit, tallyDropBags } from "../utils/fuelKit.js";
@@ -71,18 +73,34 @@ function KitProgress({ label, value, target, unit }) {
 
 const RANGE_ENDS = ["conservative", "predicted", "aggressive"];
 
-export default function RacePlanView({ plan: savedPlan, allRaces, onBack, onLogRace, onAskCoach, onKitChange }) {
+export default function RacePlanView({ plan: savedPlan, allRaces, onBack, onLogRace, onAskCoach, onKitChange, onKeepTarget }) {
   const { t } = useTranslation();
   const P = (key, opts) => t(key, { ns: "plan", ...opts });
   // Goal range (#22): the plan is solved for each end, and the selector
   // switches everything that depends on the target. Plans saved before the
   // range existed have none and show as before.
-  const range = savedPlan.range ?? null;
+  const savedRange = savedPlan.range ?? null;
   const [end, setEnd] = useState("predicted");
-  const plan = useMemo(
-    () => (range && end !== "predicted" ? { ...savedPlan, ...range[end] } : savedPlan),
-    [savedPlan, range, end]
+  // "What if I finish in…" (docs/design-interactive-plan.md): the plan
+  // re-solved for another target. Null shows the plan as saved. The re-solve
+  // reads the deferred value, so the slider stays smooth on a long course.
+  const whatIfOn = canWhatIf(savedPlan);
+  const [whatIf, setWhatIf] = useState(null);
+  const deferredWhatIf = useDeferredValue(whatIf);
+  const exploring = whatIfOn && deferredWhatIf != null && deferredWhatIf !== savedPlan.targetMinutes;
+  const whatIfPlan = useMemo(
+    () => (exploring ? solveWhatIf(savedPlan, deferredWhatIf, allRaces) : null),
+    [exploring, savedPlan, deferredWhatIf, allRaces]
   );
+  // While exploring, the slider stands in for the goal range.
+  const range = exploring ? null : savedRange;
+  const plan = useMemo(
+    () => whatIfPlan ?? (savedRange && !whatIfOn && end !== "predicted" ? { ...savedPlan, ...savedRange[end] } : savedPlan),
+    [whatIfPlan, savedPlan, savedRange, whatIfOn, end]
+  );
+  const keepTarget = onKeepTarget && whatIfOn
+    ? () => { onKeepTarget(keepWhatIf(savedPlan, whatIf, allRaces)); setWhatIf(null); }
+    : null;
   const { course, targetClock, pacing, pacingSections, nutrition, carryPlan, recommendations, referenceRace, weather, raceDate,
           stations, stopMinutes, movingClock, stopBudgetExceeded } = plan;
   const schedule = useMemo(() => withRangeWindows(plan.schedule, range), [plan.schedule, range]);
@@ -191,7 +209,19 @@ export default function RacePlanView({ plan: savedPlan, allRaces, onBack, onLogR
         ))}
       </div>
 
-      {range && (
+      {whatIfOn && (
+        <WhatIfSlider
+          targetMinutes={savedPlan.targetMinutes}
+          range={savedRange}
+          value={whatIf}
+          onChange={setWhatIf}
+          onReset={() => setWhatIf(null)}
+          onKeep={keepTarget}
+          missedCutoffs={exploring ? (plan.schedule?.points ?? []).filter((p) => p.atCutoffRisk).length : 0}
+        />
+      )}
+
+      {!whatIfOn && range && (
         <div style={{ marginBottom: 32 }}>
           <div
             role="radiogroup"
@@ -226,6 +256,7 @@ export default function RacePlanView({ plan: savedPlan, allRaces, onBack, onLogR
             })}
           </div>
           <div style={{ fontFamily: FONT_BODY, fontSize: 13, color: T.inkDim, marginTop: 8, lineHeight: 1.5 }}>
+            {t("view.whatIf.rebuild", { ns: "plan" })}{" "}
             {range.source === "races" ? t("view.range.fromRaces", { ns: "plan", count: range.raceCount }) : t(`view.range.${range.source === "custom" ? "custom" : range.source === "ai" ? "ai" : "default"}`, { ns: "plan" })}
           </div>
         </div>

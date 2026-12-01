@@ -77,7 +77,7 @@ selected races + course + forecast + profile
 
 | Output | Check (source) |
 |---|---|
-| `estimatedMinutes` | Within a band around the per-race predictions the engine prepared, the band widening with fewer races (section 6). Outside it → engine fallback. |
+| `estimatedMinutes` | Within ±7% of the per-race predictions the engine prepared (section 6.3). Outside it → engine fallback. |
 | `rangeMinutes { aggressive, conservative }` | Straddles the estimate; at least ±2%. |
 | `carbsPerHr` | Within the duration band (Jeukendrup 2014; Tiller 2019 for ultras). Above 90 g/h only if the athlete has logged that rate in a race. |
 | `fluidsMlPerHr` | Within 450–750 ml/h for long races (Tiller 2019), and never above a measured sweat rate (ACSM 2007; Hew-Butler 2015). |
@@ -85,7 +85,7 @@ selected races + course + forecast + profile
 | `caffeineMgPerKg` | 0–6 mg/kg (Guest 2021); converted to a total only when body mass is in the profile. |
 | Coaching findings | Existing grounding check, plus every cited source in the evidence block. |
 
-**When a check fails,** the athlete sees the engine's evidence-based fallback with a short note, and the failure is logged so prompts can be improved. **Without AI** (signed out, local mode, demo out of budget), the engine's numbers are shown, as today.
+**When a check fails,** the athlete sees the engine's evidence-based fallback with a short note (owner's decision), and the failure is logged so prompts can be improved. **Without AI** (signed out, local mode, demo out of budget), the engine's numbers are shown, as today.
 
 ## 5. Evidence registry and the "Why?" link
 
@@ -135,7 +135,7 @@ For **the evidence:** distance scaling and its limits (Vickers & Vertosick 2016;
 
 ### 6.3 Checks
 
-- The estimate must fall within a band around the per-race predictions: for example, from 10% below the fastest to 10% above the slowest, wider with one race. The exact widths get tuned by backtest.
+- The estimate must fall within 7% below the fastest per-race prediction and 7% above the slowest. With one race, that's ±7% around its prediction. Owner's decision: start at ±7%, tighten if the backtest supports it, and don't widen without a reason from the backtest.
 - The range must straddle the estimate.
 - Any race Claude says it leaned on must be one of the selected races.
 
@@ -251,11 +251,13 @@ Each phase gets its own design doc and PRs, and sample data is re-derived as the
 - **Trail first,** road handled, cycling later.
 - **Air temperature,** not WBGT.
 
+- **When a check fails,** show the engine's numbers with a note.
+- **The estimate check is ±7%** around the per-race predictions.
+- **The demo limits visitors by races added, not AI calls.** A demo visitor can add a small number of races of their own (proposed: 3). The AI calls those races and their plans trigger don't count per visitor. The deployment-wide daily cap and the API key's monthly spend limit stay as the hard stop. This changes the per-visitor call budget set in #46 (`DEMO_AI_PER_CLIENT_PER_DAY`), so phase 2 updates `api/_lib/demo.js` and `docs/deploy.md` with it.
+
 ### Still open
 
-1. **When a check fails:** show the engine fallback with a note (proposed), or show the AI number flagged as unchecked?
-2. **Check widths:** start the estimate band at ±10% around the per-race predictions and tune it by backtest. Is that acceptable?
-3. **Cost:** the AI estimate and nutrition add a model call per plan. Should they count against the demo's live budget (3 per visitor), or use recorded answers in the demo?
+- The number of races a demo visitor can add (3 proposed).
 
 ## 12. Sources
 

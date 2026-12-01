@@ -103,7 +103,7 @@ export function buildPlanHtml(plan, kit, t, lang = "en") {
       <tbody>
         ${kit.items.map((it) => `
           <tr>
-            <td>${esc(P(`fuelItem.${it.key}`))}</td>
+            <td>${esc(it.custom ? it.name : P(`fuelItem.${it.key}`))}</td>
             <td>${esc(it.qty)}×</td>
             <td>${esc(it.carbs * it.qty)} g</td>
             <td>${esc(it.sodiumMg * it.qty)} mg</td>

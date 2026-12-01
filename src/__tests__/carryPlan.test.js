@@ -54,3 +54,29 @@ describe("buildCarryPlan", () => {
     expect(plan.legs.map((l) => l.noteKey)).toEqual(["leg.fromStart", "leg.waterOnly"]);
   });
 });
+
+describe("the athlete's own kit items", () => {
+  it("tally with the catalogue's, under their own name", async () => {
+    const { tallyKit, makeCustomItem } = await import("../utils/fuelKit.js");
+    const rice = makeCustomItem({ name: "  Rice ball ", carbs: "35", sodiumMg: "300", fluidMl: "" }, "custom-1");
+    expect(rice).toEqual({ id: "custom-1", name: "Rice ball", carbs: 35, sodiumMg: 300, fluidMl: 0, qty: 1 });
+    const kit = tallyKit({ gel: 2 }, [{ ...rice, qty: 3 }]);
+    expect(kit.totals).toEqual({ carbsG: 50 + 105, sodiumMg: 100 + 900, fluidsMl: 0, count: 5 });
+    expect(kit.items.find((i) => i.custom)).toMatchObject({ name: "Rice ball", qty: 3 });
+  });
+
+  it("refuses an item with no name or nothing in it", async () => {
+    const { makeCustomItem } = await import("../utils/fuelKit.js");
+    expect(makeCustomItem({ name: "", carbs: 30 }, "a")).toBeNull();
+    expect(makeCustomItem({ name: "Water", carbs: "", sodiumMg: "", fluidMl: "" }, "b")).toBeNull();
+  });
+
+  it("appear in the PDF under their own name", async () => {
+    const { tallyKit } = await import("../utils/fuelKit.js");
+    const { buildPlanHtml } = await import("../utils/planPdf.js");
+    const kit = tallyKit({}, [{ id: "c1", name: "Onigiri <b>", carbs: 35, sodiumMg: 300, fluidMl: 0, qty: 2 }]);
+    const t = (k) => k;
+    const html = buildPlanHtml({ course: { name: "X", distanceKm: 10, elevationGainM: 0 }, nutrition: {}, pacing: [], recommendations: [] }, kit, t);
+    expect(html).toContain("Onigiri &lt;b&gt;");
+  });
+});

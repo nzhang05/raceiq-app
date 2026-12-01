@@ -181,6 +181,13 @@ const FONT_IMPORT = (
     /* The season card (or the first-race card) rides up over the banner. */
     .home-lift { position: relative; margin-top: -56px; }
 
+    /* Kit builder (RacePlanView): the list and its totals stack on phones,
+       and the own-item form's amounts take two columns. */
+    @media (max-width: 640px) {
+      .kit-grid { grid-template-columns: 1fr !important; }
+      .kit-custom-grid { grid-template-columns: 1fr 1fr !important; }
+    }
+
     @media (max-width: 900px) {
       .race-card {
         grid-template-columns: 120px minmax(0, 1fr) 28px !important;
@@ -453,6 +460,14 @@ export default function RaceIQApp() {
     go(paths.planView(saved.id));
   }
 
+  // The kit builder's contents are saved with the plan.
+  function handleKitChange(planId, kit) {
+    const current = plans.find((p) => p.id === planId);
+    if (!current) return;
+    setPlans((prev) => prev.map((p) => (p.id === planId ? { ...p, kit } : p)));
+    savePlan({ ...current, kit });
+  }
+
   function handleDeletePlan(id) {
     setPlans((prev) => prev.filter((p) => p.id !== id));
     deletePlan(id);
@@ -721,7 +736,9 @@ export default function RaceIQApp() {
         )}
         {view === "plan-view" && activePlan && (
           <RacePlanView
+            key={activePlan.id}
             plan={activePlan}
+            onKitChange={(kit) => handleKitChange(activePlan.id, kit)}
             allRaces={allRaces}
             onBack={() => go(paths.plans())}
             onLogRace={() => go(paths.add(activePlan.id))}

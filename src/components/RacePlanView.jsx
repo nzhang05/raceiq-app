@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { T, R, FONT_DISPLAY, FONT_BODY, FONT_MONO } from "../constants.js";
 import { Recommendation } from "./ui.jsx";
@@ -71,7 +71,7 @@ function KitProgress({ label, value, target, unit }) {
 
 const RANGE_ENDS = ["conservative", "predicted", "aggressive"];
 
-export default function RacePlanView({ plan: savedPlan, allRaces, onBack, onLogRace, onAskCoach }) {
+export default function RacePlanView({ plan: savedPlan, allRaces, onBack, onLogRace, onAskCoach, onKitChange }) {
   const { t } = useTranslation();
   const P = (key, opts) => t(key, { ns: "plan", ...opts });
   // Goal range (#22): the plan is solved for each end, and the selector
@@ -106,10 +106,25 @@ export default function RacePlanView({ plan: savedPlan, allRaces, onBack, onLogR
   const [showProfile, setShowProfile] = useState(true);
   const [activeSegment, setActiveSegment] = useState(null);
 
-  const [kitQty, setKitQty] = useState({});
-  const kit = useMemo(() => tallyKit(kitQty), [kitQty]);
+  // The kit is saved with the plan (plan.kit), the athlete's own items
+  // included; it used to reset on every reload.
+  const [kitQty, setKitQty] = useState(() => plan.kit?.quantities ?? {});
+  const [customKit, setCustomKit] = useState(() => plan.kit?.custom ?? []);
+  const kit = useMemo(() => tallyKit(kitQty, customKit), [kitQty, customKit]);
   const bumpKit = (key, delta) =>
     setKitQty((prev) => ({ ...prev, [key]: Math.max(0, (prev[key] || 0) + delta) }));
+  const bumpCustom = (id, delta) =>
+    setCustomKit((prev) => prev.map((c) => (c.id === id ? { ...c, qty: Math.max(0, (c.qty || 0) + delta) } : c)));
+  const removeCustom = (id) => setCustomKit((prev) => prev.filter((c) => c.id !== id));
+  const addCustom = (item) => setCustomKit((prev) => [...prev, item]);
+  // Report changes after a pause, so a run of + taps is one save.
+  const kitLoaded = useRef(false);
+  useEffect(() => {
+    if (!kitLoaded.current) { kitLoaded.current = true; return undefined; }
+    if (!onKitChange) return undefined;
+    const id = setTimeout(() => onKitChange({ quantities: kitQty, custom: customKit }), 600);
+    return () => clearTimeout(id);
+  }, [kitQty, customKit]);
 
   // What the kit should add up to: the carry-plan race total when aid stations were
   // set, otherwise the whole-race target derived from per-hour rates × duration.
@@ -589,9 +604,16 @@ export default function RacePlanView({ plan: savedPlan, allRaces, onBack, onLogR
           {t(dropBags.bags.length ? "view.kit.subOnBody" : "view.kit.sub", { ns: "plan" })}
         </p>
 
-        <div style={{ display: "grid", gridTemplateColumns: "1.3fr 1fr", gap: 20, alignItems: "start" }}>
+        <div className="kit-grid" style={{ display: "grid", gridTemplateColumns: "1.3fr 1fr", gap: 20, alignItems: "start" }}>
           {/* Item picker — shared with the drop-bag editor in RacePlanForm. */}
-          <FuelItemPicker quantities={kitQty} onBump={bumpKit} />
+          <FuelItemPicker
+            quantities={kitQty}
+            onBump={bumpKit}
+            custom={customKit}
+            onBumpCustom={bumpCustom}
+            onRemoveCustom={removeCustom}
+            onAddCustom={addCustom}
+          />
 
           {/* Tally vs targets */}
           <div style={{ background: T.bg2, border: `1px solid ${T.line}`, borderRadius: 4, padding: "16px 18px" }}>

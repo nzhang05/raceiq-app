@@ -1,19 +1,18 @@
 # Evidence-based estimation, nutrition and coaching
 
-Product spec, for review before any code. Owner's brief: the coaching, the finish-time estimates and the nutrition suggestions are the core of RaceIQ, and they aren't good enough yet. They should rest on science and studies.
+Product spec, revised after the owner's first review (1 December 2026). Owner's brief: the coaching, the finish-time estimates and the nutrition suggestions are the core of RaceIQ, and they aren't good enough yet. They should rest on science and studies, and they should be AI-generated.
 
 ## 1. Summary
 
-RaceIQ already has the right architecture: the engine computes every number and Claude narrates (CLAUDE.md, rule 1). The weakness is what the engine computes. Several of its rules are rules of thumb with no source, a few contradict the literature, two numbers shown to athletes are invented, and one AI path computes a number itself.
+Claude generates the estimate, the nutrition plan and the coaching. The engine's job changes from computing those numbers to three things:
 
-This spec proposes four changes:
+1. **Preparing what Claude works from:** the reference races the athlete chose, facts computed from them (flat-equivalent distance, what each race predicts for this course, conditions), and the evidence that applies.
+2. **Checking what Claude produces:** every number Claude outputs passes safety and plausibility checks before an athlete sees it.
+3. **Citing:** every suggestion carries its source, reachable from a "Why?" link.
 
-1. **An evidence registry.** Every rule the engine applies names its source, and the source travels with the finding to the UI and to Claude.
-2. **A personal prediction model,** checked against the athlete's own results: an individual fatigue exponent, terrain from the course's own grade profile, a heat curve from race data, and an uncertainty band sized by measured error.
-3. **Nutrition from position stands and the athlete,** not formulas: carbohydrate by duration and demonstrated tolerance, fluids by thirst and sweat rate, sodium as a range, caffeine per kilogram.
-4. **A measurable coach:** pacing verdicts that know the distance, a test set graded against a rubric, and a review by a qualified professional before launch.
+The evidence comes from a registry of studies and position stands. A backtest measures whether the AI's predictions beat the engine's on the athlete's own past races.
 
-It ships in three phases (section 8). Phase 1 is a set of honesty fixes that can land in days.
+Scope: trail running first, road running handled, cycling later (section 9). Rule 1 in CLAUDE.md is rewritten to match (section 4).
 
 ## 2. What the product does today (audit)
 
@@ -23,43 +22,74 @@ Read from the code on `main`, 1 December 2026.
 
 | Step | Today | Problem |
 |---|---|---|
-| Reference | The single same-sport race with the best field percentile. | A percentile measures the field as much as the athlete, ignores recency, and throws away every other race. |
-| Distance | Riegel, fixed exponent 1.06 (runs), linear (rides). | Riegel is well calibrated up to the half marathon but underestimates marathon times (Vickers & Vertosick 2016). Exponents differ between runners (Blythe & Király 2016). |
-| Climbing | +1 minute per 100 m of extra climb, total. | Far below any published equivalence. ITRA counts 100 m of climb as 1 km of flat; popular rules put it at 400–800 m (Crowell 2021). At 6 min/km that's 2.4–6 minutes per 100 m, not 1. Descent is ignored. |
-| Heat | +2% per °C above 20 °C, nothing below. | A 1,258-race analysis put the optimum at 7.5–15 °C WBGT (about 10–17.5 °C air temperature), with performance falling 0.3–0.4% per °C WBGT outside it (Mantzios 2022). Marathons slow progressively as WBGT rises from 5 to 25 °C, more so for slower runners (Ely 2007), and the optimum depends on level (El Helou 2012). Today's onset at 20 °C is close, but its slope is several times steeper than anything in this data. The units differ (air temperature against WBGT), and the backtest will settle the slope. |
-| AI estimate | Claude is asked to return `estimatedMinutes`, using the same rules of thumb as instructions. | **Breaks rule 1:** the model produces the headline number. Its reasoning can't be checked, and the grounding test doesn't cover it. |
+| Reference | Engine: the single same-sport race with the best field percentile. AI: the selected races, with instructions to use Riegel and rules of thumb. | The engine throws away every race but one. The AI path gets no prepared facts and no evidence, and nothing checks its answer. |
+| Distance | Riegel, fixed exponent 1.06 for runs. | Riegel is well calibrated up to the half marathon but underestimates marathon times (Vickers & Vertosick 2016). Exponents differ between runners (Blythe & Király 2016). |
+| Climbing | +1 minute per 100 m of extra climb, in total. | Far below any published equivalence. ITRA counts 100 m of climb as 1 km of flat; popular rules put it at 400–800 m (Crowell 2021). At 6 min/km that's 2.4–6 minutes per 100 m. Descent is ignored. |
+| Heat | +2% per °C above 20 °C, nothing below. | A 1,258-race analysis put the optimum at about 10–17.5 °C air temperature (7.5–15 °C WBGT), with performance falling 0.3–0.4% per °C WBGT outside it (Mantzios 2022). Slower runners are hit harder (Ely 2007). The onset is close, but the slope is several times steeper than this data. |
 
-Example: the owner's TDSL 30K was planned at 4:36 and run in 4:00, 15% off. One race proves nothing, but there is currently no way to know how wrong the estimator is on average, because nothing measures it.
+The owner's TDSL 30K was planned at 4:36 and run in 4:00, 15% off. One race proves nothing, but nothing currently measures how wrong estimates are on average.
 
 ### 2.2 Nutrition (`src/utils/fueling.js`)
 
 | Item | Today | Problem |
 |---|---|---|
-| Carbs | Duration bands up to 80–120 g/h past 4 h. | The bands loosely follow Jeukendrup 2014, but the top band goes beyond the consensus ceiling of 90 g/h. The ISSN ultra position stand recommends 30–50 g/h for ultra racing (Tiller 2019). |
-| "Peer average" | The debrief says athletes "at your level" average 15, 45, 72 or 90 g/h. | **Invented.** These are constants in the code with no data behind them. They should be removed now. |
-| Sodium | 500 mg/h + 50 mg per °C above 15 °C. | No source. Sweat sodium varies about fourfold between athletes (Baker 2016), so a single formula can't be right for most people. |
-| Fluids | 500 ml/h + 30 ml per °C above 15 °C. | No source, and no ceiling. Drinking beyond sweat loss causes exercise-associated hyponatremia; the consensus advice is to drink when thirsty (Hew-Butler 2015). |
-| Caffeine | 200 mg flat for anything over an hour. | Evidence is per kilogram: 3–6 mg/kg (ISSN, Guest 2021). The profile already stores body mass, but the engine never reads it. |
+| Carbs | Duration bands up to 80–120 g/h past 4 h. | Loosely follows Jeukendrup 2014, but the top band goes past the 90 g/h consensus ceiling. The ISSN ultra stand recommends 30–50 g/h for ultra racing (Tiller 2019). |
+| "Peer average" | The debrief says athletes "at your level" average 15, 45, 72 or 90 g/h. | **Invented:** constants in the code with no data behind them. |
+| Sodium | 500 mg/h + 50 mg per °C above 15 °C. | No source. Sweat sodium varies about fourfold between athletes (Baker 2016). |
+| Fluids | 500 ml/h + 30 ml per °C above 15 °C. | No source and no ceiling. Drinking beyond thirst is the main cause of exercise-associated hyponatremia (Hew-Butler 2015). |
+| Caffeine | 200 mg flat over an hour. | The evidence is per kilogram: 3–6 mg/kg (Guest 2021). |
 
 ### 2.3 Coaching (`src/utils/analysis.js`, `ratings.js`, prompts)
 
-- **Pacing verdicts ignore distance.** Fade over 4% is "drift" and over 8% is "faded", whether the race was a 10K or a 100-miler.
-- **Race "score".** The debrief's headline stat is `1000 + percentile × 9 + distance × 1.5`, an invented formula presented as a rating.
-- **The coach has no science to cite.** The prompts forbid inventing numbers, which works, but they give the model no evidence to reason from. It can only restate the athlete's data, which is why answers feel generic.
-- **The six rule-engine patterns** (pacing, heat, fuel, climbs, descents, stops) use thresholds that aren't sourced.
+- **Pacing verdicts ignore distance.** Fade over 4% is "drift" and over 8% is "faded", for a 10K or a 100-miler alike.
+- **Race "score":** `1000 + percentile × 9 + distance × 1.5`, an invented formula shown as the debrief's headline stat. **Owner's decision: remove it.**
+- **The coach has no science to reason from.** The prompts stop it inventing numbers, but they give it no evidence, so answers can only restate the athlete's data.
 
 ## 3. Principles
 
-1. **Every rule has a source.** A threshold, coefficient or range in the engine either cites a study or position stand, or is marked `heuristic` with the reason. No unsourced constant reaches an athlete.
-2. **The engine computes; Claude explains.** This stays absolute, and the estimate path is brought back under it.
-3. **The athlete's own data beats the population, once there's enough of it.** Population evidence is the prior; the athlete's history moves it. Each output says which one it used, as `sources.*` already does for nutrition.
-4. **Show uncertainty honestly.** A prediction comes with a range sized by measured error, not a fixed band.
-5. **Safety outranks precision.** Where the evidence includes a harm (hyponatremia, heat illness, caffeine side effects), the safe advice wins, even if a number would look more precise.
-6. **Say what we can't see.** RaceIQ has no training, heart-rate or sleep data. When the answer depends on them, the product says so.
+1. **Claude generates; the engine prepares, checks and cites.** (New rule 1, section 4.)
+2. **Every suggestion has a source,** shown behind a "Why?" link without crowding the screen.
+3. **Every chosen reference race counts.** One race or several, the prediction uses all of them and says how certain it is.
+4. **Safety outranks precision.** Where the evidence includes a harm (hyponatremia, heat illness, caffeine side effects), the checks enforce the safe side.
+5. **Nothing depends on optional data.** Body mass, sweat rate and the like improve advice when present; without them the advice still works.
+6. **Say what we can't see.** RaceIQ has no training, heart-rate or sleep data. When the answer hinges on them, the product says so.
+7. **Measure it.** AI predictions are backtested against the engine's, and the coach is graded against a rubric.
 
-## 4. The evidence registry
+## 4. Architecture: prepare, generate, check, cite
 
-A small module, `src/evidence/registry.js`, with one entry per source:
+```
+selected races + course + forecast + profile
+        │
+   engine: PREPARE ──► data block: races, per-race features, conditions, EVIDENCE entries
+        │
+   Claude: GENERATE ──► structured answer: numbers + reasoning + source ids
+        │
+   engine: CHECK ──► every number within bounds? every source id in the registry?
+        │                 fail → engine fallback numbers, with a note
+   UI: SHOW ──► each suggestion with a "Why?" link to its sources
+```
+
+**Rule 1, rewritten in CLAUDE.md:**
+
+> **Claude generates; the engine prepares, checks and cites.** Claude produces the finish-time estimate, nutrition targets and coaching, from a data block the engine prepares: the athlete's chosen races, engine-computed features and registry evidence. Every number in an AI answer is either in that data block or a declared output that passes the engine's checks and cites registry sources. No AI number reaches the athlete without passing the checks. `src/__tests__/grounding.test.js` enforces this, so keep it passing. New AI surfaces need recordings or fixtures in that test, and new declared outputs need checks.
+
+**Declared outputs** are the fields Claude is allowed to originate, each with a schema and a check:
+
+| Output | Check (source) |
+|---|---|
+| `estimatedMinutes` | Within a band around the per-race predictions the engine prepared, the band widening with fewer races (section 6). Outside it → engine fallback. |
+| `rangeMinutes { aggressive, conservative }` | Straddles the estimate; at least ±2%. |
+| `carbsPerHr` | Within the duration band (Jeukendrup 2014; Tiller 2019 for ultras). Above 90 g/h only if the athlete has logged that rate in a race. |
+| `fluidsMlPerHr` | Within 450–750 ml/h for long races (Tiller 2019), and never above a measured sweat rate (ACSM 2007; Hew-Butler 2015). |
+| `sodiumMgPerHr` (ultra only) | Within the range implied by sweat sodium norms (Baker 2016), or "to taste" for shorter races (McCubbin 2023). |
+| `caffeineMgPerKg` | 0–6 mg/kg (Guest 2021); converted to a total only when body mass is in the profile. |
+| Coaching findings | Existing grounding check, plus every cited source in the evidence block. |
+
+**When a check fails,** the athlete sees the engine's evidence-based fallback with a short note, and the failure is logged so prompts can be improved. **Without AI** (signed out, local mode, demo out of budget), the engine's numbers are shown, as today.
+
+## 5. Evidence registry and the "Why?" link
+
+`src/evidence/registry.js`, one entry per source:
 
 ```js
 {
@@ -68,42 +98,59 @@ A small module, `src/evidence/registry.js`, with one entry per source:
   url: "https://doi.org/10.1007/s40279-014-0148-z",
   kind: "review",            // position-stand | meta-analysis | rct | observational | review | heuristic
   claims: { carbs_2_3h_gph: 60, carbs_over_2_5h_gph: 90 },
+  summary: { en: "…one plain sentence…", fr: "…" },
 }
 ```
 
-- **Engine rules read their constants from the registry,** so the number and its source can't drift apart.
-- **Every finding and recommendation carries `evidence: [ids]`.**
-- **The UI shows a "Why?" link** on each finding, recommendation and nutrition line. It opens the source: citation, link, and one plain sentence on what it found. English and French, through the catalogs.
-- **Claude gets an `EVIDENCE` block** listing the sources behind the data it's narrating, with their claims. The model may cite a guideline's numbers because they're in the data block. The grounding test gains a second check: every source an answer names must be in that block.
-- **Heuristics are labelled as such** and listed in a section of the deploy guide, so a reviewer can see what isn't backed yet.
+- **One source of truth.** The checks read their bounds from the registry, and the prompts include the same entries in an `EVIDENCE` block, so the limits Claude is told and the limits that are enforced can't drift apart.
+- **Claude cites by id.** Each suggestion in its answer lists `sources: [ids]`. The check rejects ids that aren't in the block.
+- **The "Why?" link** sits after each suggestion: a nutrition line, an estimate, a finding, a recommendation. It's small, muted text that opens a popover with:
+  - Claude's one-sentence reason for this athlete;
+  - each source's plain-language summary;
+  - the citation, with a link.
 
-## 5. Finish-time estimation
+  It opens on hover, on tap (phones have no hover) and on keyboard focus, and closes with Escape. Nothing else is added to the screen.
+- **Heuristics are labelled.** Anything in the registry without a study behind it has `kind: "heuristic"`, and the popover says so.
 
-### 5.1 Model
+## 6. Finish-time estimation
 
-All terms are computed by the engine. Claude receives the result and its parts.
+### 6.1 Inputs the engine prepares
 
-1. **Every same-sport race contributes,** weighted by recency (a half-life of about 12 months, to be tuned by backtest) and by how comparable it is (distance ratio, terrain).
-2. **Distance: an individual fatigue exponent.** With two or more races at different distances, fit the athlete's own power-law exponent: the Riegel form with *their* k. Performance is dominated by an individual power law (Blythe & Király 2016). With one race, use a population prior, and widen it past the half marathon, where Riegel is known to flatter (Vickers & Vertosick 2016).
-3. **Terrain: the course's own grade profile.** Replace "1 min per 100 m" with the flat-equivalent distance the app already computes from point-level grade (`flatEquivalentKm`, the Strava/Minetti cost curve used for GAP), applied to both the reference races and the new course. Climbing and descending then cost the same in the estimate as they do in the debrief. Check the result against ITRA's km-effort as a sanity bound.
-4. **Personal terrain factor.** With trail races in the history, measure how the athlete's flat-equivalent pace on trail compares with road. Some runners lose more on climbs than the cost curve predicts (technique, hiking), others less.
-5. **Heat: a curve, not a step.** No penalty inside the optimum (about 10–17.5 °C air temperature), then slowing at a slope taken from race data (Mantzios 2022), larger for slower runners (Ely 2007). Humidity enters through an estimated WBGT where the forecast has it. The exact conversion is an open item (section 9).
-6. **Uncertainty from backtesting.** Predict each of the athlete's past races from the ones before it, measure the error, and size the goal range (#22) from that error instead of from reference-race spread. Show the measured accuracy: "Predictions for your trail races have been within 6% on average."
+For **each reference race the athlete selected**, one race or many:
 
-### 5.2 The AI estimate
+- distance, climb and descent, and flat-equivalent distance from its grade profile (the same cost curve GAP uses);
+- finish time, moving time and stops;
+- temperature, and its date (recency);
+- what that race alone predicts for the new course, using flat-equivalent distance and a Riegel scaling. This is a reference point for Claude and the check, not the answer.
 
-The AI estimate stops producing a number. The engine produces the estimate and its components (base, distance, terrain, heat, uncertainty), and Claude writes the one-sentence explanation from them. The grounding test then covers the estimate like every other AI surface.
+For the **course:** distance, climb and descent, flat-equivalent distance, the profile summarised by section, forecast temperature, and planned aid-station stops.
 
-### 5.3 Acceptance
+For **the evidence:** distance scaling and its limits (Vickers & Vertosick 2016; Blythe & Király 2016), climbing equivalence (ITRA; Crowell 2021), heat (Mantzios 2022; Ely 2007).
 
-A backtest harness (`npm run eval:prediction`) runs over the sample athletes, the fixtures and, locally, the owner's own races. It reports median and 90th-percentile absolute error, old model against new.
+### 6.2 What Claude does
 
-- **Ship gate:** the new model is better than the old on median error, overall and for trail.
-- **Target:** within the range published models reach for the marathon from training data: about 8% average error from critical speed (Smyth & Muniz-Pumares 2020), and 5.2% once durability is added (Smyth et al. 2022).
+- **Weighs the races against each other:** which are most comparable to this course (terrain, length, conditions), which are recent, whether there's a trend, and whether one is an outlier (a bad day, or a race with long stops).
+- **Returns** `estimatedMinutes`, `rangeMinutes`, a one-sentence reason, the races it leaned on, and its sources.
+- **With one race,** says the estimate rests on a single result, and widens the range.
 
-## 6. Nutrition
+### 6.3 Checks
 
-### 6.1 Carbohydrate
+- The estimate must fall within a band around the per-race predictions: for example, from 10% below the fastest to 10% above the slowest, wider with one race. The exact widths get tuned by backtest.
+- The range must straddle the estimate.
+- Any race Claude says it leaned on must be one of the selected races.
+
+### 6.4 Measuring it
+
+`npm run eval:prediction` predicts each past race from the races before it, for both the AI and the engine fallback. It reports median and 90th-percentile error for trail and road separately, and runs on the sample athletes, the fixtures and, locally, the owner's races.
+
+- **Ship gate:** the AI estimate beats the engine fallback on median error for trail.
+- **Target:** within the range published models reach from training data, about 5–8% (Smyth & Muniz-Pumares 2020: 8.0%; Smyth et al. 2022: 5.2%).
+
+## 7. Nutrition
+
+Claude writes the plan for this athlete and this race, within the checks in section 4.
+
+### 7.1 Carbohydrate
 
 | Duration | Guideline | Source |
 |---|---|---|
@@ -115,94 +162,102 @@ A backtest harness (`npm run eval:prediction`) runs over the sample athletes, th
 
 The duration bands are as tabulated in GSSI's 2024 summary of Jeukendrup 2014.
 
-- **Target:** the athlete's proven tolerance, meaning the highest rate they sustained in a race without a fueling limiter (the existing `provenRates` logic), bounded by the band.
-- **Above 90 g/h only for athletes who have logged it.** The evidence for 120 g/h comes from gut-trained elite runners and shows lower muscle-damage markers and internal load, not faster times (Viribay 2020). It is shown as "you've tolerated this; the evidence is limited", never as a default.
-- **Gut training is advice, not a number:** two weeks of repeated carbohydrate intake during runs reduced GI symptoms (Miall/Costa 2018). It's suggested when the athlete's history shows low intake in long races.
-- **Ultra conflict shown honestly.** Jeukendrup gives about 90 g/h for ultra-endurance; the ISSN ultra stand gives 30–50 g/h as a practical target. The plan shows both, anchored on what the athlete has managed.
-- **The "peer average" line goes** (phase 1).
+- **Claude's input includes the athlete's logged rates** and whether those races had fueling limiters. The target leans on what they've actually managed.
+- **Above 90 g/h only for athletes who have logged it.** The evidence for 120 g/h comes from gut-trained elite runners and shows lower muscle-damage markers and internal load, not faster times (Viribay 2020).
+- **Gut training** (two weeks of repeated carbohydrate intake on runs reduced GI symptoms; Miall/Costa 2018) is suggested when long races show low intake.
+- **Where the sources disagree on ultras** (Jeukendrup's ~90 g/h against the ISSN's 30–50 g/h practical target), Claude says so in the "Why?" text.
 
-### 6.2 Fluids
+### 7.2 Fluids
 
-- **Default advice: drink to thirst,** within 450–750 ml/h for long races (Tiller 2019; Hew-Butler 2015). A fixed volume isn't presented as a requirement.
-- **Optional sweat test.** The athlete logs body mass before and after a long run, plus what they drank, and RaceIQ computes their sweat rate (ACSM 2007). With a sweat rate, the plan aims to keep losses under 2% of body mass without ever planning to drink more than is lost (ACSM 2007).
-- **Hyponatremia note** on long events. Drinking beyond thirst is the main cause of exercise-associated hyponatremia (Hew-Butler 2015).
+- **The default is drink to thirst,** within 450–750 ml/h for long races (Tiller 2019; Hew-Butler 2015).
+- **Optional sweat test:** body mass before and after a long run, plus what was drunk, gives a sweat rate (ACSM 2007). The plan never exceeds it. This uses the weight change, so it works without a stored body mass.
+- **A hyponatremia note** on long races (Hew-Butler 2015).
 
-### 6.3 Sodium
+### 7.3 Sodium
 
-- **A range, not a number.** Whole-body sweat sodium averages about 36 mmol/L (roughly 830 mg per litre of sweat), ranging from 18 to 71 mmol/L (about 420–1,630 mg/L) across 506 athletes (Baker 2016).
-- **With a sweat rate:** loss per hour = sweat rate × concentration, shown as a range. A modelling study found that sodium needs depend mainly on how much of the sweat loss is replaced with fluid, and on sweat concentration. Targeted replacement was unnecessary in realistic marathon scenarios; it matters mainly in ultras (McCubbin 2023). RaceIQ applies the sodium range only to ultra plans, and for shorter races says "to taste".
-- **Without a sweat rate:** sodium is shown as "depends on your sweat; here's how to find out", plus the athlete's own logged intake if they have one.
-- **Cramps:** the evidence that sweat sodium causes cramps is equivocal (Ranchordas 2017), so RaceIQ doesn't claim it.
+- **Ultras:** a range from sweat rate (if known) × sweat sodium norms. Whole-body sweat sodium averages about 36 mmol/L (about 830 mg per litre of sweat), ranging from 18 to 71 mmol/L (about 420–1,630 mg/L) (Baker 2016).
+- **Shorter races:** "to taste". Targeted replacement was unnecessary in realistic marathon scenarios (McCubbin 2023).
+- **No cramp claims;** the link with sweat sodium is equivocal (Ranchordas 2017).
 
-### 6.4 Caffeine
+### 7.4 Caffeine
 
-- **3 mg/kg by default,** within the ISSN's 3–6 mg/kg; possibly effective from 2 mg/kg (Guest 2021).
-- **Needs body mass.** Without it, show mg/kg guidance instead of a total.
-- **Late-race use in ultras,** especially overnight, per the ISSN ultra stand (Tiller 2019).
-- **Never recommended above the athlete's logged use without a note** to try it in training first.
+- **Guidance in mg/kg** (3 mg/kg default, within the 3–6 mg/kg range; Guest 2021). It becomes a milligram total only when the profile has body mass. Without it, the plan gives mg/kg plus what common products contain.
+- **Late-race use in ultras** (Tiller 2019).
+- **Never above the athlete's logged use** without a note to try it in training first.
 
-## 7. Coaching
+### 7.5 Removed
 
-### 7.1 Pacing verdicts by distance
+- **The invented "peer average" line.**
+- **The unsourced sodium and fluid formulas.** They stay only as labelled heuristics in the fallback until phase 2 replaces them.
 
-- **Thresholds by distance and duration.** In Smyth's Chicago Marathon data, the fastest runners kept half-to-half variation under about 5% (reported by World Athletics, 2016). Across 1.7 million recreational marathoners, fast starts were associated with slower finishes (Smyth 2018). Hitting the wall, a sustained late slowdown, affected 28% of men and 17% of women (Smyth 2021). Fade thresholds become distance-specific, with the source named.
-- **Ultras use their own norms.** A steady decline in GAP over 100 km is expected, not a limiter.
+## 8. Coaching
 
-### 7.2 What the coach can draw on
+- **Distance-aware pacing.**
+  - In Smyth's Chicago Marathon data, the fastest runners kept half-to-half variation under about 5% (World Athletics, 2016).
+  - Across 1.7 million recreational marathoners, fast starts went with slower finishes (Smyth 2018).
+  - Hitting the wall affected 28% of men and 17% of women (Smyth 2021).
+  - For trail and ultra, a steady decline in GAP is expected. Better finishers lose less on the descents late in the race (Genitrini 2022).
+- **Evidence in every prompt.** The `EVIDENCE` block lets Claude explain why, not just what. A mechanism may be stated only if the block supports it; otherwise "tracks with" (an extension of today's correlation rule).
+- **Missing inputs become questions.** When body mass, a sweat rate, GI history or caffeine habit would change the advice, the coach asks for them, and nothing waits on them.
+- **Measured.** A test set of about 40 cases (mostly trail, some road), each with a rubric written from the registry, graded on each prompt change alongside the grounding and source checks.
+- **The race score goes.**
 
-- **The `EVIDENCE` block** (section 4) gives Claude the science behind each finding, so it can explain *why*: for example, "carbs under 30 g/h in a 4-hour race is below what Jeukendrup's guidelines suggest, and your pace dropped from km 28".
-- **New prompt rule:** a mechanism may be stated only if the evidence block supports it; otherwise "tracks with". This extends the existing correlation rule.
-- **Missing inputs become questions,** not guesses. When body mass, sweat rate, GI history or caffeine habit would change the advice, the coach asks for them and points to the profile.
+## 9. Scope
 
-### 7.3 The race score
+- **Trail running first.** Climbing and descending, flat-equivalent distance, aid-station stops, ultra nutrition, overnight caffeine, heat on exposed courses.
+- **Road running handled.** The same pipeline, with road-specific evidence (Riegel's limits past the half; marathon pacing data).
+- **Cycling later.** Cycling keeps today's behaviour, labelled in the registry as heuristic, until a cycling pass.
+- **Temperature, not WBGT,** for now. The heat evidence is applied in air-temperature terms, using Mantzios 2022's air-temperature optimum.
 
-Remove the invented rating or replace it with something defined. Options are in section 9.
+## 10. Phases
 
-### 7.4 Measuring the coach
+### Phase 1: honesty fixes and the registry (days)
 
-- **A test set of about 40 cases** across sports, distances and data quality. Each has a short rubric written from the registry: what a correct answer must mention, what it must not claim, and which sources apply.
-- **Graded on each prompt change:** grounding (existing), named sources present in the evidence block (new), and rubric score (graded by a model against the rubric, spot-checked by a person).
-- **Before launch, a qualified reviewer** (sports dietitian or accredited coach) reads a sample of plans and debriefs and the registry. Their notes go into the registry.
+- Remove the "peer average" line and the race score.
+- The registry, with ids on existing rules, the "Why?" popover, and heuristics labelled.
+- Engine fallback corrected:
+  - flat-equivalent climbing;
+  - the heat curve;
+  - the carb ceiling;
+  - caffeine in mg/kg;
+  - thirst-led fluids with the 450–750 ml/h range;
+  - all selected reference races used, not only the best one.
 
-## 8. Phases
+### Phase 2: AI-generated estimate and nutrition (1–2 weeks)
 
-### Phase 1: honesty fixes (days)
-
-- Remove the invented "peer average".
-- Bring the AI estimate under rule 1: the engine computes, Claude explains.
-- Replace the climb rule with the course's flat-equivalent distance.
-- Replace the heat step with the curve.
-- Fix the over-4-hour carb band to the published ceiling, keeping proven tolerance above it.
-- Caffeine in mg/kg when body mass is known.
-- Fluids: thirst-led wording, the 450–750 ml/h range, and the hyponatremia note.
-- Registry with ids on existing rules, "Why?" links in the UI, and heuristics labelled.
-
-### Phase 2: personal model (1–2 weeks)
-
-- Backtest harness, and an error report on the PR.
-- Individual fatigue exponent, recency weighting, personal terrain factor.
-- Goal range from backtest error.
-- Sweat test and sodium range.
-- Pacing thresholds by distance.
+- Prepared inputs (section 6.1), declared outputs and checks (section 4).
+- AI estimate from all selected races; AI nutrition plan.
+- Backtest harness, with AI against engine on the PR.
+- Optional sweat test; sodium range for ultras.
 
 ### Phase 3: coach (1–2 weeks)
 
 - `EVIDENCE` block in every prompt, and source checks in the grounding test.
-- The coach test set and rubric grading; re-record the demo (#26).
-- Professional review, and registry updates from it.
+- Distance-aware pacing.
+- Coach test set and rubric grading; re-record the demo (#26).
 
-Each phase gets its own design doc and PRs. Every sample race must still agree with the engine (rule 6), so sample verdicts and recordings are re-derived as the rules change.
+Each phase gets its own design doc and PRs, and sample data is re-derived as the rules change (rule 6).
 
-## 9. Open questions for the owner
+## 11. Decisions and open questions
 
-1. **The race score.** Remove it; replace it with field percentile, which is real data; or define a score from the prediction ("4% faster than predicted")?
-2. **A professional reviewer.** Is there a sports dietitian or coach you could ask? Without one, the registry is still sourced, but nobody qualified has checked how it's applied.
-3. **Body mass.** Fine to ask for it in the plan form when it's missing, since caffeine and sweat rate depend on it?
-4. **Cycling.** Most of these sources study running. Should phase 1–2 be running-first, with cycling kept on today's rules and labelled as such until a cycling pass?
-5. **Heat input.** The forecast has temperature and sometimes humidity. Should an estimated WBGT be used (more accurate, but an approximation), or should we stay with air temperature from the race-data curves?
-6. **Citations in the UI.** A "Why?" link per finding (proposed), or a single "How RaceIQ works" page with all sources?
+### Decided with the owner (1 December 2026)
 
-## 10. Sources
+- **AI-generated** estimate, nutrition and coaching, inside engine checks; rule 1 rewritten.
+- **Citations behind a "Why?" link** on every suggestion, as a popover.
+- **The prediction uses every reference race the athlete selects,** one or several.
+- **Remove the race score.**
+- **No professional review for now;** wanted later.
+- **Body mass stays optional;** nothing depends on it.
+- **Trail first,** road handled, cycling later.
+- **Air temperature,** not WBGT.
+
+### Still open
+
+1. **When a check fails:** show the engine fallback with a note (proposed), or show the AI number flagged as unchecked?
+2. **Check widths:** start the estimate band at ±10% around the per-race predictions and tune it by backtest. Is that acceptable?
+3. **Cost:** the AI estimate and nutrition add a model call per plan. Should they count against the demo's live budget (3 per visitor), or use recorded answers in the demo?
+
+## 12. Sources
 
 - **Baker LB et al.** Normative data for regional sweat sodium concentration and whole-body sweating rate in athletes. *J Sports Sci* 2016;34(4):358–68. https://pubmed.ncbi.nlm.nih.gov/26070030/
 - **Baker LB.** Sweating rate and sweat sodium concentration in athletes: a review of methodology and intra/interindividual variability. *Sports Med* 2017;47(S1):111–28. https://pubmed.ncbi.nlm.nih.gov/28332116/
@@ -210,6 +265,7 @@ Each phase gets its own design doc and PRs. Every sample race must still agree w
 - **Crowell B.** From treadmill to trails: predicting performance of runners (preprint). *bioRxiv* 2021. https://www.biorxiv.org/content/10.1101/2021.04.03.438339v2
 - **El Helou N et al.** Impact of environmental parameters on marathon running performance. *PLoS ONE* 2012;7(5):e37407. https://pubmed.ncbi.nlm.nih.gov/22649525/
 - **Ely MR et al.** Impact of weather on marathon-running performance. *Med Sci Sports Exerc* 2007;39(3):487–93.
+- **Genitrini M, Fritz J, Zimmermann G, Schwameder H.** Downhill sections are crucial for performance in trail running ultramarathons: a pacing strategy analysis. 2022. https://pmc.ncbi.nlm.nih.gov/articles/PMC9680470
 - **GSSI.** The science of carbohydrate (2024), table 2: during-exercise carbohydrate needs for endurance athletes. https://performancepartner.gatorade.com/content/resources/pdfs/science-of-carbohydrate-2024.pdf
 - **Guest NS et al.** ISSN position stand: caffeine and exercise performance. *J Int Soc Sports Nutr* 2021;18:1. https://doi.org/10.1186/s12970-020-00383-4
 - **Hew-Butler T et al.** Statement of the 3rd International Exercise-Associated Hyponatremia Consensus Development Conference, Carlsbad 2015. *Br J Sports Med* 2015;49(22):1432. https://bjsm.bmj.com/content/49/22/1432

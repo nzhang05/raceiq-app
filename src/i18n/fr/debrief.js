@@ -10,25 +10,80 @@
 */
 export default {
   pacing: {
+    negative: {
+      title: "Un split négatif : plus rapide en seconde moitié",
+      body: "Votre seconde moitié a tourné à {{lastPace}} contre {{firstPace}} sur la première — {{faster, number}} % plus rapide. Finir plus fort qu'au départ montre que l'effort initial était bien dans vos moyens.",
+      body_gap: "Votre seconde moitié a tourné à {{lastPace}} en allure ajustée à la pente contre {{firstPace}} sur la première — {{faster, number}} % plus rapide. Finir plus fort qu'au départ montre que l'effort initial était bien dans vos moyens.",
+    },
     even: {
       title: "Allure tenue jusqu'à l'arrivée",
-      body: "Votre dernier tiers a tourné à {{lastPace}} contre {{firstPace}} sur le premier tiers — soit {{fade, number(signDisplay: exceptZero)}} % d'écart — avec une variation d'un intervalle à l'autre de seulement {{cv, number(maximumFractionDigits: 1)}} %. Cette maîtrise est la signature d'un effort bien jugé.",
-      body_gap: "Votre dernier tiers a tourné à {{lastPace}} en allure ajustée à la pente, contre {{firstPace}} sur le premier tiers — soit {{fade, number(signDisplay: exceptZero)}} % d'écart — avec une variation d'un intervalle à l'autre de seulement {{cv, number(maximumFractionDigits: 1)}} %. Cette maîtrise est la signature d'un effort bien jugé.",
-    },
-    faded: {
-      title: "L'allure s'est délitée sur le dernier tiers",
-      body: "Votre dernier tiers a tourné à {{lastPace}}, contre {{firstPace}} sur le premier tiers — un ralentissement de {{fade, number}} %. Il s'est installé progressivement plutôt que sur un seul mauvais intervalle, ce qui oriente vers une fatigue cumulée, la nutrition ou la chaleur, et non vers une portion isolée.",
-      body_gap: "Votre dernier tiers a tourné à {{lastPace}} en allure ajustée à la pente, contre {{firstPace}} sur le premier tiers — un ralentissement de {{fade, number}} %. Il s'est installé progressivement plutôt que sur un seul mauvais intervalle, ce qui oriente vers une fatigue cumulée, la nutrition ou la chaleur, et non vers une portion isolée.",
-    },
-    drift: {
-      title: "Une dérive tardive, mais pas d'effondrement",
-      body: "Dernier tiers à {{lastPace}} contre {{firstPace}} sur le premier tiers — {{fade, number(signDisplay: exceptZero)}} % d'écart, variation de {{cv, number(maximumFractionDigits: 1)}} %. Du solide, avec encore un peu de temps à gagner sur une seconde moitié mieux tenue.",
-      body_gap: "Dernier tiers à {{lastPace}} en allure ajustée à la pente, contre {{firstPace}} sur le premier tiers — {{fade, number(signDisplay: exceptZero)}} % d'écart, variation de {{cv, number(maximumFractionDigits: 1)}} %. Du solide, avec encore un peu de temps à gagner sur une seconde moitié mieux tenue.",
+      body: "Votre seconde moitié a tourné à {{lastPace}} contre {{firstPace}} sur la première — soit {{fade, number(signDisplay: exceptZero)}} % d'écart — avec une variation d'un intervalle à l'autre de {{cv, number(maximumFractionDigits: 1)}} %. Moins de 2 % d'une moitié à l'autre, c'est ce que les analystes appellent une course régulière.",
+      body_gap: "Votre seconde moitié a tourné à {{lastPace}} en allure ajustée à la pente contre {{firstPace}} sur la première — soit {{fade, number(signDisplay: exceptZero)}} % d'écart — avec une variation d'un intervalle à l'autre de {{cv, number(maximumFractionDigits: 1)}} %. Moins de 2 % d'une moitié à l'autre, c'est ce que les analystes appellent une course régulière.",
     },
     steady: {
       title: "Allure raisonnablement régulière",
-      body: "Dernier tiers à {{lastPace}} contre {{firstPace}} sur le premier tiers — {{fade, number(signDisplay: exceptZero)}} % d'écart, variation de {{cv, number(maximumFractionDigits: 1)}} %. Du solide, avec encore un peu de temps à gagner sur une seconde moitié mieux tenue.",
-      body_gap: "Dernier tiers à {{lastPace}} en allure ajustée à la pente, contre {{firstPace}} sur le premier tiers — {{fade, number(signDisplay: exceptZero)}} % d'écart, variation de {{cv, number(maximumFractionDigits: 1)}} %. Du solide, avec encore un peu de temps à gagner sur une seconde moitié mieux tenue.",
+      body: "Seconde moitié à {{lastPace}} contre {{firstPace}} sur la première — soit {{fade, number(signDisplay: exceptZero)}} % d'écart, variation {{cv, number(maximumFractionDigits: 1)}} %. Les marathoniens les plus rapides restent sous 5 % d'une moitié à l'autre, et vous aussi.",
+      body_gap: "Seconde moitié à {{lastPace}} en allure ajustée à la pente contre {{firstPace}} sur la première — soit {{fade, number(signDisplay: exceptZero)}} % d'écart, variation {{cv, number(maximumFractionDigits: 1)}} %. Les marathoniens les plus rapides restent sous 5 % d'une moitié à l'autre, et vous aussi.",
+    },
+    controlled: {
+      title: "Un ralentissement maîtrisé en seconde moitié",
+      body: "Seconde moitié à {{lastPace}} contre {{firstPace}} sur la première — {{fade, number}} % plus lente. La plupart des coureurs ralentissent un peu en seconde moitié, et un écart sous {{drift, number}} % est typique d'une course bien menée sur cette distance.",
+      body_gap: "Seconde moitié à {{lastPace}} en allure ajustée à la pente contre {{firstPace}} sur la première — {{fade, number}} % plus lente. La plupart des coureurs ralentissent un peu en seconde moitié, et un écart sous {{drift, number}} % est typique d'une course bien menée sur cette distance.",
+    },
+    drift: {
+      title: "Un ralentissement plus marqué que la normale",
+      body: "Votre seconde moitié a tourné à {{lastPace}} contre {{firstPace}} sur la première — {{fade, number}} % plus lente, au-delà des {{drift, number}} % d'une course typique sur cette distance. Ce n'est pas le mur, mais un départ plus patient ou une nutrition plus régulière ferait gagner du temps.",
+      body_gap: "Votre seconde moitié a tourné à {{lastPace}} en allure ajustée à la pente contre {{firstPace}} sur la première — {{fade, number}} % plus lente, au-delà des {{drift, number}} % d'une course typique sur cette distance. Ce n'est pas le mur, mais un départ plus patient ou une nutrition plus régulière ferait gagner du temps.",
+    },
+    faded: {
+      title: "Le mur en seconde moitié",
+      body: "Votre seconde moitié a tourné à {{lastPace}} contre {{firstPace}} sur la première — {{fade, number}} % plus lente. Ralentir de {{wall, number}} % ou plus, c'est heurter le mur sur cette distance, ce qui oriente vers un départ trop rapide, la nutrition ou la chaleur plutôt que vers une portion isolée.",
+      body_gap: "Votre seconde moitié a tourné à {{lastPace}} en allure ajustée à la pente contre {{firstPace}} sur la première — {{fade, number}} % plus lente. Ralentir de {{wall, number}} % ou plus, c'est heurter le mur sur cette distance, ce qui oriente vers un départ trop rapide, la nutrition ou la chaleur plutôt que vers une portion isolée.",
+    },
+    ultraNoBaseline: {
+      title: "Aucun autre ultra pour comparer cette allure",
+      body: "Seconde moitié à {{lastPace}} contre {{firstPace}} sur la première — soit {{fade, number(signDisplay: exceptZero)}} % d'écart. Un ultra ralentit davantage qu'une course plus courte et aucune étude ne fixe de norme : RaceIQ compare donc un ultra à vos autres ultras. Ajoutez-en un autre pour obtenir un verdict.",
+      body_gap: "Seconde moitié à {{lastPace}} en allure ajustée à la pente contre {{firstPace}} sur la première — soit {{fade, number(signDisplay: exceptZero)}} % d'écart. Un ultra ralentit davantage qu'une course plus courte et aucune étude ne fixe de norme : RaceIQ compare donc un ultra à vos autres ultras. Ajoutez-en un autre pour obtenir un verdict.",
+    },
+    ultraBetter: {
+      title: "Mieux géré que vos autres ultras",
+      body_one: "Seconde moitié à {{lastPace}} contre {{firstPace}} sur la première — soit {{fade, number(signDisplay: exceptZero)}} % d'écart, contre {{best, number}} % sur votre autre ultra. Ralentir est normal sur cette distance ; ralentir nettement moins que d'habitude est un vrai progrès.",
+      body_other: "Seconde moitié à {{lastPace}} contre {{firstPace}} sur la première — soit {{fade, number(signDisplay: exceptZero)}} % d'écart, contre {{best, number}} % sur le mieux géré de vos {{count}} autres ultras. Ralentir est normal sur cette distance ; ralentir nettement moins que d'habitude est un vrai progrès.",
+      body_gap_one: "Seconde moitié à {{lastPace}} en allure ajustée à la pente contre {{firstPace}} sur la première — soit {{fade, number(signDisplay: exceptZero)}} % d'écart, contre {{best, number}} % sur votre autre ultra. Ralentir est normal sur cette distance ; ralentir nettement moins que d'habitude est un vrai progrès.",
+      body_gap_other: "Seconde moitié à {{lastPace}} en allure ajustée à la pente contre {{firstPace}} sur la première — soit {{fade, number(signDisplay: exceptZero)}} % d'écart, contre {{best, number}} % sur le mieux géré de vos {{count}} autres ultras. Ralentir est normal sur cette distance ; ralentir nettement moins que d'habitude est un vrai progrès.",
+    },
+    ultraTypical: {
+      title: "Une allure habituelle pour vos ultras",
+      body_one: "Seconde moitié à {{lastPace}} contre {{firstPace}} sur la première — soit {{fade, number(signDisplay: exceptZero)}} % d'écart, comparable aux {{worst, number}} % de votre autre ultra. Ralentir est normal sur cette distance : c'est une journée ordinaire pour vous.",
+      body_other: "Seconde moitié à {{lastPace}} contre {{firstPace}} sur la première — soit {{fade, number(signDisplay: exceptZero)}} % d'écart, comparable à vos {{count}} autres ultras (de {{best, number}} % à {{worst, number}} %). Ralentir est normal sur cette distance : c'est une journée ordinaire pour vous.",
+      body_gap_one: "Seconde moitié à {{lastPace}} en allure ajustée à la pente contre {{firstPace}} sur la première — soit {{fade, number(signDisplay: exceptZero)}} % d'écart, comparable aux {{worst, number}} % de votre autre ultra. Ralentir est normal sur cette distance : c'est une journée ordinaire pour vous.",
+      body_gap_other: "Seconde moitié à {{lastPace}} en allure ajustée à la pente contre {{firstPace}} sur la première — soit {{fade, number(signDisplay: exceptZero)}} % d'écart, comparable à vos {{count}} autres ultras (de {{best, number}} % à {{worst, number}} %). Ralentir est normal sur cette distance : c'est une journée ordinaire pour vous.",
+    },
+    ultraWorse: {
+      title: "Un ralentissement plus fort que sur vos autres ultras",
+      body_one: "Votre seconde moitié a tourné à {{lastPace}} contre {{firstPace}} sur la première — {{fade, number}} % plus lente, contre {{worst, number}} % sur votre autre ultra. Ralentir est normal sur cette distance, mais nettement plus que d'habitude : regardez l'allure de départ, la nutrition et la chaleur.",
+      body_other: "Votre seconde moitié a tourné à {{lastPace}} contre {{firstPace}} sur la première — {{fade, number}} % plus lente, contre {{worst, number}} % au plus sur vos {{count}} autres ultras. Ralentir est normal sur cette distance, mais nettement plus que d'habitude : regardez l'allure de départ, la nutrition et la chaleur.",
+      body_gap_one: "Votre seconde moitié a tourné à {{lastPace}} en allure ajustée à la pente contre {{firstPace}} sur la première — {{fade, number}} % plus lente, contre {{worst, number}} % sur votre autre ultra. Ralentir est normal sur cette distance, mais nettement plus que d'habitude : regardez l'allure de départ, la nutrition et la chaleur.",
+      body_gap_other: "Votre seconde moitié a tourné à {{lastPace}} en allure ajustée à la pente contre {{firstPace}} sur la première — {{fade, number}} % plus lente, contre {{worst, number}} % au plus sur vos {{count}} autres ultras. Ralentir est normal sur cette distance, mais nettement plus que d'habitude : regardez l'allure de départ, la nutrition et la chaleur.",
+    },
+    rideNoBaseline: {
+      title: "Aucune autre course à vélo pour comparer cette allure",
+      body: "Seconde moitié à {{lastPace}} contre {{firstPace}} sur la première — soit {{fade, number(signDisplay: exceptZero)}} % d'écart. Les études d'allure portent sur des coureurs : RaceIQ compare donc une course à vélo à vos autres courses de la même discipline. Ajoutez-en une autre pour obtenir un verdict.",
+    },
+    rideBetter: {
+      title: "Mieux géré que vos autres courses à vélo",
+      body_one: "Seconde moitié à {{lastPace}} contre {{firstPace}} sur la première — soit {{fade, number(signDisplay: exceptZero)}} % d'écart, contre {{best, number}} % sur votre autre course à vélo. Tenir la vitesse nettement mieux que d'habitude est un vrai progrès.",
+      body_other: "Seconde moitié à {{lastPace}} contre {{firstPace}} sur la première — soit {{fade, number(signDisplay: exceptZero)}} % d'écart, contre {{best, number}} % sur la mieux gérée de vos {{count}} autres courses à vélo. Tenir la vitesse nettement mieux que d'habitude est un vrai progrès.",
+    },
+    rideTypical: {
+      title: "Une allure habituelle pour vos courses à vélo",
+      body_one: "Seconde moitié à {{lastPace}} contre {{firstPace}} sur la première — soit {{fade, number(signDisplay: exceptZero)}} % d'écart, comparable aux {{worst, number}} % de votre autre course à vélo. C'est une journée ordinaire pour vous.",
+      body_other: "Seconde moitié à {{lastPace}} contre {{firstPace}} sur la première — soit {{fade, number(signDisplay: exceptZero)}} % d'écart, comparable à vos {{count}} autres courses à vélo (de {{best, number}} % à {{worst, number}} %). C'est une journée ordinaire pour vous.",
+    },
+    rideWorse: {
+      title: "Un ralentissement plus fort que sur vos autres courses à vélo",
+      body_one: "Votre seconde moitié a tourné à {{lastPace}} contre {{firstPace}} sur la première — {{fade, number}} % plus lente, contre {{worst, number}} % sur votre autre course à vélo. C'est nettement plus que d'habitude : regardez l'effort de départ, la nutrition et la chaleur.",
+      body_other: "Votre seconde moitié a tourné à {{lastPace}} contre {{firstPace}} sur la première — {{fade, number}} % plus lente, contre {{worst, number}} % au plus sur vos {{count}} autres courses à vélo. C'est nettement plus que d'habitude : regardez l'effort de départ, la nutrition et la chaleur.",
     },
   },
 

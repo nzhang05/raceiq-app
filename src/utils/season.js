@@ -99,9 +99,9 @@ export function conditionsKey(tempC, humidity) {
                        recommendation as the "what to do"
   The caller renders it with the i18n helpers, so nothing here is English.
 */
-export function raceInsight(race) {
+export function raceInsight(race, races = []) {
   const tone = race.verdict === "strength" ? "strength" : race.verdict === "limiter" ? "limiter" : "mixed";
-  const { limiters, recs } = buildDebrief(race);
+  const { limiters, recs } = buildDebrief(race, races);
   return {
     tone,
     topLimiter: tone === "limiter" ? limiters[0] ?? null : null,

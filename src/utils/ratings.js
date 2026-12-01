@@ -1,3 +1,4 @@
+import { pacingBand, BAND_VERDICT, judgedByOwnRaces, baselineFades as baselineFadesFrom } from "./pacingBands.js";
 import { hasElevationData, sportUsesGap, withGap } from "./pace.js";
 import { rollUpSections } from "./fuelingSections.js";
 
@@ -34,11 +35,13 @@ export function analyzeSplits(splits, sport) {
   const slope = den ? num / den : 0;
   const driftPct = mean ? (slope * (n - 1)) / mean * 100 : 0;
 
-  // Second-half fade: last third vs first third of the race.
-  const third = Math.max(1, Math.floor(n / 3));
+  // Fade: the second half's average pace against the first half's, as the
+  // pacing research measures it (src/utils/pacingBands.js). With an odd
+  // number of splits, the middle one belongs to neither half.
+  const half = Math.max(1, Math.floor(n / 2));
   const avg = (arr) => arr.reduce((a, b) => a + b, 0) / arr.length;
-  const firstAvg = avg(paces.slice(0, third));
-  const lastAvg = avg(paces.slice(n - third));
+  const firstAvg = avg(paces.slice(0, half));
+  const lastAvg = avg(paces.slice(n - half));
   const fadePct = firstAvg ? ((lastAvg - firstAvg) / firstAvg) * 100 : 0;
 
   // Evenness: coefficient of variation across all splits.
@@ -48,19 +51,36 @@ export function analyzeSplits(splits, sport) {
   return { paceKey: key, useGap, n, mean, firstAvg, lastAvg, driftPct, fadePct, cvPct };
 }
 
-export function deriveVerdict(splits, tempC, sport) {
+/*
+  The race verdict, from its pacing band for its distance (pacingBands.js):
+  even or steady is a strength, a controlled fade is mixed, drift or hitting
+  the wall is a limiter. An ultra or a ride is judged against the athlete's
+  own comparable races (`baseline`, from baselineFades); with none, it's mixed. `tempC` is kept in the
+  signature for callers; heat is its own finding, not a verdict rule.
+*/
+export function deriveVerdict(splits, tempC, sport, distanceKm = null, baseline = []) {
   const m = analyzeSplits(splits, sport);
   if (!m) return "mixed";
+  const km = distanceKm ?? splits?.[splits.length - 1]?.km ?? 0;
+  return BAND_VERDICT[pacingBand(m.fadePct, km, baseline, sport)] ?? "mixed";
+}
 
-  // Blend the robust full-series drift with the half-to-half fade so neither
-  // a single metric nor a single split decides the verdict.
-  const drift = 0.5 * m.driftPct + 0.5 * m.fadePct;
-  const hot = tempC >= 24;
-  const limiterCut = hot ? 7 : 12;
+// The fades of the athlete's comparable races (pacingBands.js): what an
+// ultra or a ride is compared against.
+export function baselineFades(race, races) {
+  return baselineFadesFrom(race, races, (r) => analyzeSplits(r.splits, r.sport)?.fadePct);
+}
 
-  if (drift < 4 && m.cvPct < 8) return "strength";
-  if (drift > limiterCut) return "limiter";
-  return "mixed";
+// Re-derives the verdict of each ultra and ride against the athlete's own
+// comparable races. Other races pass through unchanged. Engine-made
+// headlines follow the verdict.
+export function withBaselines(races) {
+  return (races ?? []).map((r) => {
+    if (!judgedByOwnRaces(r.distanceKm, r.sport)) return r;
+    const verdict = deriveVerdict(r.splits, r.tempC, r.sport, r.distanceKm, baselineFades(r, races));
+    if (verdict === r.verdict) return r;
+    return { ...r, verdict, headlineKey: deriveHeadline(verdict, r) };
+  });
 }
 
 // Returns a key into the `debrief` catalog rather than prose — see
@@ -81,7 +101,7 @@ export function enrichRace(input) {
   const percentile = derivePercentile(raw.placement, raw.field);
   const usesGap = hasElevationData(raw.splits) && sportUsesGap(raw.sport);
   const splits = usesGap ? withGap(raw.splits, raw.sport) : raw.splits;
-  const verdict = deriveVerdict(raw.splits, raw.tempC, raw.sport);
+  const verdict = deriveVerdict(raw.splits, raw.tempC, raw.sport, raw.distanceKm);
   const headlineKey = deriveHeadline(verdict, raw);
 
   // When fuelling was logged by section, roll it up into the four scalar fields

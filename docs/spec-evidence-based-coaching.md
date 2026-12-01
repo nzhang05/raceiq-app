@@ -193,11 +193,14 @@ The duration bands are as tabulated in GSSI's 2024 summary of Jeukendrup 2014.
 
 ## 8. Coaching
 
-- **Distance-aware pacing.**
-  - In Smyth's Chicago Marathon data, the fastest runners kept half-to-half variation under about 5% (World Athletics, 2016).
-  - Across 1.7 million recreational marathoners, fast starts went with slower finishes (Smyth 2018).
-  - Hitting the wall affected 28% of men and 17% of women (Smyth 2021).
-  - For trail and ultra, a steady decline in GAP is expected. Better finishers lose less on the descents late in the race (Genitrini 2022).
+- **Distance-aware pacing** (built in phase 3; owner's decisions, 1 December 2026: measure halves, judge ultras against the athlete's own ultras). Code: `src/utils/pacingBands.js`.
+  - Fade is the second half's average pace against the first half's (grade-adjusted on hilly courses), as the research measures it. With an odd number of splits, the middle one is left out.
+  - Marathon bands: a second half 2% or more faster is a negative split; under 2% is even (Smyth, Chicago, 2016); under 5% is steady (the fastest Chicago runners); under 10% is a controlled fade, about what the average Berlin finisher slows (10.7% men, 8.3% women; Seffrin et al. 2026); under 20% is drift; 20% or more is hitting the wall (the Berlin study's definition). Even, steady and negative are strengths in the verdict, a controlled fade is mixed (shown as a strength in the debrief), drift and the wall are limiters.
+  - Below 30 km, races are paced more evenly (Ristanović et al. 2023), but no study gives cut-offs, so the drift and wall lines scale by 0.75 (a RaceIQ heuristic).
+  - Ultras (45 km and up, so a GPS-measured marathon isn't one): slowing is expected and no study sets a normal fade; more even pacing goes with faster UTMB finishes (Suter et al. 2020). An ultra is compared with the athlete's other ultras in the same sport: 5 points past their worst is a limiter, 5 points better than their best a strength, otherwise typical. With no other ultra, the debrief shows a neutral note and the verdict is mixed.
+  - Rides: the research is on runners and cycling comes later, so a ride is compared the same way with the athlete's other rides in the same sport.
+  - Heat no longer changes the pacing verdict; it's its own finding, raised when the race heated up and slowed more than typical for its length.
+  - Across 1.7 million recreational marathoners, fast starts went with slower finishes (Smyth 2018). Hitting the wall affected 28% of men and 17% of women (Smyth 2021). Better ultra finishers lose less on late descents (Genitrini 2022).
 - **Evidence in every prompt.** The `EVIDENCE` block lets Claude explain why, not just what. A mechanism may be stated only if the block supports it; otherwise "tracks with" (an extension of today's correlation rule).
 - **Missing inputs become questions.** When body mass, a sweat rate, GI history or caffeine habit would change the advice, the coach asks for them, and nothing waits on them.
 - **Measured.** A test set of about 40 cases (mostly trail, some road), each with a rubric written from the registry, graded on each prompt change alongside the grounding and source checks.
@@ -280,12 +283,15 @@ Each phase gets its own design doc and PRs, and sample data is re-derived as the
 - **McCubbin AJ.** Modelling sodium requirements of athletes across a variety of exercise scenarios: identifying when to test and target, or season to taste. *Eur J Sport Sci* 2023;23(6):992–1000. https://pubmed.ncbi.nlm.nih.gov/35616504/
 - **Miall A, Costa RJS et al.** Two weeks of repetitive gut-challenge reduce exercise-associated gastrointestinal symptoms and malabsorption. *Scand J Med Sci Sports* 2018;28(2):630–40. https://pubmed.ncbi.nlm.nih.gov/28508559/
 - **Ranchordas MK et al.** Normative data on regional sweat-sodium concentrations of professional male team-sport athletes. *J Int Soc Sports Nutr* 2017. https://doi.org/10.1186/s12970-017-0197-4
+- **Ristanović et al.** Pacing of half-marathon and marathon finishers at the Vienna City Marathon. 2023.
 - **Sawka MN et al.** ACSM position stand: exercise and fluid replacement. *Med Sci Sports Exerc* 2007;39(2):377–90. https://pubmed.ncbi.nlm.nih.gov/17277604/
+- **Seffrin A, Villiger E, Andrade MS, et al.** Sex differences in marathon pacing: analysis of 873,000 Berlin marathon runners reveals men are twice as likely to "hit the wall". *Sci Rep* 2026;16:19529. https://doi.org/10.1038/s41598-026-56334-7
 - **Smyth B.** Pacing at the start and end of the marathon in 1.7 million recreational runners. *J Sports Analytics* 2018. https://doi.org/10.3233/JSA-170205
 - **Smyth B.** Fast starts = slow finishes (Chicago edition), *Running with Data*, 2016; reported by World Athletics, "Barry Smyth recreational runner analysis", 1 Nov 2016.
 - **Smyth B et al.** Decoupling of internal and external workload during a marathon: an analysis of durability in 82,303 recreational runners. *Sports Med* 2022;52:2283–95. https://doi.org/10.1007/s40279-022-01680-5
 - **Smyth B.** How recreational marathon runners hit the wall. *PLoS ONE* 2021;16(5):e0251513. https://pmc.ncbi.nlm.nih.gov/articles/PMC8133477
 - **Smyth B, Muniz-Pumares D.** Calculation of critical speed from raw training data in recreational marathon runners. *Med Sci Sports Exerc* 2020;52(12):2637–45. https://pmc.ncbi.nlm.nih.gov/articles/PMC7664951
+- **Suter D, Sousa CV, Hill L, Scheer V, Nikolaidis PT, Knechtle B.** Even pacing is associated with faster finishing times in ultramarathon distance trail running: the Ultra-Trail du Mont Blanc 2008–2019. *Int J Environ Res Public Health* 2020;17(19):7074. https://doi.org/10.3390/ijerph17197074
 - **Tiller NB et al.** ISSN position stand: nutritional considerations for single-stage ultra-marathon training and racing. *J Int Soc Sports Nutr* 2019;16:50. https://doi.org/10.1186/s12970-019-0312-9
 - **Vickers AJ, Vertosick EA.** An empirical study of race times in recreational endurance runners. *BMC Sports Sci Med Rehabil* 2016;8:26. https://pmc.ncbi.nlm.nih.gov/articles/PMC5000509
 - **Viribay A et al.** Effects of 120 g/h of carbohydrates intake during a mountain marathon on exercise-induced muscle damage in elite runners. *Nutrients* 2020;12(5):1367. https://pubmed.ncbi.nlm.nih.gov/32403259/

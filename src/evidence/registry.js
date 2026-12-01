@@ -148,6 +148,30 @@ export const REGISTRY = {
     kind: "observational",
     claims: { wall_men_pct: 28, wall_women_pct: 17 },
   },
+  smythChicago2016: {
+    citation: "Smyth B. Fast starts = slow finishes (Chicago edition). Running with Data, 2016; reported by World Athletics, 1 November 2016.",
+    url: null,
+    kind: "observational",
+    claims: { even_split_pct: 2, fastest_runners_pct: 5 },
+  },
+  seffrin2026: {
+    citation: "Seffrin A, Villiger E, Andrade MS, et al. Sex differences in marathon pacing: analysis of 873,000 Berlin marathon runners reveals men are twice as likely to \"hit the wall\". Sci Rep 2026;16:19529.",
+    url: "https://doi.org/10.1038/s41598-026-56334-7",
+    kind: "observational",
+    claims: { wall_pct: 20, mean_slowdown_men_pct: 10.73, mean_slowdown_women_pct: 8.34 },
+  },
+  ristanovic2023: {
+    citation: "Ristanović et al. Pacing of half-marathon and marathon finishers at the Vienna City Marathon. 2023.",
+    url: null,
+    kind: "observational",
+    claims: {},
+  },
+  suter2020: {
+    citation: "Suter D, Sousa CV, Hill L, Scheer V, Nikolaidis PT, Knechtle B. Even pacing is associated with faster finishing times in ultramarathon distance trail running: the Ultra-Trail du Mont Blanc 2008–2019. Int J Environ Res Public Health 2020;17(19):7074.",
+    url: "https://doi.org/10.3390/ijerph17197074",
+    kind: "observational",
+    claims: {},
+  },
   genitrini2022: {
     citation: "Genitrini M, Fritz J, Zimmermann G, Schwameder H. Downhill sections are crucial for performance in trail running ultramarathons: a pacing strategy analysis. 2022.",
     url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC9680470",
@@ -156,9 +180,21 @@ export const REGISTRY = {
   },
 
   // ---- RaceIQ heuristics (no study behind them yet) -----------------------
-  "raceiq-fade-thresholds": {
-    citation: "RaceIQ rule: last third more than 4% slower than the first is drift, more than 8% is a fade, at any distance.",
-    url: null, kind: "heuristic", claims: { drift_pct: 4, fade_pct: 8 },
+  "raceiq-short-race-pacing": {
+    citation: "RaceIQ rule: below 30 km, the marathon's drift and wall cut-offs (10% and 20%) are scaled by 0.75, because shorter races are paced more evenly.",
+    url: null, kind: "heuristic", claims: { below_km: 30, scale: 0.75 },
+  },
+  "raceiq-section-drift": {
+    citation: "RaceIQ rule: within one fuelling section, pace more than 8% slower at its end than its start is a slowdown, and 4% or less is held.",
+    url: null, kind: "heuristic", claims: { slowed_pct: 8, held_pct: 4 },
+  },
+  "raceiq-ride-baseline": {
+    citation: "RaceIQ rule: pacing research is on runners, so a ride's second-half fade is compared with the athlete's other rides in the same sport; 5 points beyond their worst or best is clearly worse or better.",
+    url: null, kind: "heuristic", claims: { margin_pct: 5 },
+  },
+  "raceiq-ultra-baseline": {
+    citation: "RaceIQ rule: an ultra's second-half fade is compared with the athlete's other ultras; 5 points beyond their worst or best is clearly worse or better.",
+    url: null, kind: "heuristic", claims: { margin_pct: 5 },
   },
   "raceiq-heat-thresholds": {
     citation: "RaceIQ rule: heat is flagged when the race reached 24 °C, warmed by 3 °C or more, and faded.",
@@ -174,17 +210,29 @@ export const REGISTRY = {
   },
 };
 
-const PACING = ["smyth2018", "smyth2021", "raceiq-fade-thresholds"];
+const PACING_HELD = ["smythChicago2016", "smyth2018"];
+const PACING_FADE = ["seffrin2026", "smyth2021", "ristanovic2023", "raceiq-short-race-pacing"];
+const PACING_ULTRA = ["suter2020", "raceiq-ultra-baseline"];
 const HEAT = ["mantzios2022", "ely2007", "raceiq-heat-thresholds"];
 const CARBS = ["jeukendrup2014", "gssi2024", "tiller2019"];
 const CLIMB = ["minetti2002", "raceiq-climb-threshold"];
 
 export const RULE_EVIDENCE = {
-  "pacing.even": PACING,
-  "pacing.steady": PACING,
-  "pacing.drift": PACING,
-  "pacing.faded": PACING,
-  "rec.openEasier": ["smyth2018", "smyth2021"],
+  "pacing.negative": PACING_HELD,
+  "pacing.even": PACING_HELD,
+  "pacing.steady": PACING_HELD,
+  "pacing.controlled": ["seffrin2026", "smythChicago2016", "raceiq-short-race-pacing"],
+  "pacing.drift": PACING_FADE,
+  "pacing.faded": PACING_FADE,
+  "pacing.ultraBetter": PACING_ULTRA,
+  "pacing.ultraTypical": PACING_ULTRA,
+  "pacing.ultraWorse": PACING_ULTRA,
+  "pacing.ultraNoBaseline": PACING_ULTRA,
+  "pacing.rideBetter": ["raceiq-ride-baseline"],
+  "pacing.rideTypical": ["raceiq-ride-baseline"],
+  "pacing.rideWorse": ["raceiq-ride-baseline"],
+  "pacing.rideNoBaseline": ["raceiq-ride-baseline"],
+  "rec.openEasier": ["smyth2018", "seffrin2026"],
   "rec.evenStart": ["smyth2018", "smyth2021"],
 
   "heat.tracked": HEAT,
@@ -198,8 +246,8 @@ export const RULE_EVIDENCE = {
   "rec.raiseCarbs": [...CARBS, "miall2018"],
   "rec.fuelEarly": CARBS,
   "rec.holdCarbs": CARBS,
-  "section.fuelDropped": CARBS,
-  "section.fuelledClose": CARBS,
+  "section.fuelDropped": [...CARBS, "raceiq-section-drift"],
+  "section.fuelledClose": [...CARBS, "raceiq-section-drift"],
   "section.fluidFell": ["acsm2007", "hewbutler2015"],
 
   "climb.costly": CLIMB,
@@ -241,8 +289,8 @@ export const isHeuristic = (id) => REGISTRY[id]?.kind === "heuristic";
   it, and cites it by id; the API drops any id it wasn't given.
 */
 export const PROMPT_EVIDENCE = {
-  debrief: ["jeukendrup2014", "tiller2019", "hewbutler2015", "baker2016", "mantzios2022", "ely2007", "smyth2018", "smyth2021", "minetti2002", "genitrini2022"],
+  debrief: ["jeukendrup2014", "tiller2019", "hewbutler2015", "baker2016", "mantzios2022", "ely2007", "smyth2018", "smyth2021", "smythChicago2016", "seffrin2026", "suter2020", "minetti2002", "genitrini2022"],
   plan: ["jeukendrup2014", "tiller2019", "viribay2020", "hewbutler2015", "acsm2007", "guest2021", "mantzios2022", "smyth2018", "minetti2002", "itra"],
-  coach: ["jeukendrup2014", "tiller2019", "miall2018", "hewbutler2015", "guest2021", "mantzios2022", "ely2007", "smyth2018", "smyth2021", "minetti2002", "vickers2016", "blythe2016"],
+  coach: ["jeukendrup2014", "tiller2019", "miall2018", "hewbutler2015", "guest2021", "mantzios2022", "ely2007", "smyth2018", "smyth2021", "smythChicago2016", "seffrin2026", "suter2020", "minetti2002", "vickers2016", "blythe2016"],
 };
 

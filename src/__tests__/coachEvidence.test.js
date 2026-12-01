@@ -50,7 +50,7 @@ describe("filterSources and splitCoachSources", () => {
 
 describe("debrief and plan narratives", () => {
   it("send the debrief its EVIDENCE block, and keep only the sources it was given", async () => {
-    sdk.reply = JSON.stringify(narrative(["jeukendrup2014", "made-up-2024", "raceiq-fade-thresholds"]));
+    sdk.reply = JSON.stringify(narrative(["jeukendrup2014", "made-up-2024", "raceiq-ultra-baseline"]));
     const { narrative: out } = await handleNarrative({ race: mountainUltra, races: [], locale: "en" }, "debrief");
     const ctx = sdk.requests.at(-1).messages[0].content;
     expect(ctx).toContain("EVIDENCE");

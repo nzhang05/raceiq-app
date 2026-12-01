@@ -58,7 +58,7 @@ describe("WhyLink", () => {
   });
 
   it("opens on click with each source's summary, citation and link, and closes on Escape", () => {
-    render(<WhyLink sources={["jeukendrup2014", "raceiq-fade-thresholds"]} reason="You took 38 g/h in a 4-hour race." />);
+    render(<WhyLink sources={["jeukendrup2014", "raceiq-ultra-baseline"]} reason="You took 38 g/h in a 4-hour race." />);
     const button = screen.getByRole("button", { name: /sources for this suggestion/i });
     expect(button.getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(button);

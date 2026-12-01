@@ -48,6 +48,10 @@ export default {
     banner: "You're exploring a sample athlete's races. Anything you add stays in this browser.",
     reset: "Reset demo",
     resetConfirm: "Remove anything you've added and go back to the sample athlete?",
+    raceLimitTitle: "The demo's race limit",
+    raceLimitBody_one: "The demo lets you add {{count}} race of your own. Delete it to add another, or reset the demo.",
+    raceLimitBody_other: "The demo lets you add {{count}} races of your own. Delete one to add another, or reset the demo.",
+    raceLimitBack: "Back to races",
   },
 
   actions: {

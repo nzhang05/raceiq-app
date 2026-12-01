@@ -18,8 +18,9 @@ import RacePlanForm from "./components/RacePlanForm.jsx";
 import PlanList from "./components/PlanList.jsx";
 import RacePlanView from "./components/RacePlanView.jsx";
 import LanguageToggle from "./components/LanguageToggle.jsx";
-import { isDemo, resetDemoData } from "./lib/demo.js";
+import { isDemo, resetDemoData, DEMO_MAX_RACES, demoRaceLimitReached } from "./lib/demo.js";
 import { SparkIcon, MountainIcon, ListIcon, PlusIcon, UserIcon } from "./components/icons.jsx";
+import { Card, Button } from "./components/ui.jsx";
 
 // "Noah Zhang" → "NZ"; "noah@example.com" → "N".
 function initials(name) {
@@ -407,6 +408,7 @@ export default function RaceIQApp() {
   const openCoach = (raceId = null) => go(paths.coach(raceId));
 
   function handleSaveRace(race) {
+    if (demoRaceLimitReached(customRaces.length)) return; // the form isn't shown at the limit
     const next = [...customRaces, race];
     setCustomRaces(next);
     // Logged from a plan ("Log this race"): link the two. In Supabase the
@@ -644,7 +646,17 @@ export default function RaceIQApp() {
         {view === "profile" && (
           <ProfileForm onBack={() => go(paths.list())} />
         )}
-        {view === "add" && (
+        {view === "add" && demoRaceLimitReached(customRaces.length) && (
+          <Card style={{ padding: "22px 24px", maxWidth: 560 }}>
+            <h1 style={{ fontFamily: FONT_DISPLAY, fontSize: 26, fontWeight: 600, margin: "0 0 8px", color: T.paper }}>{t("demo.raceLimitTitle")}</h1>
+            <p style={{ fontFamily: FONT_BODY, fontSize: 15, lineHeight: 1.6, color: T.ink, margin: "0 0 16px" }}>{t("demo.raceLimitBody", { count: DEMO_MAX_RACES })}</p>
+            <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+              <Button onClick={() => go(paths.list())}>{t("demo.raceLimitBack")}</Button>
+              <Button variant="secondary" onClick={handleResetDemo}>{t("demo.reset")}</Button>
+            </div>
+          </Card>
+        )}
+        {view === "add" && !demoRaceLimitReached(customRaces.length) && (
           <AddRaceForm
             // Remount once the plan has loaded, so a link opened directly still prefills.
             key={route.fromPlanId && plans.some((p) => p.id === route.fromPlanId) ? route.fromPlanId : "new"}

@@ -640,7 +640,6 @@ export default {
       "raceiq-climb-threshold": "RaceIQ considère vos montées maîtrisées quand votre allure ajustée à la pente y reste à moins de 8 % de celle du plat.",
       "raceiq-stop-threshold": "RaceIQ signale les arrêts de 3 minutes ou plus qui totalisent au moins 5 % de la course.",
       "raceiq-sodium-formula": "RaceIQ suggère 500 mg/h plus 50 mg par °C au-dessus de 15 °C, ou votre propre apport enregistré.",
-      "raceiq-fluid-formula": "RaceIQ suggère 500 ml/h plus 30 ml par °C au-dessus de 15 °C, ou votre propre apport enregistré.",
     },
   },
 };

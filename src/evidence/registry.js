@@ -176,10 +176,6 @@ export const REGISTRY = {
     citation: "RaceIQ rule: 500 mg/h plus 50 mg per °C above 15 °C, or your own logged rate.",
     url: null, kind: "heuristic", claims: { base_mg: 500, per_c_mg: 50 },
   },
-  "raceiq-fluid-formula": {
-    citation: "RaceIQ rule: 500 ml/h plus 30 ml per °C above 15 °C, or your own logged rate.",
-    url: null, kind: "heuristic", claims: { base_ml: 500, per_c_ml: 30 },
-  },
 };
 
 const PACING = ["smyth2018", "smyth2021", "raceiq-fade-thresholds"];
@@ -228,9 +224,9 @@ export const RULE_EVIDENCE = {
 
 export const PLAN_EVIDENCE = {
   target: ["riegel1981", "vickers2016", "minetti2002", "itra", "mantzios2022"],
-  carbs: CARBS,
+  carbs: [...CARBS, "viribay2020"],
   sodium: ["raceiq-sodium-formula", "baker2016", "mccubbin2023"],
-  fluids: ["raceiq-fluid-formula", "acsm2007", "hewbutler2015"],
+  fluids: ["hewbutler2015", "tiller2019", "acsm2007"],
   caffeine: ["guest2021"],
   fuelingContext: ["jeukendrup2014", "gssi2024"],
 };

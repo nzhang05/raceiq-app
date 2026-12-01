@@ -230,6 +230,9 @@ export default {
       sodiumPerHr: "Sodium/hr",
       fluidsPerHr: "Fluids/hr",
       caffeine: "Caffeine",
+      fluidsThirst: "To thirst ({{low, number}}–{{high, number}} ml)",
+      caffeinePerKg: "{{mgkg, number}} mg per kg",
+      caffeineBoth: "{{mg, number}} mg ({{mgkg, number}} mg/kg)",
       rationale: "Rationale",
       personalised_one: "Personalised from {{count}} of your races.",
       personalised_other: "Personalised from {{count}} of your races.",
@@ -395,14 +398,20 @@ export default {
 
   // Duration-banded carbohydrate guidance (src/utils/fueling.js).
   fuelRationale: {
-    under45: "Efforts under 45 minutes don't require carbohydrate intake — glycogen stores are more than sufficient. Water is appropriate.",
-    under75: "For 45–75 minute efforts, exogenous carbohydrate has minimal performance benefit. Small amounts (0–30g/hr) may help gut comfort but aren't required.",
-    under150: "For 75–150 minute efforts, 30–60g/hr of carbohydrate supports performance. Single-source carbs (glucose) work well at this rate.",
-    under240: "For efforts over 2.5 hours, 60–90g/hr is the research-backed range. Multiple transportable carbs (glucose + fructose, 2:1 ratio) allow higher absorption rates.",
-    over240: "For efforts over 4 hours, 80–120g/hr is achievable with a trained gut and glucose:fructose mix. Sodium replacement also becomes important at this duration.",
+    under30: "Efforts under 30 minutes don't need carbohydrate: your glycogen stores cover them.",
+    under75: "For 30–75 minute efforts, small amounts of carbohydrate, or simply rinsing your mouth with a sports drink, can help. Up to 30g/hr is optional.",
+    under120: "For 1–2 hour efforts, up to 30g/hr of carbohydrate helps; around 20g/hr is already enough for a benefit.",
+    under150: "For 2–2.5 hour efforts, up to 60g/hr of carbohydrate supports performance. A single source such as glucose is fine at this rate.",
+    under360: "Beyond 2.5 hours, up to 90g/hr is the evidence-backed range. Above 60g/hr it takes a glucose and fructose mix (about 2:1) to absorb.",
+    over360: "For ultras, the ISSN suggests a practical 30–50g/hr from varied foods, with savoury options as the race goes on; trained athletes can manage up to 90g/hr.",
   },
 
+
   fuelNote: {
+    provenAboveCeiling: "You've taken about {{proven, number}}g/hr in a race before, above the {{high, number}}g/hr most studies go to, so the plan uses your rate. The evidence above {{high, number}}g/hr is limited to gut-trained athletes.",
+    fluidsAboveRange: "Your planned {{rate, number}}ml/hr is above the {{high, number}}ml/hr top of the usual range. Drink to thirst rather than to the plan.",
+    drinkToThirst: "Drink when you're thirsty, typically {{low, number}}–{{high, number}}ml/hr in long races. Drinking beyond thirst can cause hyponatremia.",
+    caffeineHigh: "That's about {{mgkg, number}}mg per kg of body mass, above the {{max, number}}mg/kg where the evidence shows more side effects and no extra benefit.",
     manualBelowRange: "Your {{target, number}}g/hr carb target sits below the {{low, number}}–{{high, number}}g/hr research range for this duration — fine if it's what your gut tolerates, but there's headroom to push.",
     provenHigh: "You've comfortably taken ~{{proven, number}}g/hr before, so the plan targets the top of the {{low, number}}–{{high, number}}g/hr range.",
     historyLow: "Your history averages ~{{typical, number}}g/hr — under the {{low, number}}–{{high, number}}g/hr range this duration calls for. The plan targets the low end; build the gut up toward it.",

@@ -19,15 +19,13 @@ describe("seasonSummary", () => {
 });
 
 describe("pickPattern", () => {
-  // Sample verdicts are derived by the engine (constants.js), so this follows
-  // whatever it concludes. Today: both of the sample athlete's hardest races
-  // (Brandywine, Tunkhannock) came in under the carbohydrate floor.
-  it("finds the sample athlete's pattern from the engine's own verdicts, with its evidence", () => {
-    const p = pickPattern(SEED_RACES);
-    expect(p.key).toBe("underFueled");
-    expect([p.count, p.total]).toEqual([2, 2]);
-    expect(p.races.map((r) => r.name).sort()).toEqual(["Brandywine Valley Marathon", "Tunkhannock Trail 50K"]);
-    expect(p.bars.filter((b) => b.hit)).toHaveLength(2);
+  // Sample verdicts and fueling bands come from the engine, so this follows
+  // whatever it concludes. Under the published bands (Jeukendrup 2014),
+  // Tunkhannock's 78 g/hr over 5:48 sits inside 60–90 g/hr; only Brandywine
+  // (52 g/hr over 3:25) is under the floor, so no pattern holds across races.
+  // It used to, against an unsourced 80–120 g/hr band for races over 4 hours.
+  it("finds no pattern in the sample athlete's races under the published bands", () => {
+    expect(pickPattern(SEED_RACES)).toBeNull();
   });
 
   it("puts a fueling pattern first when it holds", () => {

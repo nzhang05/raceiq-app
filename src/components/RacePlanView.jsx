@@ -13,6 +13,7 @@ import { withRangeWindows } from "../utils/schedule.js";
 import { fmtMinSec } from "../utils/clock.js";
 import FuelItemPicker from "./FuelItemPicker.jsx";
 import WhyLink from "./WhyLink.jsx";
+import { fluidsText, caffeineText } from "../utils/nutritionText.js";
 import { evidenceFor } from "../evidence/registry.js";
 import { useNarrative } from "../hooks/useNarrative.js";
 
@@ -71,6 +72,7 @@ const RANGE_ENDS = ["conservative", "predicted", "aggressive"];
 
 export default function RacePlanView({ plan: savedPlan, allRaces, onBack, onLogRace, onAskCoach }) {
   const { t } = useTranslation();
+  const P = (key, opts) => t(key, { ns: "plan", ...opts });
   // Goal range (#22): the plan is solved for each end, and the selector
   // switches everything that depends on the target. Plans saved before the
   // range existed have none and show as before.
@@ -415,8 +417,8 @@ export default function RacePlanView({ plan: savedPlan, allRaces, onBack, onLogR
             {[
               { label: t("view.nutrition.carbsPerHr", { ns: "plan" }), value: nutrition.carbsPerHr, source: nutrition.sources?.carbs, why: "carbs" },
               { label: t("view.nutrition.sodiumPerHr", { ns: "plan" }), value: `${nutrition.sodiumMgHr} mg`, source: nutrition.sources?.sodium, why: "sodium" },
-              { label: t("view.nutrition.fluidsPerHr", { ns: "plan" }), value: `${nutrition.fluidsMlHr} ml`, source: nutrition.sources?.fluids, why: "fluids" },
-              ...(nutrition.caffeineMg ? [{ label: t("view.nutrition.caffeine", { ns: "plan" }), value: `${nutrition.caffeineMg} mg`, source: nutrition.sources?.caffeine, why: "caffeine" }] : []),
+              { label: t("view.nutrition.fluidsPerHr", { ns: "plan" }), value: fluidsText(P, nutrition), source: nutrition.sources?.fluids, why: "fluids" },
+              ...(caffeineText(P, nutrition) ? [{ label: t("view.nutrition.caffeine", { ns: "plan" }), value: caffeineText(P, nutrition), source: nutrition.sources?.caffeine, why: "caffeine" }] : []),
             ].map(({ label, value, source, why }) => (
               <div key={label} style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", padding: "8px 0", borderBottom: `1px solid ${T.line}33` }}>
                 <span style={{ fontFamily: FONT_MONO, fontSize: 12.5, letterSpacing: 0.1, color: T.inkDim, display: "flex", alignItems: "baseline", gap: 8, flexWrap: "wrap" }}>

@@ -78,8 +78,8 @@ export default function RacePlanForm({ allRaces, onPlanGenerated, onCancel }) {
     if (!mins) return null;
     const benchmark = fuelingBenchmarks(minutesToClock(mins));
     const t = tempC !== "" ? parseFloat(tempC) : 18;
-    return personalizeFueling({ benchmark, history: selectedRaces, targetMinutes: mins, tempC: t, manual: {} });
-  }, [targetClock, tempC, selectedRaces, estimateMinutes]);
+    return personalizeFueling({ benchmark, history: selectedRaces, targetMinutes: mins, tempC: t, manual: {}, bodyMassKg: profile?.weight_kg ?? null });
+  }, [targetClock, tempC, selectedRaces, estimateMinutes, profile]);
 
   // Carry capacity and start time. Without a start time there are no
   // wall-clock ETAs, so the whole schedule/crew-sheet layer stays switched off.
@@ -149,7 +149,8 @@ export default function RacePlanForm({ allRaces, onPlanGenerated, onCancel }) {
     // The race-day schedule (wall-clock arrivals, darkness, cutoffs) only
     // matters for ultras, so a start time counts only when ultra options show.
     startTimeOfDay: showUltra && startTime ? startTime : null,
-  }), [aidStations, carryCapacityMl, manualFueling, pointLabels, startTime, showUltra]);
+    bodyMassKg: profile?.weight_kg ?? null,
+  }), [aidStations, carryCapacityMl, manualFueling, pointLabels, startTime, showUltra, profile]);
 
   /*
     A throwaway plan built from what's on screen, purely to power the drop-bag

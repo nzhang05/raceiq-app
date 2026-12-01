@@ -82,7 +82,7 @@ function SweatRate({ sweatRate, setSweatRate, P }) {
   const set = (k) => (e) => setW((prev) => ({ ...prev, [k]: e.target.value }));
   return (
     <div style={{ marginTop: 14 }}>
-      <Field label={P("form.sweatRate")} hint={P("form.sweatRateHint")}>
+      <Field label={P("form.sweatRate")} info={P("form.sweatRateHint")}>
         <TextInput type="number" value={sweatRate} onChange={(e) => setSweatRate(e.target.value)} placeholder="—" />
       </Field>
       <div style={{ display: "flex", gap: 12, alignItems: "baseline", flexWrap: "wrap", marginTop: 6 }}>

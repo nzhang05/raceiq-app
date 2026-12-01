@@ -4,7 +4,7 @@ import { T, FONT_BODY, FONT_MONO } from "../../constants.js";
 import { Field, TextInput, FormSectionTitle } from "../ui.jsx";
 import ElevationProfile from "../ElevationProfile.jsx";
 import CourseMap from "../CourseMap.jsx";
-import StationRow from "./StationRow.jsx";
+import StationRow, { stationColumns, STATION_GAP } from "./StationRow.jsx";
 
 /*
   Section 6 — aid stations: placed on the map and elevation profile, imported
@@ -144,8 +144,11 @@ export default function AidStationsSection({ gpxData, stations, showUltra, setSh
 
       {aidStations.length > 0 && (
         <div style={{ border: `1px solid ${T.line}`, borderRadius: 4, overflow: "hidden", marginBottom: 14 }}>
-          <div style={{ display: "grid", gridTemplateColumns: showUltra ? "70px 1fr auto auto auto 32px" : "80px 1fr auto auto 32px", gap: 10, padding: "9px 12px", borderBottom: `1px solid ${T.line}`, fontFamily: FONT_MONO, fontSize: 10, letterSpacing: 0.6, color: T.inkDim }}>
-            <div>{P("form.colKm")}</div><div>{P("form.colName")}</div><div>{P("form.colWater")}</div><div>{P("form.colFood")}</div>{showUltra && <div>{P("form.colUltra")}</div>}<div />
+          <div style={{ display: "grid", gridTemplateColumns: stationColumns(showUltra), gap: STATION_GAP, padding: "9px 12px", borderBottom: `1px solid ${T.line}`, fontFamily: FONT_MONO, fontSize: 10, letterSpacing: 0.6, color: T.inkDim }}>
+            <div>{P("form.colKm")}</div><div>{P("form.colName")}</div>
+            <div style={{ textAlign: "center" }}>{P("form.colWater")}</div>
+            <div style={{ textAlign: "center" }}>{P("form.colFood")}</div>
+            {showUltra && <div style={{ textAlign: "center" }}>{P("form.colUltra")}</div>}<div />
           </div>
           {aidStations.map((station, i) => (
             <StationRow
@@ -185,7 +188,7 @@ export default function AidStationsSection({ gpxData, stations, showUltra, setSh
 
       {aidStations.length > 0 && (
         <div style={{ maxWidth: 220 }}>
-          <Field label={P("form.carryCapacity")} hint={P("form.carryCapacityHint")}>
+          <Field label={P("form.carryCapacity")} info={P("form.carryCapacityHint")}>
             <TextInput type="number" value={carryCapacity} onChange={(e) => setCarryCapacity(e.target.value)} placeholder={P("form.carryCapacityPlaceholder")} />
           </Field>
         </div>

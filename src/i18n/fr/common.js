@@ -612,6 +612,7 @@ export default {
     rollsUpTo: "Total ",
     rollup: "{{carbs, number}} g/h · {{sodium, number}} mg/h · {{fluids, number}} ml/h · {{caffeine, number}} mg de caféine",
   },
+  infoTipAria: "En savoir plus : {{label}}",
   evidence: {
     why: "Pourquoi ?",
     whyAria: "Pourquoi : sources de cette suggestion",

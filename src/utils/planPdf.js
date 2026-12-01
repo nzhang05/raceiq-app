@@ -13,6 +13,10 @@ import { esc, fmtPace, fmtDuration, printDocument, PRINT_CSS } from "./printDoc.
 // engine hyphenates correctly.
 export function buildPlanHtml(plan, kit, t, lang = "en") {
   const P = (key, opts) => t(key, { ns: "plan", ...opts });
+  // Plans saved before the carb bands changed (phase 1) carry rationale keys
+  // that no longer exist; i18next returns the key itself, so show none.
+  const rationaleText = plan.nutrition?.rationaleKey ? P(plan.nutrition.rationaleKey) : "";
+  const rationale = rationaleText && rationaleText !== plan.nutrition.rationaleKey ? rationaleText : "";
   const { course, targetClock, pacing, pacingSections, nutrition, carryPlan, recommendations, referenceRace, weather, raceDate,
           schedule, stopMinutes, movingClock } = plan;
 
@@ -166,7 +170,7 @@ export function buildPlanHtml(plan, kit, t, lang = "en") {
 
   <h2>${esc(P("view.nutrition.title"))}</h2>
   <table><tbody>${nutritionRows}</tbody></table>
-  ${nutrition.rationaleKey ? `<div class="rationale">${esc(P(nutrition.rationaleKey))}</div>` : ""}
+  ${rationale ? `<div class="rationale">${esc(rationale)}</div>` : ""}
   ${nutrition.basedOnRaces > 0 ? `<div class="rationale">${esc(P("view.nutrition.personalised", { count: nutrition.basedOnRaces }))}</div>` : ""}
   ${(nutrition.notes || []).map((n) => `<div class="rationale">${esc(fuelNoteText(t, n))}</div>`).join("")}
 

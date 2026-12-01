@@ -3,6 +3,19 @@ import { T, FONT_BODY, FONT_MONO } from "../../constants.js";
 import { inputStyle } from "../ui.jsx";
 import FuelItemPicker from "../FuelItemPicker.jsx";
 
+/*
+  The station table's columns, shared by the header (AidStationsSection) and
+  every row, so the water and food labels sit over their toggles. Fixed
+  widths, not `auto`: an `auto` column sizes to its own content, which
+  differs between the header ("Solide") and the row (a Yes/No pill).
+*/
+export function stationColumns(showUltra) {
+  return showUltra
+    ? "60px minmax(0, 1fr) 46px 46px 52px 20px"
+    : "68px minmax(0, 1fr) 46px 46px 20px";
+}
+export const STATION_GAP = 8;
+
 // Compact on/off pill used for the water / food refill flags on each aid station.
 export function StationToggle({ on, onClick }) {
   const { t } = useTranslation();
@@ -13,7 +26,7 @@ export function StationToggle({ on, onClick }) {
       onClick={onClick}
       style={{
         fontFamily: FONT_MONO, fontSize: 11, letterSpacing: 0.5, fontWeight: 600,
-        width: 42, padding: "5px 0", borderRadius: 3, cursor: "pointer",
+        width: "100%", padding: "5px 0", borderRadius: 3, cursor: "pointer",
         border: `1px solid ${on ? T.brassDim : T.line}`,
         background: on ? `${T.brass}1F` : "transparent",
         color: on ? T.brass : T.inkDim,
@@ -52,7 +65,7 @@ export default function StationRow({ station, index, distanceKm, showUltra, expa
   // inputStyle is content-box; inside the panel's narrow columns that overflows,
   // so the panel's own inputs opt into border-box.
   const panelInput = { ...inputStyle, padding: "7px 8px", boxSizing: "border-box" };
-  const cols = showUltra ? "70px 1fr auto auto auto 32px" : "80px 1fr auto auto 32px";
+  const cols = stationColumns(showUltra);
 
   // Compact summary of what's configured underneath, so the athlete can scan the
   // collapsed list and see where the long stops and the bags are.
@@ -88,7 +101,7 @@ export default function StationRow({ station, index, distanceKm, showUltra, expa
 
   return (
     <div style={{ borderBottom: `1px solid ${T.line}33` }}>
-      <div style={{ display: "grid", gridTemplateColumns: cols, gap: 10, padding: "9px 12px", alignItems: "center" }}>
+      <div style={{ display: "grid", gridTemplateColumns: cols, gap: STATION_GAP, padding: "9px 12px", alignItems: "center", justifyItems: "stretch" }}>
         <input
           type="number"
           value={station.km}
@@ -121,7 +134,7 @@ export default function StationRow({ station, index, distanceKm, showUltra, expa
             type="button"
             onClick={onToggleExpand}
             aria-expanded={expanded}
-            style={{ fontFamily: FONT_MONO, fontSize: 9.5, letterSpacing: 0.5, padding: "6px 9px", borderRadius: 3, border: `1px solid ${expanded ? T.brassDim : T.line}`, background: "transparent", color: expanded ? T.brass : T.inkDim, cursor: "pointer", whiteSpace: "nowrap" }}
+            style={{ width: "100%", fontFamily: FONT_MONO, fontSize: 9.5, letterSpacing: 0.5, padding: "6px 0", borderRadius: 3, border: `1px solid ${expanded ? T.brassDim : T.line}`, background: "transparent", color: expanded ? T.brass : T.inkDim, cursor: "pointer", whiteSpace: "nowrap" }}
           >
             {expanded ? P("form.ultra.collapse") : P("form.ultra.expand")}
           </button>

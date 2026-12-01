@@ -17,6 +17,8 @@ import { deriveVerdict, deriveHeadline, baselineFades } from "./utils/ratings.js
      sage      quiet fill (inactive bars, tracks) — never text
      sageTint  tinted panel / icon tile background
      green     strength   ember  limiter   neutral  "mixed"
+     fuel      the plan's nutrition panel (amber, so it stands out
+               from the greens; owner, 1 December 2026)
 
    CONTRAST RULE: every token used as *text* clears WCAG AA 4.5:1
    on bg, surface, surfaceHi and sageTint, and on its own 10% tint
@@ -53,6 +55,9 @@ const LIGHT = {
   emberDim: "#F4D3CF",  // pale red, borders/tints only (never text)
   neutral: "#4B5563",   // "mixed" verdict
   temp: "#1F5FA8",      // temperature series
+  fuel: "#8A5A00",      // nutrition panel heading (amber) — 5.4:1 on fuelTint
+  fuelTint: "#FBF0DC",  // nutrition panel ground
+  fuelLine: "#E6C88E",  // nutrition panel border
 };
 
 const DARK = {
@@ -74,6 +79,9 @@ const DARK = {
   emberDim: "#3A211D",
   neutral: "#A9B3AB",
   temp: "#86C2D6",
+  fuel: "#E2B566",
+  fuelTint: "#26211A",
+  fuelLine: "#4A3D24",
 };
 
 export const THEMES = { light: LIGHT, dark: DARK };

@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef, useId, createContext, useContext } from "react";
 import { T, R, FONT_MONO, FONT_BODY, FONT_DISPLAY } from "../constants.js";
 import { ArrowUpRightIcon, AlertIcon, InfoIcon } from "./icons.jsx";
+import { useTranslation } from "react-i18next";
+import InfoTip from "./InfoTip.jsx";
 
 export const inputStyle = {
   width: "100%",
@@ -31,13 +33,17 @@ export function useFieldAria(props = {}) {
   return { "aria-labelledby": ctx.labelId, ...(ctx.hintId ? { "aria-describedby": ctx.hintId } : {}) };
 }
 
-export function Field({ label, children, hint }) {
+// `hint` sits under the field; `info` is longer help behind a "?" next to
+// the label (InfoTip).
+export function Field({ label, children, hint, info }) {
+  const { t } = useTranslation();
   const id = useId();
   const ctx = { labelId: `${id}label`, hintId: hint ? `${id}hint` : null };
   return (
     <div>
-      <div id={ctx.labelId} style={{ fontFamily: FONT_BODY, fontSize: 13, fontWeight: 600, color: T.paper, marginBottom: 7 }}>
-        {label}
+      <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 7 }}>
+        <span id={ctx.labelId} style={{ fontFamily: FONT_BODY, fontSize: 13, fontWeight: 600, color: T.paper }}>{label}</span>
+        {info && <InfoTip text={info} label={t("infoTipAria", { label })} />}
       </div>
       <FieldContext.Provider value={ctx}>{children}</FieldContext.Provider>
       {hint && (

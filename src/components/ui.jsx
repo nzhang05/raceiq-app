@@ -338,7 +338,7 @@ export function Finding({ kind, title, body, evidence }) {
 // along the bottom of all three cards regardless of how long the prose runs.
 //
 // `kindLabel` is passed in already translated — this module stays language-free.
-export function FindingCard({ kind, kindLabel, title, body, evidence, style, className }) {
+export function FindingCard({ kind, kindLabel, title, body, evidence, footer, style, className }) {
   const color = kind === "strength" ? T.green : kind === "limiter" ? T.ember : T.inkDim;
   const KindIcon = kind === "strength" ? ArrowUpRightIcon : kind === "limiter" ? AlertIcon : InfoIcon;
   return (
@@ -367,11 +367,12 @@ export function FindingCard({ kind, kindLabel, title, body, evidence, style, cla
       </div>
       <div style={{ fontFamily: FONT_BODY, fontSize: 15, lineHeight: 1.6, color: T.ink, flex: 1 }}>{body}</div>
       <EvidenceList items={evidence} />
+      {footer && <div style={{ marginTop: 10 }}>{footer}</div>}
     </div>
   );
 }
 
-export function Recommendation({ index, action, why, evidence }) {
+export function Recommendation({ index, action, why, evidence, footer }) {
   return (
     <div style={{ display: "flex", gap: 16, padding: "18px 0", borderBottom: `1px solid ${T.line}` }}>
       <div
@@ -396,6 +397,7 @@ export function Recommendation({ index, action, why, evidence }) {
         </div>
         <div style={{ fontFamily: FONT_BODY, fontSize: 15, color: T.ink, lineHeight: 1.6 }}>{why}</div>
         <EvidenceList items={evidence} />
+        {footer && <div style={{ marginTop: 8 }}>{footer}</div>}
       </div>
     </div>
   );

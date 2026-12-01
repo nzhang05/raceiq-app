@@ -13,6 +13,8 @@ import { findingText, recText, headlineText } from "../i18n/render.js";
 import { useNarrative } from "../hooks/useNarrative.js";
 import PaceHeatStrip from "./PaceHeatStrip.jsx";
 import PlanLink from "./PlanLink.jsx";
+import WhyLink from "./WhyLink.jsx";
+import { evidenceFor } from "../evidence/registry.js";
 import { FindingCard, Recommendation, Card, Button } from "./ui.jsx";
 import { PhotoSlot } from "./Topo.jsx";
 import { racePhoto } from "../lib/photos.js";
@@ -131,6 +133,7 @@ export default function RaceDebrief({ race, allRaces, plan, plans = [], onLinkPl
                 title={title}
                 body={body}
                 evidence={evidence}
+                footer={<WhyLink sources={evidenceFor(f.key)} />}
               />
             );
           })}
@@ -244,7 +247,8 @@ export default function RaceDebrief({ race, allRaces, plan, plans = [], onLinkPl
                     values={{ durationMin, carbsLabel: bench.carbsLabel }}
                     components={[em, em]}
                   />
-                  . {t(bench.rationaleKey, { ns: "plan" })}
+                  . {t(bench.rationaleKey, { ns: "plan" })}{" "}
+                  <WhyLink sources={evidenceFor("fuelingContext")} />
                 </div>
               );
             })()}
@@ -260,7 +264,7 @@ export default function RaceDebrief({ race, allRaces, plan, plans = [], onLinkPl
           <div>
             {shownRecs.map((r, i) => {
               const { action, why, evidence } = recText(t, r);
-              return <Recommendation key={i} index={i + 1} action={action} why={why} evidence={evidence} />;
+              return <Recommendation key={i} index={i + 1} action={action} why={why} evidence={evidence} footer={<WhyLink sources={evidenceFor(r.key)} />} />;
             })}
           </div>
         </div>

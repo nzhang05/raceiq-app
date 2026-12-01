@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { estimateGoalRange, estimateTargetTime, buildRacePlan, rangeOnByDefault } from "../utils/racePlan.js";
+import { estimateGoalRange, buildRacePlan, rangeOnByDefault } from "../utils/racePlan.js";
 
 // A 30 km course with a climb in the middle, splits every km.
 const course = {
@@ -22,9 +22,10 @@ describe("estimateGoalRange", () => {
     const r = estimateGoalRange(course, "Trail Running", 270, races);
     expect(r.source).toBe("races");
     expect(r.raceCount).toBe(4);
-    // Predictions 240/260/280/320: quartiles 255 and 290 around a median of 270.
+    // Predictions 240/260/280/320: quartiles 255 and 290 around a median of
+    // 270, but no end is shown more than 7% away, so 290 becomes 289.
     expect(r.aggressiveMinutes).toBe(255);
-    expect(r.conservativeMinutes).toBe(290);
+    expect(r.conservativeMinutes).toBe(Math.round(270 * 1.07));
   });
 
   it("never collapses below ±2%, even when every race agrees", () => {
@@ -89,13 +90,7 @@ describe("buildRacePlan with a range", () => {
   });
 });
 
-describe("estimateTargetTime", () => {
-  it("names the race it used", () => {
-    const best = trail("best", 25, "3:00:00", 900, 90);
-    const r = estimateTargetTime(course, "Trail Running", null, [trail("x", 30, "4:00:00", 1200, 40), best]);
-    expect(r.referenceRace.id).toBe("best");
-  });
-});
+
 
 describe("withRangeWindows", async () => {
   const { withRangeWindows } = await import("../utils/schedule.js");

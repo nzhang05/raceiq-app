@@ -63,7 +63,8 @@ export default {
     genericPaceNote: "No races selected — using a generic pace of {{pace}}.",
     genericPaceRun: "5:00/km",
     genericPaceRide: "25 km/h",
-    referenceNote: "Based on your best selected result: {{name}} ({{finishTime}} over {{refKm, number}} km), scaled to {{courseKm, number}} km.",
+    referenceNote: "Based on your selected race, {{name}} ({{finishTime}} over {{refKm, number}} km), scaled to {{courseKm, number}} km allowing for climbing, descending and temperature.",
+    referencesNote: "The middle of what your {{count}} selected races predict for this course ({{low}} to {{high}}), allowing for climbing, descending and temperature.",
     targetLabel: "Your target (H:MM:SS)",
     targetHint: "Type 4:30, 4:30:00 or 4h30. Your own target stays put.",
     useEstimate: "Use the suggested time ({{clock}})",
@@ -190,6 +191,7 @@ export default {
       courseProfile: "Course profile",
       conditions: "Est. conditions",
       basedOn: "Based on",
+      basedOnCount: "{{count}} races",
       movingSub: "{{moving}} moving · {{stopped, number}} min stopped",
     },
     profile: {
@@ -201,6 +203,7 @@ export default {
     windSub: "{{wind, number}} km/h wind",
     genericPace: "Generic pace",
     referenceSub: "{{finishTime}} / {{distanceKm, number}}km",
+    referencesSub: "Middle of their predictions",
     course: {
       title: "Course",
       showElevation: "Show elevation",
@@ -445,6 +448,7 @@ export default {
       conditionsValue: "{{tempC, number}}°C{{windPart}}",
       windPart: ", {{wind, number}} km/h wind",
       basedOnValue: "{{name}} ({{finishTime}} / {{distanceKm, number}} km)",
+      basedOnCountValue: "{{count}} races (middle of their predictions)",
       genericPace: "Generic pace",
     },
     summaryHeading: "Summary",

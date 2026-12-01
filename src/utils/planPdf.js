@@ -29,7 +29,9 @@ export function buildPlanHtml(plan, kit, t, lang = "en") {
           windPart: weather.wind != null ? P("pdf.summary.windPart", { wind: weather.wind }) : "",
         })
       : "—"],
-    [P("pdf.summary.basedOn"), referenceRace
+    [P("pdf.summary.basedOn"), plan.referenceRaces?.length > 1
+      ? P("pdf.summary.basedOnCountValue", { count: plan.referenceRaces.length })
+      : referenceRace
       ? P("pdf.summary.basedOnValue", { name: referenceRace.name, finishTime: referenceRace.finishTime, distanceKm: referenceRace.distanceKm })
       : P("pdf.summary.genericPace")],
   ];

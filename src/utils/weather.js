@@ -189,8 +189,22 @@ export async function geocodeLocation(query) {
   return { lat: match.latitude, lon: match.longitude, label: `${match.name}, ${match.country}`, simulated: false };
 }
 
+/*
+  How much slower than in ideal conditions, as a fraction, at an air
+  temperature. Across 1,258 races, performance peaked at about 10–17.5 °C air
+  temperature and fell 0.3–0.4% per °C of WBGT outside that range (Mantzios
+  2022; registry: mantzios2022). RaceIQ applies the midpoint, 0.35% per °C, to
+  air temperature, on both sides of the optimum: an approximation the owner
+  chose over estimating WBGT (spec, section 9). It replaces the old
+  2%-per-°C-above-20 rule, which had no source.
+*/
+export const HEAT_OPTIMUM_C = [10, 17.5];
+export const HEAT_PCT_PER_C = 0.35;
 export function heatPenalty(tempC) {
-  return Math.max(0, (tempC - 20) * 0.02);
+  if (!Number.isFinite(tempC)) return 0;
+  const [lo, hi] = HEAT_OPTIMUM_C;
+  const off = tempC > hi ? tempC - hi : tempC < lo ? lo - tempC : 0;
+  return (off * HEAT_PCT_PER_C) / 100;
 }
 
 export function heatAdjustedTime(finishTime, fromTempC, toTempC) {

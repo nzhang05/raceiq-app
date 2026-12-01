@@ -3,6 +3,7 @@ import { useState, useMemo, useRef } from "react";
 import { T, FONT_DISPLAY, FONT_BODY, FONT_MONO, SPORT_OPTIONS } from "../constants.js";
 import { parseRouteFile } from "../utils/gpx.js";
 import { sanitizeAidStations } from "../utils/aidStations.js";
+import { planInputs } from "../utils/whatIf.js";
 import { buildRacePlan, minutesToClock, estimateGoalRange, rangeOnByDefault, isOffRoad, RANGE_MIN_RACES } from "../utils/racePlan.js";
 import { fuelingBenchmarks, personalizeFueling } from "../utils/fueling.js";
 import { parseTargetClock, targetClockText } from "../utils/time.js";
@@ -236,6 +237,8 @@ export default function RacePlanForm({ allRaces, onPlanGenerated, onCancel }) {
     const plan = buildRacePlan(gpxData, sport, plannedWeather, targetMins(targetClock), racesForPlan, { ...planOptions, range: rangeForPlan });
     plan.raceDate = raceDate;
     plan.sport = sport;
+    // What the plan page needs to re-solve it for another finish time.
+    plan.inputs = planInputs({ sport, weather: plannedWeather, races: racesForPlan, options: planOptions });
     onPlanGenerated(plan);
   }
 

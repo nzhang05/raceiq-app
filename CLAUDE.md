@@ -6,7 +6,7 @@ Live: <https://raceiq-app-mr8i.vercel.app> (full app with sign-in, deployed from
 
 ## Architecture
 
-- **Engine (`src/utils/`)** computes every number: `analysis.js` (debrief findings), `ratings.js` (fade, drift, verdicts), `pace.js` (grade-adjusted pace), `fueling.js`, `aidStations.js` (carry plan), `racePlan.js`, `gpx.js`. It's pure, with no React. The API imports it too.
+- **Engine (`src/utils/`)** prepares what Claude works from, checks what it produces, and computes the fallback numbers shown without AI: `analysis.js` (debrief findings), `ratings.js` (fade, drift, verdicts), `pace.js` (grade-adjusted pace), `fueling.js`, `aidStations.js` (carry plan), `racePlan.js`, `gpx.js`. It's pure, with no React. The API imports it too.
 - **`api/claude.js`** is the only AI endpoint. It verifies the Supabase session (or applies the demo budget, `api/_lib/demo.js`), rate-limits, builds prompts server-side (`api/_lib/prompts.js`) and calls Claude. The browser sends race data, never prompt text.
 - **Modes.** With no Supabase env vars, it runs locally on localStorage with the sample athlete (`SEED_RACES` in `src/constants.js`). With `VITE_DEMO_MODE=true` you get the public demo: never Supabase, recorded AI answers from `src/demo/recordings/`, and live AI only within `DEMO_AI_*` budgets. Signed-in athletes never see sample races.
 - **i18n.** English and French catalogs in `src/i18n/{en,fr}/`, shared with the server. Errors cross the API as catalog keys.
@@ -16,7 +16,7 @@ Live: <https://raceiq-app-mr8i.vercel.app> (full app with sign-in, deployed from
 
 ## Rules
 
-1. **Claude narrates; the engine computes.** Never let a prompt ask the model to produce a statistic, and never pass it a number the engine didn't compute. Every number in an AI answer must appear in its data block. `src/__tests__/grounding.test.js` enforces this, so keep it passing. New AI surfaces need recordings or fixtures in that test.
+1. **Claude generates; the engine prepares, checks and cites.** Claude produces the finish-time estimate, nutrition targets and coaching, from a data block the engine prepares: the athlete's chosen races, engine-computed features and evidence from the registry. Every number in an AI answer is either in that data block or a declared output that passes the engine's checks and cites registry sources. No AI number reaches the athlete without passing the checks; without AI, or when a check fails, the engine's evidence-based numbers are shown. `src/__tests__/grounding.test.js` enforces this, so keep it passing. New AI surfaces need recordings or fixtures in that test, and new declared outputs need checks. Design: `docs/spec-evidence-based-coaching.md`.
 2. **`ANTHROPIC_API_KEY` stays server-side.** Never give it a `VITE_` prefix and never import it in `src/`. Never commit `.env` / `.env.local` or any secret. `.env.demo` holds only the demo flag.
 3. **Keep English and French in sync.** Every user-visible string goes through `t()` with keys in both catalogs. `npm run check:i18n` (part of `build`) fails on a missing key, but it can't see hardcoded JSX text, so don't write any.
 4. **Before opening a PR,** run `npm test` and `npm run build`, and check the change at 1280×800 and 390×844, in English and French, with no horizontal overflow at 390.

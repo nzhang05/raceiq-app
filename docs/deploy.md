@@ -46,8 +46,8 @@ budget:
 
 1. In the [Anthropic Console](https://console.anthropic.com), create a separate
    workspace for the demo, set a **monthly spend limit** on it, and create an API
-   key there. The spend limit is the real ceiling. The counters below only slow
-   down a runaway visitor.
+   key there. The spend limit is the real ceiling. The daily counter below only
+   bounds a busy day.
 2. Add to the Vercel project:
 
    | Name | Value | Notes |
@@ -59,6 +59,17 @@ budget:
 
    The demo limits visitors by how many races they can add rather than by AI calls (issue #28; `docs/spec-evidence-based-coaching.md`, section 11).
 3. Redeploy.
+
+**What it costs.** The app calls Claude Opus 5 ($5 per million input tokens,
+$25 per million output tokens, as of December 2026). A coach answer is capped
+at 4,000 output tokens, roughly $0.05–0.15. A debrief or plan analysis is
+capped at 16,000, about $0.45 at most. At 30 calls a day that's at most about
+$13 a day per serverless instance. Because the counters are per instance, set
+the workspace's monthly spend limit to what you're willing to spend (for
+example $30). When the budget or the spend limit runs out, the debrief and
+plan show the engine's own findings, and the coach shows an error and keeps
+the visitor's question so they can try again later. Recorded answers for the
+sample athlete keep working either way.
 
 The counters live in memory (`api/_lib/demo.js`), so each serverless instance
 keeps its own, and a cold start resets them. To get an exact global cap, move

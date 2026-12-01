@@ -76,6 +76,8 @@ export default {
     rangeDefault: "Fourchette par défaut de ±{{pct}} %. Ajoutez au moins {{min}} courses de ce sport pour l'appuyer sur vos propres résultats.",
     rangeCustom: "Votre propre fourchette.",
     aiCheckFailed: "L'estimation de l'IA n'a pas passé les vérifications de RaceIQ : voici celle de RaceIQ.",
+    aiNutritionLoading: "L'IA prépare votre plan nutritionnel…",
+    aiNutritionFailed: "Le plan nutritionnel de l'IA n'a pas passé les vérifications de RaceIQ : voici celui de RaceIQ.",
     rangeFromAi: "D'après l'estimation de l'IA, vérifiée sur vos courses.",
     rangeReset: "Utiliser la fourchette suggérée",
     errorRangeOrder: "L'objectif ambitieux doit être plus rapide que l'objectif, et l'objectif prudent plus lent.",
@@ -92,6 +94,7 @@ export default {
       history_one: "Votre moyenne sur {{count}} course de référence.",
       history_other: "Votre moyenne sur {{count}} courses de référence.",
       generic: "Valeur de référence issue de la recherche — aucun historique disponible.",
+      ai: "Suggéré par l'IA d'après vos courses, vérifié par RaceIQ.",
     },
 
     aidIntro: "Indiquez où vous pouvez vous réapprovisionner. RaceIQ calcule ce qu'il faut emporter sur chaque segment entre ravitaillements. Laissez vide pour ignorer.",
@@ -325,9 +328,11 @@ export default {
   source: {
     manual: "VOUS",
     history: "HISTORIQUE",
+    ai: "IA",
     generic: "DÉFAUT",
     manualTag: " (votre saisie)",
     historyTag: " (d'après votre historique)",
+    aiTag: " (IA, vérifié par RaceIQ)",
   },
 
   fuelItem: {

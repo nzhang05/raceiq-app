@@ -2,6 +2,8 @@ import { effortKm, predictFromRace, MAX_BAND } from "../utils/racePlan.js";
 import { heatPenalty } from "../utils/weather.js";
 import { parseClockToMinutes } from "../utils/time.js";
 import { REGISTRY } from "./registry.js";
+import { fuelingBenchmarks, personalizeFueling, MAX_PROVEN_CARBS, FLUID_RANGE_ML, CAFFEINE_MAX_MG_PER_KG } from "../utils/fueling.js";
+import { fmtClock } from "../utils/clock.js";
 
 /*
   What the engine prepares for Claude's finish-time estimate (spec, section
@@ -64,5 +66,53 @@ export function prepareEstimate({ course, sport, tempC, races }) {
     medianMinutes: mid,
     window: [Math.round(mid * (1 - ESTIMATE_CHECK_BAND)), Math.round(mid * (1 + ESTIMATE_CHECK_BAND))],
     evidence: ESTIMATE_EVIDENCE.filter((id) => REGISTRY[id]),
+  };
+}
+
+/*
+  What the engine prepares for Claude's nutrition plan (spec, section 7):
+  the duration band, the athlete's own logged rates race by race (with
+  whether that race met its own band), the engine's fallback plan, and the
+  bounds the check holds Claude to. Sodium stays with the engine until the
+  sweat test (phase 2, part 4).
+*/
+export const NUTRITION_EVIDENCE = ["jeukendrup2014", "gssi2024", "tiller2019", "viribay2020", "miall2018", "hewbutler2015", "acsm2007", "guest2021"];
+
+export function prepareNutrition({ targetMinutes, tempC, races, bodyMassKg = null }) {
+  if (!(targetMinutes > 0)) return null;
+  const band = fuelingBenchmarks(fmtClock(targetMinutes));
+  const history = (races ?? [])
+    .filter((r) => r?.fueling && parseClockToMinutes(r.finishTime) > 0)
+    .map((r) => {
+      const b = fuelingBenchmarks(r.finishTime);
+      const f = r.fueling;
+      return {
+        id: r.id, name: r.name, date: r.date ?? null, sport: r.sport,
+        minutes: Math.round(parseClockToMinutes(r.finishTime)),
+        tempC: Number.isFinite(r.tempC) ? r.tempC : null,
+        carbsPerHr: f.carbsPerHr ?? null, fluidsPerHr: f.fluidsPerHr ?? null, caffeineMg: f.caffeine ?? null,
+        band: b.carbsLabel,
+        metBand: b.needsCarbs && f.carbsPerHr != null ? f.carbsPerHr >= b.carbsLow : null,
+      };
+    });
+  const engine = personalizeFueling({ benchmark: band, history: races ?? [], targetMinutes, tempC: tempC ?? 18, bodyMassKg });
+  const proven = Math.max(0, ...history.filter((h) => h.metBand).map((h) => h.carbsPerHr ?? 0));
+  const carbsMax = proven > band.carbsHigh ? Math.min(MAX_PROVEN_CARBS, proven) : band.carbsHigh;
+  const ownFluids = history.map((h) => h.fluidsPerHr).filter((n) => n > 0);
+  return {
+    targetMinutes,
+    tempC: Number.isFinite(tempC) ? tempC : null,
+    bodyMassKg: bodyMassKg > 0 ? bodyMassKg : null,
+    band,
+    history,
+    engine: { carbsPerHr: engine.carbsTargetNum, fluidsMlHr: engine.fluidsMlHr, fluidsSource: engine.sources.fluids, caffeineMgPerKg: engine.caffeineMgPerKg },
+    bounds: {
+      carbs: [band.needsCarbs ? band.carbsLow : 0, carbsMax],
+      fluids: FLUID_RANGE_ML,
+      // The athlete's own logged rate is allowed even outside the range.
+      ownFluidsMl: ownFluids.length ? Math.round(ownFluids.reduce((a, b) => a + b, 0) / ownFluids.length) : null,
+      caffeineMgPerKg: [0, CAFFEINE_MAX_MG_PER_KG],
+    },
+    evidence: NUTRITION_EVIDENCE.filter((id) => REGISTRY[id]),
   };
 }

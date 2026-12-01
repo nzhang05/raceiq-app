@@ -38,7 +38,7 @@ function fmtDuration(min) {
 // Tiny provenance chip on each nutrition row: where the number came from.
 function SourceTag({ source }) {
   const { t } = useTranslation();
-  const colors = { manual: T.green, history: T.brass, generic: T.inkDim };
+  const colors = { manual: T.green, ai: T.brass, history: T.brass, generic: T.inkDim };
   const color = colors[source];
   if (!color) return null;
   const s = { text: t(`source.${source}`, { ns: "plan" }), color };
@@ -423,7 +423,10 @@ export default function RacePlanView({ plan: savedPlan, allRaces, onBack, onLogR
               <div key={label} style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", padding: "8px 0", borderBottom: `1px solid ${T.line}33` }}>
                 <span style={{ fontFamily: FONT_MONO, fontSize: 12.5, letterSpacing: 0.1, color: T.inkDim, display: "flex", alignItems: "baseline", gap: 8, flexWrap: "wrap" }}>
                   {label.toUpperCase()}
-                  <WhyLink sources={evidenceFor(why)} />
+                  <WhyLink
+                    sources={source === "ai" && nutrition.aiSources?.[why]?.length ? nutrition.aiSources[why] : evidenceFor(why)}
+                    reason={source === "ai" ? nutrition.aiReasons?.[why] : undefined}
+                  />
                 </span>
                 <span style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
                   <SourceTag source={source} />

@@ -16,25 +16,80 @@
 */
 export default {
   pacing: {
+    negative: {
+      title: "A negative split: faster in the second half",
+      body: "Your second half averaged {{lastPace}} against {{firstPace}} in the first — {{faster, number}}% faster. Finishing stronger than you started means the opening effort was well within your means.",
+      body_gap: "Your second half averaged {{lastPace}} grade-adjusted against {{firstPace}} in the first — {{faster, number}}% faster. Finishing stronger than you started means the opening effort was well within your means.",
+    },
     even: {
       title: "Pacing held even through the finish",
-      body: "Your closing third averaged {{lastPace}} against {{firstPace}} in the opening third — a {{fade, number(signDisplay: exceptZero)}}% change — with split-to-split variation of just {{cv, number(maximumFractionDigits: 1)}}%. That control is the signature of a well-judged effort.",
-      body_gap: "Your closing third averaged {{lastPace}} grade-adjusted against {{firstPace}} in the opening third — a {{fade, number(signDisplay: exceptZero)}}% change — with split-to-split variation of just {{cv, number(maximumFractionDigits: 1)}}%. That control is the signature of a well-judged effort.",
-    },
-    faded: {
-      title: "Pace faded through the back third",
-      body: "Your closing third averaged {{lastPace}}, up from {{firstPace}} across the opening third — a {{fade, number}}% slowdown. It built progressively rather than appearing in one bad split, which points to accumulating fatigue, fueling, or heat rather than a single section.",
-      body_gap: "Your closing third averaged {{lastPace}} grade-adjusted, up from {{firstPace}} across the opening third — a {{fade, number}}% slowdown. It built progressively rather than appearing in one bad split, which points to accumulating fatigue, fueling, or heat rather than a single section.",
-    },
-    drift: {
-      title: "Some late-race drift, but no collapse",
-      body: "Closing third {{lastPace}} vs {{firstPace}} in the opening third — a {{fade, number(signDisplay: exceptZero)}}% change, variation {{cv, number(maximumFractionDigits: 1)}}%. Solid, with a little time still available from tighter back-half pacing.",
-      body_gap: "Closing third {{lastPace}} grade-adjusted vs {{firstPace}} in the opening third — a {{fade, number(signDisplay: exceptZero)}}% change, variation {{cv, number(maximumFractionDigits: 1)}}%. Solid, with a little time still available from tighter back-half pacing.",
+      body: "Your second half averaged {{lastPace}} against {{firstPace}} in the first — a {{fade, number(signDisplay: exceptZero)}}% change — with split-to-split variation of {{cv, number(maximumFractionDigits: 1)}}%. Under 2% from half to half is what race analysts call an even split.",
+      body_gap: "Your second half averaged {{lastPace}} grade-adjusted against {{firstPace}} in the first — a {{fade, number(signDisplay: exceptZero)}}% change — with split-to-split variation of {{cv, number(maximumFractionDigits: 1)}}%. Under 2% from half to half is what race analysts call an even split.",
     },
     steady: {
       title: "Reasonably even pacing",
-      body: "Closing third {{lastPace}} vs {{firstPace}} in the opening third — a {{fade, number(signDisplay: exceptZero)}}% change, variation {{cv, number(maximumFractionDigits: 1)}}%. Solid, with a little time still available from tighter back-half pacing.",
-      body_gap: "Closing third {{lastPace}} grade-adjusted vs {{firstPace}} in the opening third — a {{fade, number(signDisplay: exceptZero)}}% change, variation {{cv, number(maximumFractionDigits: 1)}}%. Solid, with a little time still available from tighter back-half pacing.",
+      body: "Second half {{lastPace}} against {{firstPace}} in the first — a {{fade, number(signDisplay: exceptZero)}}% change, variation {{cv, number(maximumFractionDigits: 1)}}%. The fastest marathoners hold within 5% from half to half, and so did you.",
+      body_gap: "Second half {{lastPace}} grade-adjusted against {{firstPace}} in the first — a {{fade, number(signDisplay: exceptZero)}}% change, variation {{cv, number(maximumFractionDigits: 1)}}%. The fastest marathoners hold within 5% from half to half, and so did you.",
+    },
+    controlled: {
+      title: "A controlled second-half fade",
+      body: "Second half {{lastPace}} against {{firstPace}} in the first — {{fade, number}}% slower. Most runners slow a little in the second half, and a fade under {{drift, number}}% is typical of a well-run race of this length.",
+      body_gap: "Second half {{lastPace}} grade-adjusted against {{firstPace}} in the first — {{fade, number}}% slower. Most runners slow a little in the second half, and a fade under {{drift, number}}% is typical of a well-run race of this length.",
+    },
+    drift: {
+      title: "Slowed more than typical in the second half",
+      body: "Your second half averaged {{lastPace}} against {{firstPace}} in the first — {{fade, number}}% slower, more than the {{drift, number}}% a typical race of this length shows. It isn't a wall, but a more patient start or steadier fueling would win time back.",
+      body_gap: "Your second half averaged {{lastPace}} grade-adjusted against {{firstPace}} in the first — {{fade, number}}% slower, more than the {{drift, number}}% a typical race of this length shows. It isn't a wall, but a more patient start or steadier fueling would win time back.",
+    },
+    faded: {
+      title: "Hit the wall in the second half",
+      body: "Your second half averaged {{lastPace}} against {{firstPace}} in the first — {{fade, number}}% slower. Slowing {{wall, number}}% or more counts as hitting the wall at this distance, which usually points to a fast start, fueling or heat rather than one bad section.",
+      body_gap: "Your second half averaged {{lastPace}} grade-adjusted against {{firstPace}} in the first — {{fade, number}}% slower. Slowing {{wall, number}}% or more counts as hitting the wall at this distance, which usually points to a fast start, fueling or heat rather than one bad section.",
+    },
+    ultraNoBaseline: {
+      title: "No other ultra to compare this pacing with",
+      body: "Second half {{lastPace}} against {{firstPace}} in the first — a {{fade, number(signDisplay: exceptZero)}}% change. Ultras slow more than shorter races and no study sets a normal range, so RaceIQ judges an ultra against your other ultras. Add another to get a verdict.",
+      body_gap: "Second half {{lastPace}} grade-adjusted against {{firstPace}} in the first — a {{fade, number(signDisplay: exceptZero)}}% change. Ultras slow more than shorter races and no study sets a normal range, so RaceIQ judges an ultra against your other ultras. Add another to get a verdict.",
+    },
+    ultraBetter: {
+      title: "Paced better than your other ultras",
+      body_one: "Second half {{lastPace}} against {{firstPace}} in the first — a {{fade, number(signDisplay: exceptZero)}}% change, against {{best, number}}% in your other ultra. Some slowing is expected over this distance; slowing clearly less than you usually do is a real gain.",
+      body_other: "Second half {{lastPace}} against {{firstPace}} in the first — a {{fade, number(signDisplay: exceptZero)}}% change, against {{best, number}}% in the best-paced of your {{count}} other ultras. Some slowing is expected over this distance; slowing clearly less than you usually do is a real gain.",
+      body_gap_one: "Second half {{lastPace}} grade-adjusted against {{firstPace}} in the first — a {{fade, number(signDisplay: exceptZero)}}% change, against {{best, number}}% in your other ultra. Some slowing is expected over this distance; slowing clearly less than you usually do is a real gain.",
+      body_gap_other: "Second half {{lastPace}} grade-adjusted against {{firstPace}} in the first — a {{fade, number(signDisplay: exceptZero)}}% change, against {{best, number}}% in the best-paced of your {{count}} other ultras. Some slowing is expected over this distance; slowing clearly less than you usually do is a real gain.",
+    },
+    ultraTypical: {
+      title: "Typical pacing for your ultras",
+      body_one: "Second half {{lastPace}} against {{firstPace}} in the first — a {{fade, number(signDisplay: exceptZero)}}% change, in line with the {{worst, number}}% of your other ultra. Some slowing is expected over this distance, so this reads as a normal day for you.",
+      body_other: "Second half {{lastPace}} against {{firstPace}} in the first — a {{fade, number(signDisplay: exceptZero)}}% change, in line with your {{count}} other ultras ({{best, number}}% to {{worst, number}}%). Some slowing is expected over this distance, so this reads as a normal day for you.",
+      body_gap_one: "Second half {{lastPace}} grade-adjusted against {{firstPace}} in the first — a {{fade, number(signDisplay: exceptZero)}}% change, in line with the {{worst, number}}% of your other ultra. Some slowing is expected over this distance, so this reads as a normal day for you.",
+      body_gap_other: "Second half {{lastPace}} grade-adjusted against {{firstPace}} in the first — a {{fade, number(signDisplay: exceptZero)}}% change, in line with your {{count}} other ultras ({{best, number}}% to {{worst, number}}%). Some slowing is expected over this distance, so this reads as a normal day for you.",
+    },
+    ultraWorse: {
+      title: "Slowed more than in your other ultras",
+      body_one: "Your second half averaged {{lastPace}} against {{firstPace}} in the first — {{fade, number}}% slower, against {{worst, number}}% in your other ultra. Some slowing is expected over this distance, but this was clearly more than usual for you: look at the opening pace, fueling and heat.",
+      body_other: "Your second half averaged {{lastPace}} against {{firstPace}} in the first — {{fade, number}}% slower, against {{worst, number}}% at most in your {{count}} other ultras. Some slowing is expected over this distance, but this was clearly more than usual for you: look at the opening pace, fueling and heat.",
+      body_gap_one: "Your second half averaged {{lastPace}} grade-adjusted against {{firstPace}} in the first — {{fade, number}}% slower, against {{worst, number}}% in your other ultra. Some slowing is expected over this distance, but this was clearly more than usual for you: look at the opening pace, fueling and heat.",
+      body_gap_other: "Your second half averaged {{lastPace}} grade-adjusted against {{firstPace}} in the first — {{fade, number}}% slower, against {{worst, number}}% at most in your {{count}} other ultras. Some slowing is expected over this distance, but this was clearly more than usual for you: look at the opening pace, fueling and heat.",
+    },
+    rideNoBaseline: {
+      title: "No other ride to compare this pacing with",
+      body: "Second half {{lastPace}} against {{firstPace}} in the first — a {{fade, number(signDisplay: exceptZero)}}% change. Pacing research is on runners, so RaceIQ judges a ride against your other rides in the same sport. Add another to get a verdict.",
+    },
+    rideBetter: {
+      title: "Paced better than your other rides",
+      body_one: "Second half {{lastPace}} against {{firstPace}} in the first — a {{fade, number(signDisplay: exceptZero)}}% change, against {{best, number}}% in your other ride. Holding speed clearly better than you usually do is a real gain.",
+      body_other: "Second half {{lastPace}} against {{firstPace}} in the first — a {{fade, number(signDisplay: exceptZero)}}% change, against {{best, number}}% in the best-paced of your {{count}} other rides. Holding speed clearly better than you usually do is a real gain.",
+    },
+    rideTypical: {
+      title: "Typical pacing for your rides",
+      body_one: "Second half {{lastPace}} against {{firstPace}} in the first — a {{fade, number(signDisplay: exceptZero)}}% change, in line with the {{worst, number}}% of your other ride. This reads as a normal day for you.",
+      body_other: "Second half {{lastPace}} against {{firstPace}} in the first — a {{fade, number(signDisplay: exceptZero)}}% change, in line with your {{count}} other rides ({{best, number}}% to {{worst, number}}%). This reads as a normal day for you.",
+    },
+    rideWorse: {
+      title: "Slowed more than in your other rides",
+      body_one: "Your second half averaged {{lastPace}} against {{firstPace}} in the first — {{fade, number}}% slower, against {{worst, number}}% in your other ride. That's clearly more than usual for you: look at the opening effort, fueling and heat.",
+      body_other: "Your second half averaged {{lastPace}} against {{firstPace}} in the first — {{fade, number}}% slower, against {{worst, number}}% at most in your {{count}} other rides. That's clearly more than usual for you: look at the opening effort, fueling and heat.",
     },
   },
 

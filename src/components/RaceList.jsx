@@ -203,10 +203,10 @@ function CardStat({ label, value, unit }) {
   );
 }
 
-function RaceCard({ race, isBest, onOpen, onDelete, onToggleSelect, isSelected, index }) {
+function RaceCard({ race, races, isBest, onOpen, onDelete, onToggleSelect, isSelected, index }) {
   const { t } = useTranslation();
   const isCustom = race.id.startsWith("custom-");
-  const insight = useMemo(() => raceInsight(race), [race]);
+  const insight = useMemo(() => raceInsight(race, races), [race, races]);
   const { color, Icon } = TONE[insight.tone];
   const title = insight.topLimiter ? findingText(t, insight.topLimiter).title : t(`raceList.card.${insight.tone}`);
   const body = insight.firstRec ? recText(t, insight.firstRec).action : headlineText(t, race);
@@ -379,7 +379,7 @@ export default function RaceList({ races, onOpen, onAddRace, onPlanRace, onDelet
 
       <div>
         {shown.map((r, i) => (
-          <RaceCard key={r.id} race={r} isBest={r.id === bestId} onOpen={onOpen} onDelete={onDelete} onToggleSelect={onToggleSelect} isSelected={selectedIds.has(r.id)} index={i} />
+          <RaceCard key={r.id} race={r} races={races} isBest={r.id === bestId} onOpen={onOpen} onDelete={onDelete} onToggleSelect={onToggleSelect} isSelected={selectedIds.has(r.id)} index={i} />
         ))}
       </div>
 

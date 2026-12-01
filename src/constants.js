@@ -1,5 +1,5 @@
 import { withGap } from "./utils/pace.js";
-import { deriveVerdict, deriveHeadline } from "./utils/ratings.js";
+import { deriveVerdict, deriveHeadline, baselineFades } from "./utils/ratings.js";
 
 /* ---------------------------------------------------------
    Design tokens — "training app" (v4)
@@ -290,6 +290,6 @@ const RAW_SEED_RACES = [
 ];
 
 export const SEED_RACES = RAW_SEED_RACES.map(({ headlineFor, ...r }) => {
-  const verdict = deriveVerdict(r.splits, r.tempC, r.sport);
+  const verdict = deriveVerdict(r.splits, r.tempC, r.sport, r.distanceKm, baselineFades(r, RAW_SEED_RACES));
   return { ...r, verdict, headlineKey: verdict === headlineFor ? r.headlineKey : deriveHeadline(verdict, r) };
 });

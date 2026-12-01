@@ -242,7 +242,7 @@ export async function handleNarrative(body, kind) {
   if (kind === "debrief") {
     const race = body.race;
     if (!race?.splits?.length) return { error: "That race has no splits to analyse." };
-    context = buildDebriefContext(race, buildDebrief(race), history, body.plan || null);
+    context = buildDebriefContext(race, buildDebrief(race, history), history, body.plan || null);
   } else {
     const plan = body.plan;
     if (!plan?.course) return { error: "No race plan supplied." };

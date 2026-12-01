@@ -12,7 +12,7 @@ export const rideDebrief = {
     findings: [
       { kind: "limiter", title: "Fuel dropped where the pace did", body: "Over km 40–80 you took 38g/hr, 22g/hr under the 60–90g/hr range, and pace slipped to 2:06/km.", evidence: ["km 40–80: 38g/hr carbs", "1:52/km → 2:06/km"] },
       { kind: "limiter", title: "Fluids fell as the heat rose", body: "Fluid intake dropped from 700ml/hr to 450ml/hr while the course averaged 30°C, up from 24°C.", evidence: ["km 40–80: 450ml/hr fluid", "30°C vs 24°C"] },
-      { kind: "limiter", title: "The same pattern as your ultra", body: "Crête des Aiguilles 80K faded +25.7% at 65g/hr, inside its range; this ride's middle section ran under its own.", evidence: ["Crête des Aiguilles 80K fade +25.7%", "65g/hr carbs (target 30–90g/hr)"] },
+      { kind: "limiter", title: "The same pattern as your ultra", body: "Crête des Aiguilles 80K faded +21.5% at 65g/hr, inside its range; this ride's middle section ran under its own.", evidence: ["Crête des Aiguilles 80K fade +21.5%", "65g/hr carbs (target 30–90g/hr)"] },
     ],
     recommendations: [
       { action: "Hold 80g/hr or more through the middle of long, hot rides.", why: "Your middle section ran at 38g/hr against a 60–90g/hr range for a 253-minute effort.", evidence: ["km 40–80: 38g/hr carbs", "Duration: 253 min"] },

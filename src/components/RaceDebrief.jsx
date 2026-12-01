@@ -34,7 +34,7 @@ function SectionHeader({ title, sub, note }) {
 
 export default function RaceDebrief({ race, allRaces, plan, plans = [], onLinkPlan, onUnlinkPlan, onOpenPlan, onBack, onAskCoach, onEdit }) {
   const { t } = useTranslation();
-  const { strengths, limiters, recs } = useMemo(() => buildDebrief(race), [race]);
+  const { strengths, limiters, recs } = useMemo(() => buildDebrief(race, allRaces ?? []), [race, allRaces]);
 
   // Memoised because the hook re-requests whenever this identity changes.
   const args = useMemo(

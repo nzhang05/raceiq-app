@@ -1,7 +1,8 @@
 import { parseClockToMinutes } from "./time.js";
 import { fmtPace, paceDriftPct } from "./pace.js";
 import { fuelingBenchmarks } from "./fueling.js";
-import { analyzeSplits } from "./ratings.js";
+import { analyzeSplits, baselineFades } from "./ratings.js";
+import { pacingBand, pacingThresholds, BAND_KIND, judgedByOwnRaces, fadedMoreThanTypical, pacingHeld } from "./pacingBands.js";
 import { fmtMinSec } from "./clock.js";
 
 // Interpolation values shared by every fuelling sentence. `rationale` is a
@@ -24,7 +25,9 @@ function fuelValues(fuel) {
 // than as prose: this module stays pure and language-free, and the sentence
 // templates live in src/i18n/*/debrief.js where a translator can reorder them.
 // Render with findingText() / recText() from src/i18n/render.js.
-export function buildDebrief(race) {
+// `history` is the athlete's other races: an ultra's pacing is judged against
+// their other ultras (pacingBands.js). Without it, an ultra gets no verdict.
+export function buildDebrief(race, history = []) {
   const strengths = [];
   const limiters = [];
   const recs = [];
@@ -41,18 +44,21 @@ export function buildDebrief(race) {
     // `gap` selects the *_gap sentence variants, which carry the
     // "grade-adjusted" qualifier inline rather than spliced after the pace.
     const context = m.useGap ? "gap" : undefined;
-    const values = { firstPace, lastPace, fade, cv };
-
-    if (m.fadePct <= 4 && m.cvPct < 6) {
-      strengths.push({ key: "pacing.even", values, context });
-    } else if (m.fadePct > 8) {
-      limiters.push({ key: "pacing.faded", values, context });
-    } else if (m.fadePct > 4) {
-      limiters.push({ key: "pacing.drift", values, context });
-    } else {
-      strengths.push({ key: "pacing.steady", values, context });
-    }
+    const others = baselineFades(race, history);
+    const th = pacingThresholds(race.distanceKm);
+    const values = {
+      firstPace, lastPace, fade, cv, faster: Math.abs(fade),
+      drift: th.drift, wall: th.wall,
+      ...(judgedByOwnRaces(race.distanceKm, race.sport) && others.length
+        ? { count: others.length, worst: Math.round(Math.max(...others)), best: Math.round(Math.min(...others)) }
+        : {}),
+    };
+    const band = pacingBand(m.fadePct, race.distanceKm, others, race.sport);
+    const finding = { key: `pacing.${band}`, values, context };
+    if (BAND_KIND[band] === "limiter") limiters.push(finding);
+    else strengths.push(BAND_KIND[band] === "context" ? { ...finding, kind: "context" } : finding);
   }
+  const band = m ? pacingBand(m.fadePct, race.distanceKm, baselineFades(race, history), race.sport) : null;
 
   // ---- Heat, only when the splits actually carry temperature ----
   const splitTemps = (race.splits || []).map((s) => s.tempC).filter((t) => t != null);
@@ -60,10 +66,10 @@ export function buildDebrief(race) {
     const tmin = Math.min(...splitTemps);
     const tmax = Math.max(...splitTemps);
     const rose = Math.round(tmax - tmin);
-    if (tmax >= 24 && rose >= 3 && m.fadePct > 8) {
+    if (tmax >= 24 && rose >= 3 && fadedMoreThanTypical(band)) {
       limiters.push({ key: "heat.tracked", values: { tmin, tmax, rose } });
       recs.push({ key: "rec.heatPlan", values: { tmax } });
-    } else if (tmax <= 14 && m.fadePct <= 4) {
+    } else if (tmax <= 14 && pacingHeld(band)) {
       strengths.push({ key: "heat.cool", values: { tmin, tmax } });
     }
   }
@@ -82,7 +88,7 @@ export function buildDebrief(race) {
       const values = { taken, gap, durationMin, ...fuelValues(fuel) };
       limiters.push({ key: "fuel.light", values });
       recs.push({ key: "rec.raiseCarbs", values });
-    } else if (!m || m.fadePct <= 4) {
+    } else if (!m || pacingHeld(band)) {
       strengths.push({ key: "fuel.matched", values: { taken, ...fuelValues(fuel) } });
     }
   }
@@ -136,7 +142,7 @@ export function buildDebrief(race) {
 
   // ---- A closing pacing rec, only when the data shows a real positive split ----
   // The de-dupe used to regex the English action text; it now matches on key.
-  if (m && m.fadePct > 8 && !recs.some((r) => r.key === "rec.openEasier")) {
+  if (m && fadedMoreThanTypical(band) && !recs.some((r) => r.key === "rec.openEasier")) {
     recs.push({ key: "rec.openEasier", values: { fade: Math.round(m.fadePct) } });
   }
 
@@ -164,7 +170,9 @@ export function toThreeFindings(strengths, limiters, race) {
   // Limiters lead: they are the actionable half, and the engine has no ranking
   // of its own, so alternating keeps a race from opening with three strengths.
   const l = limiters.map((f) => ({ ...f, kind: "limiter" }));
-  const s = strengths.map((f) => ({ ...f, kind: "strength" }));
+  // A finding may carry its own kind (an ultra with nothing to compare against
+  // is a neutral "context" note); otherwise strengths are strengths.
+  const s = strengths.map((f) => ({ kind: "strength", ...f }));
   const out = [];
   for (let i = 0; i < Math.max(l.length, s.length); i++) {
     if (l[i]) out.push(l[i]);

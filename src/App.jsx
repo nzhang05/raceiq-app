@@ -4,6 +4,7 @@ import { paths, routeFor } from "./lib/routes.js";
 import { useTranslation } from "react-i18next";
 import { T, FONT_DISPLAY, FONT_BODY, FONT_MONO, SEED_RACES } from "./constants.js";
 import { loadCustomRaces, saveCustomRaces, migrateLocalRaces } from "./utils/storage.js";
+import { withBaselines } from "./utils/ratings.js";
 import { loadPlans, savePlan, deletePlan, asSavedPlan, sortPlans, linkPlans } from "./utils/planStorage.js";
 import { useAuth } from "./context/AuthContext.jsx";
 import SignIn from "./components/SignIn.jsx";
@@ -371,7 +372,9 @@ export default function RaceIQApp() {
   // otherwise treat four strangers' results as theirs — and a new account
   // starts at the first-race empty state instead.
   const allRaces = useMemo(
-    () => [...customRaces, ...(isConfigured ? [] : SEED_RACES)].sort((a, b) => new Date(b.date) - new Date(a.date)),
+    // Ultras are judged against the athlete's other ultras, so their verdicts
+    // are settled once every race is known.
+    () => withBaselines([...customRaces, ...(isConfigured ? [] : SEED_RACES)]).sort((a, b) => new Date(b.date) - new Date(a.date)),
     [customRaces, isConfigured]
   );
 

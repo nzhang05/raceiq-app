@@ -13,7 +13,9 @@ import { comparePlanToRace } from "../../src/utils/planVsRace.js";
 import { REGISTRY, PROMPT_EVIDENCE } from "../../src/evidence/registry.js";
 import { fmtDate, parseClockToMinutes } from "../../src/utils/time.js";
 import { fmtPace } from "../../src/utils/pace.js";
-import { analyzeSplits } from "../../src/utils/ratings.js";
+import { analyzeSplits, baselineFades } from "../../src/utils/ratings.js";
+import { pacingBand, pacingThresholds, judgedByOwnRaces } from "../../src/utils/pacingBands.js";
+import { isCyclingSport } from "../../src/constants.js";
 import { fuelingBenchmarks } from "../../src/utils/fueling.js";
 import { tFor } from "../../src/i18n/server.js";
 import { findingText, recText } from "../../src/i18n/render.js";
@@ -446,7 +448,22 @@ function splitsTable(race) {
   return `${header}\n${rows.join("\n")}\n`;
 }
 
-function derivedMetrics(race) {
+// The race's pacing band for its distance (src/utils/pacingBands.js), so the
+// model reads the same verdict the engine shows rather than inventing cut-offs.
+function pacingBandLine(race, m, history) {
+  const others = baselineFades(race, history);
+  const band = pacingBand(m.fadePct, race.distanceKm, others, race.sport);
+  if (judgedByOwnRaces(race.distanceKm, race.sport)) {
+    const what = isCyclingSport(race.sport) ? "ride" : "ultra";
+    return others.length
+      ? `Pacing band: ${band} (${what}, compared with the athlete's ${others.length} other ${what}(s) in this sport: fades ${others.map((f) => `${f >= 0 ? "+" : ""}${f.toFixed(1)}%`).join(", ")})`
+      : `Pacing band: ${band} (${what}; no other ${what} in this sport to compare with, and no study sets a normal fade for it)`;
+  }
+  const th = pacingThresholds(race.distanceKm);
+  return `Pacing band: ${band} (for this distance: even under ${th.even}%, steady under ${th.steady}%, typical fade under ${th.drift}%, wall at ${th.wall}% or more)`;
+}
+
+function derivedMetrics(race, history = []) {
   const m = analyzeSplits(race.splits, race.sport);
   const fuel = fuelingBenchmarks(race.finishTime);
   const durationMin = Math.round(parseClockToMinutes(race.finishTime));
@@ -455,8 +472,9 @@ function derivedMetrics(race) {
   if (m) {
     lines.push(
       `Pace basis: ${m.useGap ? "grade-adjusted (course has elevation data)" : "raw pace"}`,
-      `Opening third avg: ${fmtPace(m.firstAvg)} · closing third avg: ${fmtPace(m.lastAvg)}`,
-      `Fade (last third vs first third): ${m.fadePct >= 0 ? "+" : ""}${m.fadePct.toFixed(1)}%`,
+      `First half avg: ${fmtPace(m.firstAvg)} · second half avg: ${fmtPace(m.lastAvg)}`,
+      `Fade (second half vs first half): ${m.fadePct >= 0 ? "+" : ""}${m.fadePct.toFixed(1)}%`,
+      pacingBandLine(race, m, history),
       `Full-series drift (least-squares slope across all splits): ${m.driftPct >= 0 ? "+" : ""}${m.driftPct.toFixed(1)}%`,
       `Split-to-split variation (coefficient of variation): ${m.cvPct.toFixed(1)}%`,
     );
@@ -594,7 +612,7 @@ export function buildDebriefContext(race, debrief, history = [], plan = null) {
 
   ctx += `\nSPLITS\n${splitsTable(race)}`;
   ctx += `\nFUELING LOG\n${fuelingBlock(race)}`;
-  ctx += `\nDERIVED METRICS (computed by RaceIQ — trust these over your own arithmetic)\n${derivedMetrics(race)}\n`;
+  ctx += `\nDERIVED METRICS (computed by RaceIQ — trust these over your own arithmetic)\n${derivedMetrics(race, history)}\n`;
 
   const planText = planBlock(plan, race);
   if (planText) ctx += `\nPRE-RACE PLAN (what was intended)\n${planText}`;

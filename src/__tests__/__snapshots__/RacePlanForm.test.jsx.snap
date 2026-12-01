@@ -2387,7 +2387,7 @@ exports[`RacePlanForm > builds the plan from everything on the form > plan 1`] =
       "fluidsPerHr": 620,
       "sodiumPerHr": 540,
     },
-    "headlineKey": "headline.limiterCool",
+    "headlineKey": "headline.mixed",
     "humidity": 58,
     "id": "<id>",
     "name": "Tunkhannock Trail 50K",
@@ -2505,7 +2505,7 @@ exports[`RacePlanForm > builds the plan from everything on the form > plan 1`] =
     "surface": "Singletrack",
     "tempC": 6,
     "usesGap": true,
-    "verdict": "limiter",
+    "verdict": "mixed",
     "wind": 9,
   },
   "referenceRaces": [

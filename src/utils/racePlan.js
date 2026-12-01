@@ -255,11 +255,18 @@ export function buildRacePlan(gpxData, sport, weather, targetMinutes, allRaces, 
   const pacing = [];
 
   if (splits.length > 1) {
+    // Solve from km 0. A GPX's first split usually ends at km 1, and solving
+    // from there left the first stretch out: the paces summed to the moving
+    // time over km 1 to the finish, while the carry plan, the schedule and the
+    // pacing sections all measure from km 0, so every one of them ran long
+    // (3:30 for a 3:22 plan on a 29 km course). The stretch to the first
+    // split has no elevation at km 0, so it's paced as flat.
+    const from = splits[0].km > 0 ? [{ km: 0, elevM: splits[0].elevM ?? null }, ...splits] : splits;
     let totalWeightedCost = 0;
     const segCosts = [];
-    for (let i = 1; i < splits.length; i++) {
-      const prev = splits[i - 1];
-      const curr = splits[i];
+    for (let i = 1; i < from.length; i++) {
+      const prev = from[i - 1];
+      const curr = from[i];
       const segKm = curr.km - prev.km;
       const elevDiff = (curr.elevM ?? 0) - (prev.elevM ?? 0);
       const distM = segKm * 1000;

@@ -80,3 +80,18 @@ describe("the athlete's own kit items", () => {
     expect(html).toContain("Onigiri &lt;b&gt;");
   });
 });
+
+describe("pacing from km 0", () => {
+  it("makes the paces, the carry plan and the schedule add up to the plan's moving time when the splits start at km 1", async () => {
+    const { buildRacePlan } = await import("../utils/racePlan.js");
+    const splits = Array.from({ length: 29 }, (_, i) => ({ km: i + 1, elevM: 500 + Math.round(200 * Math.sin(i / 4)) }));
+    const aid = [8, 16, 24].map((km, i) => ({ id: `a${i}`, km, name: `A${i + 1}`, water: true, food: true, stopMinutes: 0 }));
+    const p = buildRacePlan({ name: "x", distanceKm: 29, elevationM: 1800, path: [], splits }, "Trail Running", { tempC: 12 }, 202, [], { aidStations: aid, startTimeOfDay: "06:00" });
+    let prev = 0, sum = 0;
+    for (const row of p.pacing) { sum += (row.km - prev) * row.suggestedPace; prev = row.km; }
+    expect(sum).toBeCloseTo(202, 6);
+    expect(p.carryPlan.legs.reduce((a, l) => a + l.minutes, 0)).toBeCloseTo(202, 6);
+    expect(p.schedule.finishClock).toBe("09:22");
+    expect(p.pacing[0]).toMatchObject({ km: 1, gradePct: 0, label: "FLAT" });
+  });
+});

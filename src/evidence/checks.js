@@ -37,12 +37,13 @@ export function checkEstimate(out, prepared, allowedSources) {
 // fluidsMlPerHr may be null, meaning "drink to thirst" with no number.
 export function checkNutrition(out, prepared) {
   const problems = [];
-  const { carbs, fluids, ownFluidsMl, caffeineMgPerKg } = prepared.bounds;
+  const { carbs, fluids, ownFluidsMl, caffeineMgPerKg, sweatMl } = prepared.bounds;
   if (!within(out?.carbsPerHr, carbs[0], carbs[1])) problems.push("carbsOutsideBounds");
   const fl = out?.fluidsMlPerHr;
   if (fl != null) {
     const own = ownFluidsMl != null && Math.abs(fl - ownFluidsMl) <= ownFluidsMl * 0.1;
     if (!within(fl, fluids[0], fluids[1]) && !own) problems.push("fluidsOutsideBounds");
+    if (sweatMl != null && fl > sweatMl) problems.push("fluidsAboveSweatRate");
   }
   if (out?.caffeineMgPerKg != null && !within(out.caffeineMgPerKg, caffeineMgPerKg[0], caffeineMgPerKg[1])) problems.push("caffeineOutsideBounds");
   const sourceIds = new Set(prepared.evidence);

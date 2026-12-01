@@ -3,7 +3,7 @@
 // the crew sheet (./crewPdf.js) also uses so the two documents match.
 
 import { recText, fuelNoteText } from "../i18n/render.js";
-import { fluidsText, caffeineText } from "./nutritionText.js";
+import { fluidsText, caffeineText, sodiumText } from "./nutritionText.js";
 import { activeLocale } from "../i18n/index.js";
 import { esc, fmtPace, fmtDuration, printDocument, PRINT_CSS } from "./printDoc.js";
 
@@ -64,7 +64,7 @@ export function buildPlanHtml(plan, kit, t, lang = "en") {
   const srcTag = (s) => (s === "manual" ? P("source.manualTag") : s === "history" ? P("source.historyTag") : s === "ai" ? P("source.aiTag") : "");
   const nutritionRows = [
     [P("pdf.carbsPerHr"), nutrition.carbsPerHr, nutrition.sources?.carbs],
-    [P("pdf.sodiumPerHr"), `${nutrition.sodiumMgHr} mg`, nutrition.sources?.sodium],
+    [P("pdf.sodiumPerHr"), sodiumText(P, nutrition), nutrition.sources?.sodium],
     [P("pdf.fluidsPerHr"), fluidsText(P, nutrition), nutrition.sources?.fluids],
     ...(caffeineText(P, nutrition) ? [[P("pdf.caffeine"), caffeineText(P, nutrition), nutrition.sources?.caffeine]] : []),
   ].map(([k, v, s]) => `<tr><td>${esc(k)}</td><td>${esc(v)}<span class="muted">${esc(srcTag(s))}</span></td></tr>`).join("");

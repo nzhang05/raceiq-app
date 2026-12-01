@@ -42,19 +42,21 @@ export const MAX_PROVEN_CARBS = 120;
 export const FLUID_RANGE_ML = [450, 750];
 const FLUID_PLANNING_ML = 600;
 
+// Sweat sodium norms (registry: baker2016): whole-body 35.9 mmol/L on
+// average, 18.2–70.8 across 506 athletes; sodium is 23 mg per mmol.
+const NA_MG_PER_MMOL = 23;
+export const SWEAT_NA_MG_PER_L = {
+  typical: Math.round(35.9 * NA_MG_PER_MMOL),
+  low: Math.round(18.2 * NA_MG_PER_MMOL),
+  high: Math.round(70.8 * NA_MG_PER_MMOL),
+};
+// Where RaceIQ's "ultra" starts for nutrition: the 6-hour carb band.
+export const ULTRA_MINUTES = 360;
+
 // Caffeine (registry: guest2021): 3–6 mg per kg of body mass; RaceIQ suggests
 // the low end. A milligram total needs body mass, which is optional.
 export const CAFFEINE_MG_PER_KG = 3;
 export const CAFFEINE_MAX_MG_PER_KG = 6;
-
-// Gentle heat slopes used to nudge sodium/fluid targets for the temperature *delta*
-// between the athlete's historical races and the planned conditions. Because the base
-// comes from real history rather than a formula, these only touch the marginal delta,
-// so they stay far tamer than the whole-cloth generic slopes below.
-const SODIUM_DELTA_PER_DEG = 40; // mg/hr per °C above the historical baseline
-
-// Whole-cloth generic slopes — the original heuristic, kept as the no-history fallback.
-const SODIUM_GENERIC_PER_DEG = 50;
 
 function numOrNull(v) {
   const n = typeof v === "string" ? parseFloat(v) : v;
@@ -77,28 +79,10 @@ function mean(nums) {
 // (src/evidence/checks.js): { carbsPerHr, fluidsMlPerHr, caffeineMgPerKg,
 // reasons, sources }. It ranks below the athlete's own input and above their
 // averaged history, and its reasons and sources travel with the plan.
-export function personalizeFueling({ benchmark, history = [], targetMinutes, tempC = 18, manual = {}, bodyMassKg = null, ai = null }) {
+export function personalizeFueling({ benchmark, history = [], targetMinutes, tempC = 18, manual = {}, bodyMassKg = null, ai = null, sweatRateMlHr = null }) {
   const withFuel = history.filter((r) => r && r.fueling);
   const sources = {};
   const notes = [];
-  const heatExtra = Math.max(0, tempC - 15);
-  const histTemp = mean(withFuel.map((r) => r.tempC)) ?? 15;
-  const tempDelta = heatExtra - Math.max(0, histTemp - 15);
-
-  // --- Sodium (mg/hr) ---
-  let sodiumMgHr;
-  const manualSodium = numOrNull(manual.sodiumPerHr);
-  const histSodium = mean(withFuel.map((r) => r.fueling.sodiumPerHr).filter((n) => n > 0));
-  if (manualSodium != null) {
-    sodiumMgHr = Math.round(manualSodium);
-    sources.sodium = "manual";
-  } else if (histSodium != null) {
-    sodiumMgHr = Math.max(200, Math.round(histSodium + tempDelta * SODIUM_DELTA_PER_DEG));
-    sources.sodium = "history";
-  } else {
-    sodiumMgHr = Math.round(500 + heatExtra * SODIUM_GENERIC_PER_DEG);
-    sources.sodium = "generic";
-  }
 
   // --- Fluids (ml/hr) ---
   let fluidsMlHr;
@@ -124,6 +108,40 @@ export function personalizeFueling({ benchmark, history = [], targetMinutes, tem
     fluidsMlHr = FLUID_PLANNING_ML;
     sources.fluids = "generic";
   }
+  // Never plan to drink more than you sweat (acsm2007; hewbutler2015). Only
+  // a measured sweat rate can say that, so it caps whatever came before.
+  const sweat = numOrNull(sweatRateMlHr);
+  if (sweat > 0 && fluidsMlHr > sweat) {
+    notes.push({ key: "fuelNote.fluidsCappedAtSweat", values: { planned: fluidsMlHr, sweat: Math.round(sweat) } });
+    fluidsMlHr = Math.round(sweat);
+  }
+
+  // --- Sodium (mg/hr) ---
+  // Ultras (6 h+): replace sodium in proportion to the fluid you drink, at
+  // typical sweat concentrations: about 830 mg per litre, 420–1,630 across
+  // athletes (baker2016). Sodium needs track how much sweat you replace with
+  // fluid (mccubbin2023), so this follows the fluid plan. Shorter races: to
+  // taste, as targeted replacement wasn't needed in realistic marathon
+  // scenarios (mccubbin2023). The athlete's own logged rate always wins.
+  let sodiumMgHr = null;
+  let sodiumRangeMg = null;
+  const manualSodium = numOrNull(manual.sodiumPerHr);
+  const histSodium = mean(withFuel.map((r) => r.fueling.sodiumPerHr).filter((n) => n > 0));
+  if (manualSodium != null) {
+    sodiumMgHr = Math.round(manualSodium);
+    sources.sodium = "manual";
+  } else if (histSodium != null) {
+    sodiumMgHr = Math.round(histSodium);
+    sources.sodium = "history";
+  } else if (targetMinutes >= ULTRA_MINUTES) {
+    const litres = fluidsMlHr / 1000;
+    sodiumMgHr = Math.round(litres * SWEAT_NA_MG_PER_L.typical);
+    sodiumRangeMg = [Math.round(litres * SWEAT_NA_MG_PER_L.low), Math.round(litres * SWEAT_NA_MG_PER_L.high)];
+    sources.sodium = "generic";
+  } else {
+    sources.sodium = "generic"; // to taste
+  }
+
   // Every plan says it: thirst first, never a quota (hewbutler2015).
   notes.push({ key: "fuelNote.drinkToThirst", values: { low: FLUID_RANGE_ML[0], high: FLUID_RANGE_ML[1] } });
   if (fluidsMlHr > FLUID_RANGE_ML[1]) {
@@ -217,6 +235,8 @@ export function personalizeFueling({ benchmark, history = [], targetMinutes, tem
     caffeineMgPerKg,
     fluidsRangeMl: FLUID_RANGE_ML,
     // Claude's one-line reasons and sources per item, when its plan was used.
+    sodiumRangeMg,
+    sweatRateMlHr: sweat > 0 ? Math.round(sweat) : null,
     aiReasons: ai?.reasons ?? null,
     aiSources: ai?.sources ?? null,
     rationaleKey: benchmark.rationaleKey,

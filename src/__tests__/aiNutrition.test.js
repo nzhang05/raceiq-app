@@ -67,6 +67,13 @@ describe("checkNutrition", () => {
   ])("rejects %s", (_, patch, code) => {
     expect(checkNutrition({ ...good(), ...patch }, prepared).problems).toContain(code);
   });
+  it("rejects fluids above a measured sweat rate", () => {
+    const measured = prepareNutrition({ targetMinutes: 300, tempC: 14, races, sweatRateMlHr: 480 });
+    expect(measured.bounds.sweatMl).toBe(480);
+    expect(checkNutrition({ ...good(), fluidsMlPerHr: 520 }, measured).problems).toContain("fluidsAboveSweatRate");
+    expect(checkNutrition({ ...good(), fluidsMlPerHr: 470 }, measured).ok).toBe(true);
+  });
+
   it("accepts a fluid rate within 10% of the athlete's own, even below 450", () => {
     const low = prepareNutrition({ targetMinutes: 300, tempC: 14, races: races.map((r) => ({ ...r, fueling: { ...r.fueling, fluidsPerHr: 400 } })) });
     expect(checkNutrition({ ...good(), fluidsMlPerHr: 410 }, low).ok).toBe(true);

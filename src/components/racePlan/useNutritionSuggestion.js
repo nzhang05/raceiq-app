@@ -9,7 +9,7 @@ import { suggestNutrition } from "../../lib/coachApi.js";
 */
 const SETTLE_MS = 900;
 
-export default function useNutritionSuggestion({ targetMinutes, tempC, selectedRaces, user, profile }) {
+export default function useNutritionSuggestion({ targetMinutes, tempC, selectedRaces, user, profile, sweatRateMlHr = null }) {
   const [ai, setAi] = useState(null);
   const [status, setStatus] = useState("idle"); // idle | loading | ready | failed
 
@@ -19,7 +19,7 @@ export default function useNutritionSuggestion({ targetMinutes, tempC, selectedR
     let cancelled = false;
     const timer = setTimeout(() => {
       setStatus("loading");
-      suggestNutrition({ targetMinutes, tempC: tempC !== "" ? parseFloat(tempC) : null, races: selectedRaces, profile })
+      suggestNutrition({ targetMinutes, tempC: tempC !== "" ? parseFloat(tempC) : null, races: selectedRaces, profile, sweatRateMlHr })
         .then((plan) => {
           if (cancelled) return;
           if (plan?.checked) { setAi(plan); setStatus("ready"); } else setStatus("failed");
@@ -27,7 +27,7 @@ export default function useNutritionSuggestion({ targetMinutes, tempC, selectedR
         .catch(() => { if (!cancelled) setStatus("idle"); });
     }, SETTLE_MS);
     return () => { cancelled = true; clearTimeout(timer); };
-  }, [targetMinutes, tempC, selectedRaces, user, profile]);
+  }, [targetMinutes, tempC, selectedRaces, user, profile, sweatRateMlHr]);
 
   return { ai, status };
 }

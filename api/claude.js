@@ -264,12 +264,13 @@ export async function handleNarrative(body, kind) {
   of each reason. A failed check returns { checked: false, problems }, and the
   form keeps the engine's plan.
 */
-export async function handleNutrition({ targetMinutes, tempC, races = [], profile = null, locale }) {
+export async function handleNutrition({ targetMinutes, tempC, races = [], profile = null, sweatRateMlHr = null, locale }) {
   const prepared = prepareNutrition({
     targetMinutes: Number(targetMinutes),
     tempC: Number.isFinite(tempC) ? tempC : null,
     races,
     bodyMassKg: Number(profile?.weight_kg) || null,
+    sweatRateMlHr: Number(sweatRateMlHr) || null,
   });
   if (!prepared) return { error: "No target time supplied." };
 

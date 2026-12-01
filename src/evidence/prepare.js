@@ -78,7 +78,7 @@ export function prepareEstimate({ course, sport, tempC, races }) {
 */
 export const NUTRITION_EVIDENCE = ["jeukendrup2014", "gssi2024", "tiller2019", "viribay2020", "miall2018", "hewbutler2015", "acsm2007", "guest2021"];
 
-export function prepareNutrition({ targetMinutes, tempC, races, bodyMassKg = null }) {
+export function prepareNutrition({ targetMinutes, tempC, races, bodyMassKg = null, sweatRateMlHr = null }) {
   if (!(targetMinutes > 0)) return null;
   const band = fuelingBenchmarks(fmtClock(targetMinutes));
   const history = (races ?? [])
@@ -95,7 +95,8 @@ export function prepareNutrition({ targetMinutes, tempC, races, bodyMassKg = nul
         metBand: b.needsCarbs && f.carbsPerHr != null ? f.carbsPerHr >= b.carbsLow : null,
       };
     });
-  const engine = personalizeFueling({ benchmark: band, history: races ?? [], targetMinutes, tempC: tempC ?? 18, bodyMassKg });
+  const sweat = sweatRateMlHr > 0 ? Math.round(sweatRateMlHr) : null;
+  const engine = personalizeFueling({ benchmark: band, history: races ?? [], targetMinutes, tempC: tempC ?? 18, bodyMassKg, sweatRateMlHr: sweat });
   const proven = Math.max(0, ...history.filter((h) => h.metBand).map((h) => h.carbsPerHr ?? 0));
   const carbsMax = proven > band.carbsHigh ? Math.min(MAX_PROVEN_CARBS, proven) : band.carbsHigh;
   const ownFluids = history.map((h) => h.fluidsPerHr).filter((n) => n > 0);
@@ -103,12 +104,15 @@ export function prepareNutrition({ targetMinutes, tempC, races, bodyMassKg = nul
     targetMinutes,
     tempC: Number.isFinite(tempC) ? tempC : null,
     bodyMassKg: bodyMassKg > 0 ? bodyMassKg : null,
+    sweatRateMlHr: sweat,
     band,
     history,
     engine: { carbsPerHr: engine.carbsTargetNum, fluidsMlHr: engine.fluidsMlHr, fluidsSource: engine.sources.fluids, caffeineMgPerKg: engine.caffeineMgPerKg },
     bounds: {
       carbs: [band.needsCarbs ? band.carbsLow : 0, carbsMax],
       fluids: FLUID_RANGE_ML,
+      // A measured sweat rate caps any fluid plan (acsm2007).
+      sweatMl: sweat,
       // The athlete's own logged rate is allowed even outside the range.
       ownFluidsMl: ownFluids.length ? Math.round(ownFluids.reduce((a, b) => a + b, 0) / ownFluids.length) : null,
       caffeineMgPerKg: [0, CAFFEINE_MAX_MG_PER_KG],

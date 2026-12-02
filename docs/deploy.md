@@ -86,7 +86,8 @@ demo, link to it there as well, as the no-sign-up way in.
 ## Full app
 
 1. Create a Supabase project and run the migrations in `supabase/migrations/`
-   in order (SQL editor, or `supabase db push`).
+   in order (SQL editor, or `supabase db push`). See
+   [Keeping the database up to date](#keeping-the-database-up-to-date).
 2. In Supabase **Authentication → URL configuration**, add the Vercel URL to
    the allowed redirect URLs (needed for OAuth sign-in).
 3. Create a Vercel project as above, with these variables instead:
@@ -100,6 +101,57 @@ demo, link to it there as well, as the no-sign-up way in.
    Leave `VITE_DEMO_MODE` unset.
 4. Deploy, sign up, and open a race debrief to check the full path end to end.
    `npm run smoke` checks both credentials locally first (it costs a few cents).
+
+### Keeping the database up to date
+
+Every file in `supabase/migrations/` must be applied, in order, and each new
+one when it lands on `main`. They are all safe to run again
+(`src/__tests__/schemaCheck.test.js` keeps them that way), so when in doubt,
+run them all.
+
+**If one is missing,** signed-in athletes see a red banner naming it, for
+example "RaceIQ's database is missing an update (0002_locale.sql)". The app
+checks the tables and columns each migration creates once per sign-in
+(`src/lib/schemaCheck.js`). Without the check, a missing migration shows up
+later as an error like "Could not find the 'locale' column of 'profiles' in
+the schema cache".
+
+**Applying them, by hand (SQL editor):** paste each file, oldest first, and
+run it. Then refresh Supabase's cache of the schema so the new columns are
+seen at once:
+
+```sql
+notify pgrst, 'reload schema';
+```
+
+**Applying them with the Supabase CLI,** which tracks what's been applied:
+
+```bash
+npx supabase login
+npx supabase init                # only if the CLI says the folder isn't a Supabase project
+npx supabase link --project-ref <your-project-ref>
+npx supabase migration list      # Local vs Remote: anything missing on Remote is unapplied
+npx supabase db push             # applies the missing ones, in order
+```
+
+If you applied some by hand before using the CLI, it doesn't know about them
+and `migration list` shows them as missing on Remote. Either let `db push`
+run them again (safe), or mark them as applied first:
+
+```bash
+npx supabase migration repair --status applied 0001 0002 0003
+```
+
+**Checking by hand,** in the SQL editor:
+
+```sql
+select column_name from information_schema.columns
+where table_schema = 'public' and table_name = 'profiles' and column_name = 'locale';
+select to_regclass('public.race_plans');
+```
+
+A row back from the first, and `race_plans` from the second, means `0002` and
+`0003` are in.
 
 ## Previewing the demo locally
 

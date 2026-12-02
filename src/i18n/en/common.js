@@ -629,6 +629,8 @@ export default {
     rollsUpTo: "Rolls up to ",
     rollup: "{{carbs, number}} g/hr · {{sodium, number}} mg/hr · {{fluids, number}} ml/hr · {{caffeine, number}} mg caffeine",
   },
+  dbMissing_one: "RaceIQ's database is missing an update ({{list}}), so some things won't save. Whoever runs this site needs to apply it: see docs/deploy.md.",
+  dbMissing_other: "RaceIQ's database is missing updates ({{list}}), so some things won't save. Whoever runs this site needs to apply them: see docs/deploy.md.",
   infoTipAria: "More about {{label}}",
   evidence: {
     why: "Why?",

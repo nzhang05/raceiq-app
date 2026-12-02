@@ -5,6 +5,8 @@ import { useTranslation } from "react-i18next";
 import { T, FONT_DISPLAY, FONT_BODY, FONT_MONO, SEED_RACES } from "./constants.js";
 import { loadCustomRaces, saveCustomRaces, migrateLocalRaces } from "./utils/storage.js";
 import { withBaselines } from "./utils/ratings.js";
+import { supabase } from "./lib/supabase.js";
+import { expectedSchema, missingMigrations, bundledMigrations } from "./lib/schemaCheck.js";
 import { loadPlans, savePlan, deletePlan, asSavedPlan, sortPlans, linkPlans } from "./utils/planStorage.js";
 import { useAuth } from "./context/AuthContext.jsx";
 import SignIn from "./components/SignIn.jsx";
@@ -236,6 +238,7 @@ const FONT_IMPORT = (
       .home-banner h1 { font-size: 25px !important; }
       .home-banner-sub { display: none; }
       .home-lift { margin-top: -46px; }
+      .db-banner { padding: 12px 16px 0 !important; }
       .season-card { padding: 16px 18px !important; }
       .season-grid { gap: 10px !important; }
       .season-value { font-size: 34px !important; }
@@ -351,6 +354,18 @@ export default function RaceIQApp() {
   const [plans, setPlans] = useState([]);
   const [plansLoaded, setPlansLoaded] = useState(false);
   const [unsavedPlanId, setUnsavedPlanId] = useState(null);
+  // Migrations the database is missing (src/lib/schemaCheck.js), checked once
+  // per sign-in, so an unapplied migration is named instead of failing later
+  // with a schema-cache error.
+  const [missingDb, setMissingDb] = useState([]);
+  useEffect(() => {
+    if (!isConfigured || !user || !supabase) { setMissingDb([]); return undefined; }
+    let cancelled = false;
+    missingMigrations(supabase, expectedSchema(bundledMigrations()))
+      .then((list) => { if (!cancelled) setMissingDb(list); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [isConfigured, user?.id]);
   useEffect(() => {
     if (isConfigured && !user) { setPlans([]); setPlansLoaded(false); return undefined; }
     let cancelled = false;
@@ -648,6 +663,13 @@ export default function RaceIQApp() {
         )}
       </header>
 
+      {missingDb.length > 0 && (
+        <div style={{ maxWidth: 1040, margin: "0 auto", padding: "16px 32px 0" }} className="db-banner">
+          <div role="alert" style={{ padding: "12px 16px", borderRadius: 10, background: `${T.ember}12`, border: `1px solid ${T.emberDim}`, color: T.ember, fontFamily: FONT_BODY, fontSize: 14.5, lineHeight: 1.5 }}>
+            {t("dbMissing", { list: missingDb.join(", "), count: missingDb.length })}
+          </div>
+        </div>
+      )}
       {view === "list" && <HomeBanner />}
       <main key={view} className={`view-enter app-main${view === "list" ? " is-home" : ""}`} style={{ maxWidth: view === "list" ? 1160 : 1040, margin: "0 auto", padding: view === "list" ? "0 32px 80px" : "40px 32px 80px" }}>
         {view === "list" && (

@@ -625,6 +625,8 @@ export default {
     rollsUpTo: "Total ",
     rollup: "{{carbs, number}} g/h · {{sodium, number}} mg/h · {{fluids, number}} ml/h · {{caffeine, number}} mg de caféine",
   },
+  dbMissing_one: "Il manque une mise à jour à la base de données de RaceIQ ({{list}}) : certaines choses ne seront pas enregistrées. La personne qui gère ce site doit l'appliquer (voir docs/deploy.md).",
+  dbMissing_other: "Il manque des mises à jour à la base de données de RaceIQ ({{list}}) : certaines choses ne seront pas enregistrées. La personne qui gère ce site doit les appliquer (voir docs/deploy.md).",
   infoTipAria: "En savoir plus : {{label}}",
   evidence: {
     why: "Pourquoi ?",

@@ -184,6 +184,12 @@ const FONT_IMPORT = (
     /* Leaflet's controls sit at z-index 1000; keep them inside the map so
        they don't draw over the sticky header when the page scrolls. */
     .leaflet-container { isolation: isolate; }
+    /* 3D course map (CourseMap3D): the same isolation for MapLibre, and its
+       markers: numbered aid stations and the runner. */
+    .course3d { isolation: isolate; }
+    .course3d-station { width: 22px; height: 22px; border-radius: 50%; background: #FFFFFF; border: 1.5px solid ${T.paper}; color: ${T.paper}; font: 700 12px/19px ${FONT_BODY}; text-align: center; box-sizing: border-box; }
+    .course3d-runner { width: 16px; height: 16px; border-radius: 50%; background: ${T.paper}; border: 3px solid #FFFFFF; box-shadow: 0 1px 4px rgba(0,0,0,0.35); box-sizing: content-box; }
+    .course3d .maplibregl-ctrl-attrib a { color: ${T.ink}; }
 
     /* The season card (or the first-race card) rides up over the banner. */
     .home-lift { position: relative; margin-top: -56px; }

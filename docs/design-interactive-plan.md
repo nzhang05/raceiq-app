@@ -47,10 +47,31 @@ The plan page is computed once, when the plan is built, and then read top to bot
 - **Readout values** come from the plan: elapsed time from cumulative pacing plus the stops before that km, time of day from `startTimeOfDay`, carbs from the nutrition rate times moving time so far, and the next station from `course.stations`. A pure helper (`pointReadout(plan, km)`) computes them, tested on its own.
 - **The race debrief** can use the same pieces later (its route and splits are stored); not in this round.
 
+## 3. 3D course map (issue #75)
+
+Added after the first two, from the "more impressive" ideas (owner, 2 and 7 December 2026); mockup on the owner's design canvas.
+
+### What the athlete sees
+
+- The plan page's course map is 3D by default: the course tilted over shaded terrain, the route in the S1… segment colours, numbered aid stations, and the runner marker shared with the profile, readout and pacing table.
+- **3D / 2D** above the map. 2D is a flat, north-up map without terrain. Switching frames the whole course again. The choice is remembered on that device.
+- **Fly through** (3D only): the runner travels the course in about 45 seconds, and the camera follows behind, turning with the route; the readout and profile cursor move with it. **Pause** stops it, as do dragging or zooming the map and scrubbing the profile. With reduced motion, the camera stays where it is and only the marker moves.
+- Scrolling the page doesn't zoom the map; Ctrl/⌘ + scroll does (two fingers on a phone), with the hint in the athlete's language.
+- If WebGL is missing, the 2D Leaflet map is shown as before. If the 3D map can't load (no base map within 15 seconds, or an error before its style arrives), the 2D map replaces it with a one-line note.
+
+### How it works
+
+- **MapLibre GL JS** (open source), loaded lazily by `CourseMapPanel`, so it's a separate chunk (about 1 MB, 290 kB gzipped) that only the plan page fetches. The main bundle grows by a few kB for the panel and strings.
+- **Tiles, free and keyless** (`src/lib/mapConfig.js`): OpenFreeMap's base map, and Terrain Tiles on AWS Open Data (Terrarium encoding) for the terrain mesh and hillshading, exaggerated 1.4×. Both credited in the map's attribution. `VITE_MAP_STYLE_URL` and `VITE_TERRAIN_TILES` override them (another provider, or a local tile server for checks where the real ones can't be reached).
+- **Geometry** is pure (`src/utils/courseGeo.js`): the route as one GeoJSON line per segment, station points, bounds, the bearing of travel and the camera's eased turning.
+- The fly-through aims the camera at the terrain's height under the runner (`queryTerrainElevation`), so the runner stays in the middle of the view on high ground; the marker stays visible when terrain is in front of it.
+- The plan form keeps the 2D Leaflet map.
+
 ## Order of work
 
 1. This doc, `inputs` on new plans, and the slider (one PR).
 2. Linked scrubbing (second PR).
+3. The 3D course map (third PR, on top of the slider).
 
 Each with tests, build, and checks at 1280×800 and 390×844 in English and French.
 

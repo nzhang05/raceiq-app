@@ -312,6 +312,7 @@ export default function RacePlanView({ plan: savedPlan, allRaces, onBack, onLogR
                 readOnly
                 scrubKm={scrubKm}
                 onScrub={scrubFromProfile}
+                elevations={course.elevations}
                 scrubLabel={readoutText(P, readout, i18n.language)}
               />
             )}

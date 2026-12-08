@@ -47,7 +47,7 @@ function racesFor(plan, allRaces) {
 }
 
 const courseAsGpx = (course) => ({
-  name: course.name, distanceKm: course.distanceKm, elevationM: course.elevationM, path: course.path ?? [], splits: course.splits ?? [],
+  name: course.name, distanceKm: course.distanceKm, elevationM: course.elevationM, path: course.path ?? [], elevations: course.elevations ?? [], splits: course.splits ?? [],
 });
 
 // The goal range moved to a new target, keeping each end's ratio to the

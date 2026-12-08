@@ -406,6 +406,46 @@ function rdpKeep(points, tolerance) {
 // The course geometry the map draws: [{ lat, lon, km }], simplified to the point
 // budget while keeping cumulative distance on every retained point so segment
 // boundaries (which are expressed in km) can be cut out of it.
+/*
+  The course's elevation as a compact series, [[km, metres], …], for the grade
+  and elevation shown while scrubbing the plan page (src/utils/courseGrade.js).
+  The 1 km splits are too coarse for that: each split's elevation is one raw
+  reading, and a grade across a whole km dilutes a short steep pitch. The map
+  path can't carry it either, because it's simplified by position: a straight
+  trail over a hill keeps only its ends.
+
+  Elevation is smoothed over GRADE_SMOOTH_M of travel (as the grades for
+  grade-adjusted pace are), then sampled every 50 m, or coarser on a very long
+  course so there are at most ELEVATION_TRACK_MAX samples. Empty when the file
+  has no elevation.
+*/
+const ELEVATION_TRACK_MAX = 2000;
+export function buildElevationTrack(points) {
+  const valid = points.filter((p) => Number.isFinite(p.ele) && Number.isFinite(p.cumKm));
+  if (valid.length < 2) return [];
+  const halfKm = GRADE_SMOOTH_M / 2000;
+  const smooth = [];
+  let lo = 0, hi = 0, sum = 0;
+  for (let i = 0; i < valid.length; i++) {
+    while (hi < valid.length && valid[hi].cumKm <= valid[i].cumKm + halfKm) sum += valid[hi++].ele;
+    while (valid[lo].cumKm < valid[i].cumKm - halfKm) sum -= valid[lo++].ele;
+    smooth.push(sum / (hi - lo));
+  }
+  const totalKm = valid[valid.length - 1].cumKm;
+  const step = Math.max(0.05, totalKm / ELEVATION_TRACK_MAX);
+  const out = [];
+  let j = 0;
+  for (let km = 0; km <= totalKm + 1e-9; km += step) {
+    while (j < valid.length - 2 && valid[j + 1].cumKm < km) j++;
+    const a = valid[j], b = valid[j + 1];
+    const t = b.cumKm === a.cumKm ? 0 : Math.min(1, Math.max(0, (km - a.cumKm) / (b.cumKm - a.cumKm)));
+    // Tenths of a metre, so grades over a short window aren't stuck in 1% steps.
+    out.push([Math.round(km * 1000) / 1000, Math.round((smooth[j] + t * (smooth[j + 1] - smooth[j])) * 10) / 10]);
+  }
+  if (out[out.length - 1][0] < totalKm - 1e-6) out.push([Math.round(totalKm * 1000) / 1000, Math.round(smooth[smooth.length - 1] * 10) / 10]);
+  return out;
+}
+
 export function buildCoursePath(points) {
   if (points.length < 2) return [];
   const toPoint = (p) => ({
@@ -458,6 +498,7 @@ export async function parseRouteFile(file, sport, options) {
     hasTime,
     splits: allSplits.filter((s) => s.km > 0),
     path: buildCoursePath(points),
+    elevations: buildElevationTrack(points),
     waypoints,
     startLat: rawPoints[0].lat,
     startLon: rawPoints[0].lon,

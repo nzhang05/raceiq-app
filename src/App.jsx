@@ -349,6 +349,10 @@ export default function RaceIQApp() {
   const [selectedIds, setSelectedIds] = useState(new Set());
   // Saved plans (docs/design-saved-plans.md), loaded alongside races.
   const [plans, setPlans] = useState([]);
+  // The latest list, for saves that fire after a delay (the kit builder's):
+  // a stale closure would save an old copy over a newer one.
+  const plansRef = useRef(plans);
+  plansRef.current = plans;
   const [plansLoaded, setPlansLoaded] = useState(false);
   const [unsavedPlanId, setUnsavedPlanId] = useState(null);
   useEffect(() => {
@@ -469,10 +473,22 @@ export default function RaceIQApp() {
 
   // The kit builder's contents are saved with the plan.
   function handleKitChange(planId, kit) {
-    const current = plans.find((p) => p.id === planId);
+    const current = plansRef.current.find((p) => p.id === planId);
     if (!current) return;
-    setPlans((prev) => prev.map((p) => (p.id === planId ? { ...p, kit } : p)));
-    savePlan({ ...current, kit });
+    const updated = { ...current, kit };
+    plansRef.current = plansRef.current.map((p) => (p.id === planId ? updated : p));
+    setPlans((prev) => prev.map((p) => (p.id === planId ? updated : p)));
+    savePlan(updated);
+  }
+
+  // "Keep this target" on the plan page: the plan re-solved for the new
+  // target (keepWhatIf), with the kit as it stands now.
+  function handleKeepTarget(next) {
+    const current = plansRef.current.find((p) => p.id === next.id);
+    const updated = { ...next, kit: current?.kit ?? next.kit };
+    plansRef.current = plansRef.current.map((p) => (p.id === next.id ? updated : p));
+    setPlans((prev) => sortPlans(prev.map((p) => (p.id === next.id ? updated : p))));
+    savePlan(updated).then((ok) => { if (!ok) setUnsavedPlanId(next.id); });
   }
 
   function handleDeletePlan(id) {
@@ -746,6 +762,7 @@ export default function RaceIQApp() {
             key={activePlan.id}
             plan={activePlan}
             onKitChange={(kit) => handleKitChange(activePlan.id, kit)}
+            onKeepTarget={handleKeepTarget}
             allRaces={allRaces}
             onBack={() => go(paths.plans())}
             onLogRace={() => go(paths.add(activePlan.id))}

@@ -192,6 +192,17 @@ export default {
   view: {
     eyebrow: "Plan de course",
     backToPlans: "← Retour à vos plans",
+    whatIf: {
+      label: "Et si je finis en…",
+      showing: "Affichage pour une arrivée en {{clock}}. L'objectif de votre plan est {{target}}.",
+      cutoffs_one: "Cela manque {{count}} barrière horaire.",
+      cutoffs_other: "Cela manque {{count}} barrières horaires.",
+      note: "L'allure, le programme, le plan de portage, le kit et la nutrition ci-dessous suivent ce temps. Les conseils restent écrits pour votre objectif.",
+      reset: "Revenir à mon objectif",
+      keep: "Garder cet objectif",
+      hint: "Faites glisser pour voir comment l'allure, les heures de passage et la nutrition changent avec votre temps final.",
+      rebuild: "Reconstruisez ce plan pour essayer d'autres temps : il a été enregistré avant que RaceIQ conserve ce qu'il faut pour cela.",
+    },
     scrub: {
       hint: "Pointez la carte ou le profil (ou touchez et faites glisser) pour voir où vous en serez.",
       where: "Point",

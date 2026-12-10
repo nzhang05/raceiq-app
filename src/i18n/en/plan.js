@@ -192,6 +192,17 @@ export default {
   view: {
     eyebrow: "Race plan",
     backToPlans: "← Back to your plans",
+    whatIf: {
+      label: "What if I finish in…",
+      showing: "Showing a {{clock}} finish. Your plan's target is {{target}}.",
+      cutoffs_one: "It misses {{count}} cutoff.",
+      cutoffs_other: "It misses {{count}} cutoffs.",
+      note: "Pacing, schedule, carry plan, kit and nutrition below follow this time. The coaching is still written for your target.",
+      reset: "Back to my target",
+      keep: "Keep this target",
+      hint: "Drag to see how pacing, arrival times and fuel change with your finish time.",
+      rebuild: "Rebuild this plan to try other finish times: it was saved before RaceIQ kept what it needs for that.",
+    },
     scrub: {
       hint: "Point at the map or the profile (or tap and drag it) to see where you'll be.",
       where: "Point",

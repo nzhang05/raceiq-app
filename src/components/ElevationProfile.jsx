@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { elevationAt, gradeAt } from "../utils/courseGrade.js";
 import { useState, useEffect, useMemo } from "react";
 import useChartWidth from "../lib/useChartWidth.js";
 import { T, FONT_MONO, FONT_BODY } from "../constants.js";
@@ -29,6 +30,10 @@ export default function ElevationProfile({
   scrubKm = null,
   onScrub = null,
   scrubLabel = "",
+  // The plan's smoothed elevation series ([[km, m], …]): when given, the
+  // header's elevation and grade come from it (courseGrade.js), matching the
+  // readout under the map. The chart itself stays drawn from the splits.
+  elevations = null,
 }) {
   const { t } = useTranslation();
   const [svgRef, W] = useChartWidth(640);
@@ -94,9 +99,12 @@ export default function ElevationProfile({
     });
   }, [points]);
 
-  const gradeAtKm = (km) => {
-    const s = slices.find((sl) => km <= sl.b.km) ?? slices[slices.length - 1];
-    return s ? s.gradePct : 0;
+  // The header under the cursor: the same elevation and grade as the scrubbing
+  // readout (courseGrade.js), from the smoothed series when there is one,
+  // otherwise across a sliding 1 km window over the splits.
+  const headerAt = (km) => {
+    const course = { splits, elevations };
+    return { km, elev: elevationAt(course, km) ?? Math.round(elevAtKm(km)), grade: gradeAt(course, km) ?? 0 };
   };
 
   // Drag handling via window listeners so the marker keeps tracking outside the SVG.
@@ -143,7 +151,7 @@ export default function ElevationProfile({
         <span style={{ color: T.inkDim }}>{t("elevation.altRange", { min: Math.round(minElev), max: Math.round(maxElev) })}</span>
         <span style={{ marginLeft: "auto", color: T.inkDim, fontSize: 11 }}>
           {cursorKm != null
-            ? t("elevation.hoverReadout", { km: cursorKm, elev: Math.round(elevAtKm(cursorKm)), grade: gradeAtKm(cursorKm) })
+            ? t("elevation.hoverReadout", headerAt(cursorKm))
             : t(linked ? "elevation.hintScrub" : readOnly ? "elevation.hintReadOnly" : "elevation.hint")}
         </span>
       </div>

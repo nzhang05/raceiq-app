@@ -4,7 +4,7 @@ import { T, R, FONT_DISPLAY, FONT_BODY, FONT_MONO } from "../constants.js";
 import { Recommendation } from "./ui.jsx";
 import i18n from "../i18n/index.js";
 import { recText, legNoteText, fuelNoteText } from "../i18n/render.js";
-import CourseMap from "./CourseMap.jsx";
+import CourseMapPanel from "./CourseMapPanel.jsx";
 import WhatIfSlider from "./WhatIfSlider.jsx";
 import { canWhatIf, solveWhatIf, keepWhatIf } from "../utils/whatIf.js";
 import CourseReadout, { readoutText } from "./CourseReadout.jsx";
@@ -129,6 +129,9 @@ export default function RacePlanView({ plan: savedPlan, allRaces, onBack, onLogR
   // under the pointer, shared by the map, the profile and the pacing table.
   // The readout follows the plan on screen.
   const [scrubKm, setScrubKm] = useState(null);
+  // A fly-through of the 3D map (CourseMapPanel). Scrubbing the profile stops it.
+  const [flying, setFlying] = useState(false);
+  const scrubFromProfile = (km) => { setFlying(false); setScrubKm(km); };
   const readout = useMemo(() => (scrubKm != null ? pointReadout(plan, scrubKm) : null), [plan, scrubKm]);
 
   // The kit is saved with the plan (plan.kit), the athlete's own items
@@ -287,14 +290,16 @@ export default function RacePlanView({ plan: savedPlan, allRaces, onBack, onLogR
           </p>
 
           <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-            <CourseMap
+            <CourseMapPanel
               path={course.path}
               distanceKm={course.distanceKm}
               stations={course.stations ?? []}
-              height={340}
+              height={420}
               activeSegment={activeSegment}
               scrubKm={scrubKm}
               onScrub={setScrubKm}
+              playing={flying}
+              onPlayingChange={setFlying}
             />
             <CourseReadout readout={readout} />
             {showProfile && (
@@ -306,7 +311,8 @@ export default function RacePlanView({ plan: savedPlan, allRaces, onBack, onLogR
                 colorByGradient
                 readOnly
                 scrubKm={scrubKm}
-                onScrub={setScrubKm}
+                onScrub={scrubFromProfile}
+                elevations={course.elevations}
                 scrubLabel={readoutText(P, readout, i18n.language)}
               />
             )}

@@ -1,3 +1,5 @@
+import { elevationAt, gradeAt } from "./courseGrade.js";
+
 /*
   Linked course scrubbing on the plan page (docs/design-interactive-plan.md,
   section 2): the elevation profile, the map and the pacing table share one
@@ -35,21 +37,6 @@ export function nearestOnPath(path, lat, lon) {
   return best;
 }
 
-// Elevation at `km`, interpolated across the course splits ({ km, elevM }).
-function elevAt(splits, km) {
-  const pts = (splits ?? []).filter((s) => s.elevM != null);
-  if (!pts.length) return null;
-  if (km <= pts[0].km) return pts[0].elevM;
-  for (let i = 1; i < pts.length; i++) {
-    if (km <= pts[i].km) {
-      const a = pts[i - 1], b = pts[i];
-      const t = b.km === a.km ? 0 : (km - a.km) / (b.km - a.km);
-      return a.elevM + t * (b.elevM - a.elevM);
-    }
-  }
-  return pts[pts.length - 1].elevM;
-}
-
 // Moving minutes from the start to `km` at the plan's paces. Each pacing row
 // covers the distance since the row before it (the first, from the start).
 // The pace solver starts at the course's first split rather than km 0, so the
@@ -83,7 +70,8 @@ function clockAfter(startTimeOfDay, minutes) {
 
 /*
   What the plan expects at `km`:
-    km, elevM, gradePct  — the course there (grade from the pacing row it's in)
+    km, elevM, gradePct  — the course there (courseGrade.js: from the smoothed
+                           elevation series when the plan has one)
     elapsedMinutes       — moving time so far plus the stops already passed
     timeOfDay            — { clock, dayOffset } with a start time, else null
     carbsG               — carbs eaten so far at the plan's hourly target
@@ -92,18 +80,17 @@ function clockAfter(startTimeOfDay, minutes) {
 export function pointReadout(plan, km) {
   if (!plan?.course || !Number.isFinite(km)) return null;
   const pacing = plan.pacing ?? [];
-  const row = pacing.find((r) => km <= r.km) ?? pacing[pacing.length - 1];
   const stations = (plan.stations ?? plan.course.stations ?? []).filter((s) => Number.isFinite(s.km));
   const stopped = stations.filter((s) => s.km < km).reduce((sum, s) => sum + (s.stopMinutes || 0), 0);
   const moving = movingMinutesTo(pacing, km, plan.movingMinutes);
   const elapsed = moving + stopped;
   const next = stations.find((s) => s.km > km + 1e-9);
-  const elev = elevAt(plan.course.splits, km);
+  const elev = elevationAt(plan.course, km);
   const carbsRate = plan.nutrition?.carbsTargetNum;
   return {
     km: Math.round(km * 10) / 10,
     elevM: elev != null ? Math.round(elev) : null,
-    gradePct: row?.gradePct ?? null,
+    gradePct: gradeAt(plan.course, km),
     elapsedMinutes: Math.round(elapsed),
     timeOfDay: plan.startTimeOfDay ? clockAfter(plan.startTimeOfDay, elapsed) : null,
     carbsG: Number.isFinite(carbsRate) ? Math.round((carbsRate * moving) / 60) : null,

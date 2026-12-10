@@ -380,6 +380,9 @@ export function buildRacePlan(gpxData, sport, weather, targetMinutes, allRaces, 
       distanceKm: gpxData.distanceKm,
       elevationM: gpxData.elevationM,
       path: gpxData.path ?? [],
+      // Smoothed elevation every 50 m, for scrubbing (courseGrade.js). Absent
+      // on plans built before it was kept.
+      elevations: gpxData.elevations ?? [],
       splits: splits,
       stations: sanitizeAidStations(aidStations, gpxData.distanceKm, pointLabels),
     },
